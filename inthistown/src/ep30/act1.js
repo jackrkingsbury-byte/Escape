@@ -1,0 +1,372 @@
+// ep30 ACT 1 — "Hook and the rule" (b01–b06, 0.0–19.93 s): S01–S17, 17 shots, average 1.17 s.
+// Preview: node render.mjs --timeline episodes/ep30/timeline.json --shots /src/ep30/shots.js --query "act=1" \
+//            --scale 0.5 --preview 2 --previewDir out/ep30_act1 --workers 1 --timeout 3000
+// Rules followed here (kit.js header + showcase): every shot = handheld drift + DOF on the subject + subject light;
+// world() drives doors / lanterns / wardrobe unless a shot lists the prop in options.manual; pose before reading
+// joints; everything is a pure function of ctx.t / lt.
+import * as E from './kit.js';
+
+const { V, clamp, lerp, smooth, T } = E;
+const PI = Math.PI;
+const PY = E.HOME.PORCH_Y, GY = E.HOME.GROUND_Y;
+const ease = (x) => smooth(clamp(x, 0, 1));
+
+// ─────────────────────────────────────────────── helpers ─────────────────────────────────────────────────────────
+/** world position of lantern i's name tag (our night row) */
+function tagWorld(ctx, i, off = [0, 0, 0]) {
+  const L = ctx.props.rowNight.userData.lanterns[i];
+  const tg = L.userData.tagPivot || L;
+  tg.updateMatrixWorld(true);
+  return tg.localToWorld(V(0, -0.095, 0)).add(V(...off));     // centre of the wooden board (0.095 under its pivot)
+}
+/** the HUSS time warp (copy of direct.js hussBeat's, so a shot can ask "what is the warped time of t" without side
+ *  effects): slow motion at `rate` from the first hit − 0.03 to the last hit + slow, ramped over `ramp` */
+function bumpIntegral(t, a, b, L) {
+  if (t <= a) return 0;
+  const sm = (u) => L * (u * u * u - u * u * u * u / 2);
+  if (t < a + L) return sm((t - a) / L);
+  if (t < b - L) return L / 2 + (t - a - L);
+  if (t < b) return L / 2 + (b - L - a - L) + (L / 2 - sm((b - t) / L));
+  return b - a - L;
+}
+function hussWarp(ctx, beat, t, { double = true, slow = 0.3, rate = 0.3, ramp = 0.07 } = {}) {
+  let hits = ctx.hussTimes(beat); if (!hits.length) hits = [ctx.time(beat)];
+  if (!double) hits = hits.slice(0, 1);
+  const a = hits[0] - 0.03, b = Math.max(hits[hits.length - 1] + slow, a + 2 * ramp + 0.01);
+  return t - (1 - rate) * bumpIntegral(t, a, b, ramp);
+}
+/** the wardrobe moved in place (it stays in the set; the shot lists 'wardrobe' in options.manual) */
+function setWardrobe(ctx, pos, yaw, state) {
+  const w = ctx.props.wardrobe;
+  if (w.parent !== ctx.set.worldRoot) ctx.set.worldRoot.add(w);      // manual: world() does not attach it → attach here
+  w.visible = true;                                                  // (frame-order independent)
+  w.position.set(...pos); w.rotation.set(0, yaw, 0);
+  w.userData.set(state.t ?? ctx.t, state);
+}
+/** door-mode wardrobe with a wider gap at the latch edge (close-ups of Pip's eye need ≈ 12–16 cm, not 6) */
+const WARD_GAP_Z = 7.80;
+function wardrobeAtDoor(ctx) { setWardrobe(ctx, [-0.87, 0, WARD_GAP_Z], -PI / 2, { tilt: 0 }); }
+/** Pip behind the gap (between the wardrobe's south side and the door frame), facing the hall */
+const PIP_GAP = [-1.72, 0, 8.5];
+/** S01 (polish r2): SETUP-A from further back (z 3.4, lens 1.15 m, fov 40) and tilted down ≈ 9° so my face sits at
+ *  y ≈ 0.31–0.34 (chin ≈ 0.40, well clear of the caption band at 0.55), the five lanterns + all five tags readable
+ *  above my head across the top 15 %, the lying wardrobe's doors + knobs and the hall runner below */
+const S01_Z0 = 8.25;
+function camS01(ctx, lt, u) {
+  // polish r2: lens pulled back + tighter and tilted down so my face sits at y ≈ 0.30 (clear above the caption band)
+  // with the five lanterns + tags still across the top; a shallower bend (low 0.1) keeps the head up
+  E.pushIn(ctx, { pos: [0.42, 1.15, 3.4], look: [0.02, -0.24, 12.0], fov: 40 }, 0.05, { u });
+  E.handheld(ctx, 0.06, { seed: 11 });
+}
+
+/** S14 (polish r2): Pip's stool pulled back under the porch roof, out of the porch-glow hot spot */
+const S14_PIP = [0.05, PY, 10.55];
+
+// ═══════════════════════════════════════════════ SHOTS ═══════════════════════════════════════════════════════════
+export const shots = [
+  // ── b01 HOOK ─────────────────────────────────────────────────────────────────────────────────────────────────────
+  // S01 (0 → 'house'): whip into SETUP A — five lanterns through the door glass, me bent double hauling the wardrobe
+  { name: 'A1 S01 setupA drag', start: 0, set: 'home', lighting: 'night_lamp', cast: ['me'],
+    options: { manual: ['wardrobe'] },
+    camera(ctx, lt, u) { camS01(ctx, lt, u); },
+    update(ctx, lt, u) {
+      // critic fix: the haul MOVES (≈0.5 m in the first second, body rocking), the wardrobe lies at 3/4 with its doors
+      // + knobs up to a raised lens (≤ 25 % of the frame), shoulders / arms / gripping hands read, five lanterns clear
+      // above my head; the whip keeps me in frame from frame 0
+      const z = S01_Z0 + 0.5 * lt;
+      ctx.place('me', [0.12, 0, z], { yaw: PI - 0.18 });
+      ctx.cast.me.pose('drag', lt, { speed: 1.3, low: 0.1, gripY: 0.55, intensity: 1.3 }); ctx.cast.me.face('determined', ctx.t);
+      setWardrobe(ctx, [0.02, 0, z - 0.48], 0.32 + 0.04 * Math.sin(lt * 6.5), { tilt: 1, wobble: 0.015 * Math.sin(lt * 11) });
+      camS01(ctx, lt, u);
+      E.whipIn(ctx, { dur: 0.2, angle: 0.17 });                     // polish r2: the tighter lens needs a smaller whip to keep me in from frame 0
+      E.focusOn(ctx, 'me', { aperture: 0.2 });
+      E.lightOn(ctx, 'me', { key: 0.8, rim: 1, keyDist: 0.9 });
+    } },
+
+  // S02 ('house' → 'lantern'): ECU of Pip's eye in the crack of her door, five lantern glints in the pupil
+  { name: 'A1 S02 ecu Pip crack', start: 's02', set: 'home', lighting: 'night_lamp', cast: ['pip'],
+    options: { pipDoorOpen: 0.42 },
+    update(ctx, lt, u) {
+      // the crack: latch edge of the leaf at (−1.72, 8.55), jamb corner (−1.46, 8.58); a line from the hall's NE passes
+      // through the doorway and south of the leaf edge into her room, onto her face
+      ctx.place('pip', [-2.0, 0, 8.47], { yaw: PI / 2 + 0.12 });
+      ctx.cast.pip.pose('idle', lt, { reachL: 'chin', reachR: 'chin', blanket: 'clutch', headPitch: -0.05 });
+      ctx.cast.pip.face('scared', ctx.t, { glints: 5 });
+      const eye = E.subjectPoint(ctx, 'pip', 'face').add(V(0.04, 0.05, 0.07));   // the eye nearest the crack
+      E.shoot(ctx, { pos: V(-0.62, eye.y + 0.05, 8.5), target: eye, fov: 30, frame: [0.56, 0.2], push: 0.04, u, dof: 0.7, handheld: 0.04, drift: 0.01, key: 0.9, rim: 0.6, lightTarget: 'pip', focusTarget: eye });
+    } },
+
+  // S03 ('lantern' → 'Except'): macro from the porch tracking along the beam MOM → DAD → ME → PIP → the BLANK tag;
+  // on "heart" the fifth flares (world event) and the move settles on the blank tag
+  { name: 'A1 S03 insert tags track', start: 's03', set: 'home', lighting: 'night_lamp', cast: [], room: null,
+    options: { outdoors: true },
+    update(ctx, lt, u) {
+      // step-and-hold: each tag holds ≈ 0.12 s, slides 0.16 s to the next; on the blank one by "heart"
+      const heart = T(ctx, E.EV.heartFlare) - ctx.time('s03');
+      const step = (heart - 0.08) / 4;
+      const n = clamp(lt / step, 0, 4), i0 = Math.min(3, Math.floor(n)), fr = n - i0;
+      const slide = n >= 4 ? 1 : smooth(clamp((fr - 0.42) / 0.58, 0, 1));
+      const a = tagWorld(ctx, i0), b = tagWorld(ctx, Math.min(4, i0 + 1));
+      const tag = n >= 4 ? tagWorld(ctx, 4) : a.clone().lerp(b, slide);
+      const settle = ease((lt - heart) / 0.7);
+      const pos = tag.clone().add(V(0.1 - 0.05 * settle, 0.14 - 0.03 * settle, 1.25 - 0.3 * settle));
+      E.shoot(ctx, { pos, target: tag.clone().add(V(0, 0.02, 0)), fov: 24, frame: [0.5, 0.4], push: 0, dof: 0.8, handheld: 0.04, drift: 0.01, key: 0.45, rim: 0.4, bounds: null });
+    } },
+
+  // S04 ('Except ours.'): the sound-off rule image from the hall floor: four pairs of shoes sharp across the bottom,
+  // five lanterns above them through the glass; my sneakers skid backward in at the left, the wardrobe foot after them
+  { name: 'A1 S04 floor shoes vs lanterns', start: 's04', set: 'home', lighting: 'night_lamp', cast: [],
+    options: { manual: ['wardrobe'] },
+    update(ctx, lt, u) {
+      // critic fix: no giant profile — only the four pairs, centred across the bottom fifth, five clear lanterns above
+      setWardrobe(ctx, [-0.6, 0, 3.0], 0, { tilt: 1 });           // out of shot (behind the camera)
+      const pos = V(0.0, 0.3, 7.05);
+      E.pushIn(ctx, { pos, look: V(0.0, 0.3 + Math.tan(9.5 * PI / 180) * 3, 10.05), fov: 54 }, 0.06, { u });
+      E.handheld(ctx, 0.06, { seed: 404 });
+      E.focusOn(ctx, 'hall.mat', { aperture: 0.15 });
+      E.lightOn(ctx, V(0, 0.18, 9.4), { key: 1.45, rim: 0.8, keyDist: 1.0 });
+    } },
+
+  // ── b02 H1 "HUSS! HUSS!" ─────────────────────────────────────────────────────────────────────────────────────────
+  // S05: the HUSS ritual (medium-close low, punch, slow-mo, stamp): I heave the wardrobe upright; on the 2nd HUSS it
+  // thuds flat across Pip's door (dust puff, photo rattles). The lanterns glow through the glass behind me.
+  { name: 'A1 S05 H1 huss heave', start: 'b02-0.05', set: 'home', lighting: 'night_lamp', cast: ['me'],
+    options: { manual: ['wardrobe'] },
+    update(ctx, lt, u) {
+      const hits = ctx.hussTimes('b02');
+      const thud = (hits[1] ?? hits[0] + 0.21) + 0.06;
+      const t0 = ctx.time('b02-0.05');
+      const wt = hussWarp(ctx, 'b02', ctx.t), w0 = hussWarp(ctx, 'b02', t0), wThud = hussWarp(ctx, 'b02', thud);
+      const k = clamp((wt - w0) / (wThud - w0), 0, 1);
+      const tilt = 0.42 * (1 - smooth(k));
+      setWardrobe(ctx, [-0.87, 0, 7.92], -PI / 2, { t: wt, tilt, thudAt: wThud });
+      // me under the top end, pushing west; I step in as it rises
+      const mx = lerp(0.78, 0.08, smooth(k));
+      ctx.place('me', [mx, 0, 7.95], { yaw: -PI / 2 - 0.55 });
+      // critic fix: the push stays at chest height (u ≤ 0.6) so the forearms pass BELOW the chin and the full strain face
+      // reads on both HUSSes; the lens sits higher and wider on my open side so the rising wardrobe's crown edge and
+      // door panel catch the lamp instead of a flat blue back
+      const camPos = V(0.05, 1.05, 5.35);
+      ctx.cast.me.pose('heave', wt - w0, { u: 0.22 + 0.38 * k, faceCam: 0.8, cam: camPos });
+      ctx.cast.me.face('determined', ctx.t);
+      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'face'), fov: 50, frame: [0.55, 0.3], push: 0.06, u, dof: 0.25, handheld: 0.06, key: 0.85, rim: 1.0, focusTarget: 'me' });
+      E.hussBeat(ctx, ctx.t, { double: true, beat: 'b02' });
+    } },
+
+  // ── b03 "5 lanterns. 4 of us. My little sister Pip whispers, who's the other one?" ───────────────────────────────
+  // S06 ('5 lanterns. 4 of us.'): the count — the five pulse 1-2-3-4-5 through the glass (world), the camera tilts
+  // down onto the family photo (four faces under five lights); I'm slumped against the wardrobe at the edge, panting
+  { name: 'A1 S06 count photo', start: 'b03.w0-0.04', set: 'home', lighting: 'night_lamp', cast: ['me'],
+    options: { manual: ['photo', 'wardrobe'], lamp: 0.5 },
+    update(ctx, lt, u) {
+      setWardrobe(ctx, [-0.87, 0, 7.92], -PI / 2, { tilt: 0, wobble: 0.01 * Math.sin(lt * 9) * Math.exp(-lt * 2) });
+      const ph = ctx.props.photo;
+      ph.position.set(-0.83, 1.0, 6.2); ph.rotation.set(0, PI - 0.2, 0); ph.userData.set(ctx.t, {});
+      // me panting, bent, hands on my knees, at the left of frame (in front of the coats)
+      ctx.place('me', [0.55, 0, 8.95], { yaw: PI - 0.35 });
+      ctx.cast.me.pose('crouch', lt, { depth: 0.18, hands: 'knees', headPitch: -0.15 + 0.05 * Math.sin(lt * 8) });
+      ctx.cast.me.face('sweat', ctx.t);
+      const tilt = ease((lt - 0.5) / 0.85);
+      const pos = V(-0.5, 1.62, 4.55);
+      const look = V(-0.75, lerp(1.6, 0.66, tilt), 12);
+      E.pushIn(ctx, { pos, look, fov: 50 }, 0.05, { u });
+      E.handheld(ctx, 0.05, { seed: 606 });
+      E.focusOn(ctx, ph, { aperture: lerp(0.08, 0.25, tilt) });
+      E.lightOn(ctx, 'me', { key: 0.55, rim: 0.9 });
+    } },
+
+  // S07 ('My little sister Pip whispers,'): past my headphones (my face in profile, worried, left cup pushed back) onto
+  // Pip in the gap between the wardrobe and her door frame; her small hand comes out and holds my sleeve
+  { name: 'A1 S07 ots gap sleeve', start: 's07', set: 'home', lighting: 'night_lamp', cast: ['me', 'pip'],
+    options: { pipDoorOpen: 0.5, manual: ['wardrobe'] },
+    update(ctx, lt, u) {
+      wardrobeAtDoor(ctx);
+      ctx.place('me', [-0.5, 0, 7.8], { yaw: -0.45 });
+      ctx.cast.me.pose('crouch', lt, { depth: 0.55, hands: 'none', reachL: V(-0.9, 0.86, 8.5), reachR: 'knees', cupBack: 'L', lookAt: V(-1.25, 1.15, 8.49) });
+      ctx.cast.me.face('sad', ctx.t);
+      const sleeve = E.jointWorld(ctx.cast.me, 'handL', [0, 0, 0]).add(V(0.06, 0.03, -0.03));
+      ctx.place('pip', [-1.44, 0, 8.49], { yaw: PI / 2 + 0.3 });
+      const reach = ease((lt - 0.12) / 0.45);
+      ctx.cast.pip.pose('idle', lt, { reachL: V(-1.15, 0.85, 8.45).lerp(sleeve, reach), reachR: 'chin', blanket: 'clutch', blanketHand: 'R', headPitch: -0.1, lookAt: E.jointWorld(ctx.cast.me, 'head', [0, 0.3, 0]) });
+      ctx.cast.pip.face('scared', ctx.t);
+      const pf = E.subjectPoint(ctx, 'pip', 'face');
+      // critic fix: a 3/4-front two-shot from the hall instead of a soft head over half the frame — Pip whole in the
+      // gap at left, my worried face 3/4 at right, her hand on my sleeve between us
+      const mf = E.subjectPoint(ctx, 'me', 'face');
+      E.shoot(ctx, { pos: V(0.72, 1.4, 9.78), target: pf.clone().lerp(mf, 0.35), fov: 50, frame: [0.5, 0.3], push: 0.08, u, dof: 0.12, handheld: 0.05, lightTarget: 'pip', focusTarget: pf, key: 0.8, rim: 0.7, bounds: null });
+      E.lightOn(ctx, 'me', { key: 0.5, rim: 0.9 });
+    } },
+
+  // S08 ('who's the other one?'): ECU of Pip in the gap — one eye and her mouth, sad, lantern glints; bubble 1
+  { name: 'A1 S08 ecu Pip gap bubble', start: 's08', set: 'home', lighting: 'night_lamp', cast: ['pip'],
+    options: { pipDoorOpen: 0.5, manual: ['wardrobe'] },
+    update(ctx, lt, u) {
+      setWardrobe(ctx, [-0.87, 0, 7.62], -PI / 2, { tilt: 0 });     // the cheat gap ≈ 0.35 m: no blank plank across the frame
+      ctx.place('pip', PIP_GAP, { yaw: PI / 2 + 0.1 });
+      ctx.cast.pip.pose('idle', lt, { reachL: 'chest', reachR: 'chest', blanket: 'clutch', headPitch: -0.12 });
+      ctx.cast.pip.face('sad', ctx.t, { glints: 5 });
+      const eye = E.subjectPoint(ctx, 'pip', 'face');
+      E.shoot(ctx, { pos: V(-0.5, eye.y - 0.06, 8.42), target: eye, fov: 34, frame: [0.52, 0.27], push: 0.06, u, dof: 0.6, handheld: 0.04, drift: 0.012, key: 0.85, rim: 0.7, lightTarget: 'pip', focusTarget: eye });
+    } },
+
+  // ── b04 RULE PROOF, the dusk street ───────────────────────────────────────────────────────────────────────────────
+  // S09 ('Lanterns are never wrong.'): low tracking shot, me on the far pavement carrying the stool + broom (the plan:
+  // fix our lantern); behind me the porch with TWO lanterns and two people in its lit bay window
+  { name: 'A1 S09 street track', start: 'b04', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null, cast: ['me', 'winA', 'winB'],
+    setup(ctx) { ctx.add(ctx.props.carryStool); ctx.add(ctx.props.broom); },
+    update(ctx, lt, u) {
+      // critic fix: track so the TWO-lantern porch across the street sits beside me (frame x ≈ 0.38) on "never wrong";
+      // the dusk sun is cut on this shot so the hoodie reads black (cool rim, soft cool key)
+      const x = 0.3 - 0.95 * lt;
+      ctx.place('me', [x, GY + 0.05, 26.4], { yaw: -PI / 2 - 0.45 });
+      ctx.cast.me.pose('walk', lt, { reachL: 'side', reachR: 'side' }); ctx.cast.me.face('determined', ctx.t);
+      E.holdProp(ctx, ctx.cast.me, ctx.props.carryStool, { hand: 'handL', off: [0, -0.55, 0], yaw: -PI / 2 - 0.45 });
+      E.holdProp(ctx, ctx.cast.me, ctx.props.broom, { hand: 'handR', off: [1.0, -0.62, 0.05] }); ctx.props.broom.rotation.set(0, 0, 1.0);
+      E.stageStreet(ctx);
+      E.shoot(ctx, { pos: V(x + 0.3, GY + 0.5, 22.55), target: E.subjectPoint(ctx, 'me', 'face'), fov: 48, frame: [0.64, 0.3], push: 0.05, u, dof: 0.25, light: false });
+      ctx.set.sun.intensity *= 0.45;
+      E.lightOn(ctx, 'me', { key: 0.4, keyColor: '#dfe6f5', rim: 1.2 });
+      E.lookFrame(ctx, { grade: { saturation: 1.05 } });
+    } },
+
+  // S10 ('Next door, 7 cousins,'): next door's front door bangs open; the conga of seven cousins runs up the path and
+  // through it; their mom is still on the path with the shopping bags
+  { name: 'A1 S10 conga path', start: 's10', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null,
+    cast: [...E.COUSIN_IDS, 'neighbourMom'],
+    setup(ctx) { ctx.add(ctx.props.nbBagL); ctx.add(ctx.props.nbBagR); },
+    update(ctx, lt, u) {
+      E.stageStreet(ctx);
+      const m = ctx.cast.neighbourMom;
+      E.holdProp(ctx, m, ctx.props.nbBagL, { hand: 'handL', off: [0, -0.44, 0], yaw: 0.3 });
+      E.holdProp(ctx, m, ctx.props.nbBagR, { hand: 'handR', off: [0, -0.44, 0], yaw: -0.2 });
+      E.streetCam(ctx, 'nextDoorPath', u, { pos: [13.95, 0.2, 15.95], look: [12.6, 1.0, 12.3], fov: 60, push: 0.06, shake: 0.06, seed: 1010 });   // all 7 discs in (critic fix)
+      E.focusOn(ctx, 'cousin1', { aperture: 0.15 });
+      E.lightOn(ctx, 'cousin1', { key: 0.5 });
+    } },
+
+  // S11 ('7 lanterns.'): tilt up to their beam: the lanterns pop open and catch one by one as each cousin crosses the
+  // doorstep (world), seven heads arriving at the lit window under them
+  { name: 'A1 S11 next door 7', start: 's11', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null,
+    cast: [...E.COUSIN_IDS],
+    update(ctx, lt, u) {
+      E.stageStreet(ctx);
+      // critic fix: square-on to next door's beam so the WHOLE 7-hook row (≈ 2 m) sits inside the frame (≈ 2.9 m wide at
+      // the beam) for the full tilt; the cousins' timing (kit EV.cousinCross0 / COUSIN_DT) has the seventh lit by ≈ 11.6
+      // → ≥ 0.5 s on seven before the cut; the seven heads cheer in the open doorway under them
+      const k = ease(lt / 0.5);
+      E.pushIn(ctx, { pos: [12.55, 0.45, 17.6], look: [12.5, lerp(1.15, 2.25, k), 10.8], fov: 50 }, 0.05, { u });
+      E.handheld(ctx, 0.05, { seed: 1111 });
+      E.focusOn(ctx, ctx.set.anchors['neighbour.0.lantern.3'], { aperture: 0.15 });
+    } },
+
+  // S12 ("The baker's alone. 3 lanterns."): the baker alone at her lit window under the BAKERY sign, looking up; on
+  // '3' (tilt12) the camera tilts up to her THREE lanterns (lub-dub, world) and she counts on her fingers
+  { name: 'A1 S12 baker 3', start: 's12', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null, cast: ['baker'],
+    update(ctx, lt, u) {
+      E.stageStreet(ctx);
+      // critic fix: one frame holds her whole face (counting on her fingers from '3'), her THREE lanterns right above
+      // her and the full BAKERY sign; on '3' a small tilt-up push (her head stays in)
+      const k = ease((ctx.t - T(ctx, 'tilt12') + 0.1) / 0.45);
+      const face = E.subjectPoint(ctx, 'baker', 'face');
+      ctx.props.rowBaker.userData.light.intensity *= 0.3;           // the row's shared light sat right over her head
+      ctx.set.sun.intensity *= 0.6;
+      E.shoot(ctx, { pos: V(-12.0, 1.45, 18.4), target: face, fov: 56, frame: [0.4, lerp(0.36, 0.42, k)], push: 0.1, u, dof: 0.12, handheld: 0.05, seed: 1212, key: 0.18, rim: 0.6 });
+    } },
+
+  // S13 ("That's how she found the raccoons."): top-down god shot in her attic: the torch beam from the hatch lands on
+  // a stolen loaf, four eye glints and two ringed tails frozen in the light
+  { name: 'A1 S13 topDown raccoons', start: 's13', set: 'home', lighting: 'night_torch', room: 'attic', cast: [],
+    options: { hatchOpen: 0.1, atticLight: 0, torch: 0 },
+    setup(ctx) { ctx.add(ctx.props.torch); },
+    update(ctx, lt, u) {
+      // critic fix: the beam circle IS the picture — the rest of the attic dark, the hatch almost shut (no view down
+      // into our hall), the torch further back so its cone + circle hold loaf, both ringed tails and four small sharp
+      // eye glints (focus on the glints, small aperture)
+      const loaf = ctx.set.anchors['attic.loaf'].getWorldPosition(V(0, 0, 0));
+      ctx.props.torch.userData.aim(V(0.55, 3.95 + 0.02 * Math.sin(lt * 3), 5.55), loaf.clone().add(V(0.03 * Math.sin(lt * 2.1), 0.05, -0.12)));
+      ctx.props.torch.userData.set(ctx.t, { on: 1, beam: 0.3 });
+      ctx.set.hemi.intensity *= 0.25;
+      const gl = ctx.props.glints.getWorldPosition(V(0, 0, 0));
+      E.shoot(ctx, { pos: loaf.clone().add(V(0.05, 1.42, -0.5)), target: loaf.clone().add(V(0, 0.05, 0.1)), fov: 56, frame: [0.5, 0.42], push: 0.08, u, dof: false, handheld: 0.04, light: false, bounds: null });
+      E.focusOn(ctx, gl, { aperture: 0.12 });
+      E.lookFrame(ctx, { bloom: { strength: 0.1 } });
+    } },
+
+  // ── b05 "Mom just laughs. It's broken, she says." ─────────────────────────────────────────────────────────────────
+  // S14: our porch at dusk, all four of us under our five lanterns. Me on the stool tapping lantern 5 with the broom;
+  // Mom's belly laugh (both hands on her stomach, half a second — clue 1), then she waves it off; Dad leans in the
+  // doorway; Pip watches through the window. Bubble 2 over Mom ends on the cut.
+  { name: 'A1 S14 porch count', start: 'b05', set: 'home', lighting: 'dusk', options: { ...E.DUSK_OUT, frontDoorOpen: 0.9, porchGlow: 0.12 }, room: null,
+    cast: ['me', 'momDay', 'dadDay', 'pipDay'],
+    post: { exposure: 0.62 },                          // polish r2: the dusk porch read blown out on the left half
+    setup(ctx) { ctx.add(ctx.props.broom); E.put(ctx, ctx.props.carryStool, S14_PIP, PI + 0.2); },
+    update(ctx, lt, u) {
+      // critic fix: I stand on the porch boards (stool set down beside me) a step back from the beam, so my head sits
+      // UNDER the lantern row and clear of the folded sixth; Mom whole on the right third with both hands on her stomach
+      // for the first half second (clue 1), her bubble above her and right of the tags; Pip on the doorstep so her face
+      // clears the caption band
+      const tap = T(ctx, E.EV.broomTap);
+      const tk = Math.max(Math.exp(-Math.abs(ctx.t - tap) * 9), Math.exp(-Math.abs(ctx.t - tap - 0.45) * 9));
+      ctx.place('me', [-0.6, PY, 10.95], { yaw: 0.1 });
+      ctx.cast.me.pose('idle', lt, { reachR: V(-0.98, 1.62 + 0.1 * tk, 11.45), reachL: 'side', lookAt: V(-0.6, 2.3, 12.15) }); ctx.cast.me.face('determined', ctx.t);
+      E.holdProp(ctx, ctx.cast.me, ctx.props.broom, { hand: 'handR', off: [0, -0.9, -0.25] }); ctx.props.broom.rotation.set(0.4, 0, 0.04);
+      const belly = lt < 0.55;
+      ctx.place('momDay', [1.05, PY, 11.75], { yaw: -0.3 });
+      ctx.cast.momDay.pose('laugh', lt, belly ? { reachL: 'belly', reachR: 'belly', headPitch: -0.3 } : { reachL: 'belly', reachR: 'out', headPitch: -0.1 });
+      ctx.cast.momDay.face('laugh', ctx.t);
+      ctx.place('dadDay', [0.68, 0, 10.0], { yaw: -0.25 });
+      ctx.cast.dadDay.pose('crossArms', lt); ctx.cast.dadDay.face('smile', ctx.t);
+      ctx.place('pipDay', [S14_PIP[0], PY + ctx.props.carryStool.userData.topY, S14_PIP[2]], { yaw: 0.2 });   // up on the stool: face clear of the captions
+      ctx.cast.pipDay.pose('idle', lt, { reachL: 'chest', headPitch: -0.2 }); ctx.cast.pipDay.face('scared', ctx.t);
+      const mf = E.subjectPoint(ctx, 'momDay', 'face');
+      E.shoot(ctx, { pos: V(0.18, 1.05, 18.0), target: mf, fov: 42, frame: [0.8, 0.29], push: 0.05, u, dof: 0.12, handheld: 0.05, seed: 1414, key: 0.38, rim: 0.8 });
+      E.lookFrame(ctx, { bloom: { strength: 0.06, threshold: 0.97 } });
+      ctx.bubble.anchor('mom', { screen: [0.9, 0.14] });     // polish r2: above the row on Mom's side, clear of the MOM tag
+      E.blockingCheck(ctx, ['me', 'momDay', 'dadDay', 'pipDay']);
+    } },
+
+  // S15 ('It's broken, she says.'): macro from below: the BLANK tag still swinging under lantern five after the tap,
+  // the lantern steady and bright above it
+  { name: 'A1 S15 insert blank tag', start: 's15', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null, cast: [],
+    update(ctx, lt, u) {
+      const tag = tagWorld(ctx, 4);
+      const pos = tag.clone().add(V(0.32, -0.62, 0.62));
+      E.shoot(ctx, { pos, target: tag.clone().add(V(0, 0.06, 0)), fov: 26, frame: [0.5, 0.33], push: 0.07, u, dof: 0.8, handheld: 0.04, drift: 0.012, key: 0.35, rim: 0.4, bounds: null });
+    } },
+
+  // ── b06 THE HIT ───────────────────────────────────────────────────────────────────────────────────────────────────
+  // S16 ('And Pip hasn't slept all week.'): close on the gap: Pip's eye wide over her blanket, and beside the frame at
+  // the same depth the column of seven crayon drawings (five yellow circles each, the fifth ringed red)
+  { name: 'A1 S16 gap drawings', start: 'b06', set: 'home', lighting: 'night_lamp', cast: ['pip'],
+    options: { pipDoorOpen: 0.5, manual: ['wardrobe'] },
+    update(ctx, lt, u) {
+      // critic fix: a wider gap (wardrobe nudged north for this shot) so one whole eye reads in the upper third, and the
+      // column of crayon drawings (moved clear of the architrave in sets.js) beside her with whole sheets showing
+      setWardrobe(ctx, [-0.87, 0, 7.58], -PI / 2, { tilt: 0 });
+      ctx.place('pip', [-1.7, 0, 8.36], { yaw: PI / 2 + 0.25 });
+      ctx.cast.pip.pose('idle', lt, { reachL: 'chin', reachR: 'chin', blanket: 'clutch', headPitch: -0.05 });
+      ctx.cast.pip.face('scared', ctx.t, { glints: 5 });
+      const eye = E.subjectPoint(ctx, 'pip', 'face');
+      E.shoot(ctx, { pos: V(0.75, 1.3, 9.75), target: eye, fov: 44, frame: [0.68, 0.3], push: 0.1, u, dof: 0.2, handheld: 0.05, focusTarget: eye, lightTarget: 'pip', key: 0.8 });
+    } },
+
+  // S17 ('So tonight, I hunt it.'): lamp off — low hero from below: I click on the torch under my chin (determined),
+  // then sweep the beam under the hall table: nothing. Push-in on 'hunt'.
+  { name: 'A1 S17 lowHero torch', start: 's17', set: 'home', lighting: 'night_torch', cast: ['me'],
+    options: { torch: 0 },
+    setup(ctx) { ctx.add(ctx.props.torch); },
+    update(ctx, lt, u) {
+      const me = ctx.cast.me;
+      ctx.place('me', [0.15, 0, 7.6], { yaw: PI - 0.15 });
+      const sweep = ease((lt - 0.45) / 0.5);
+      const tgtW = V(-1.15, 0.25, 5.6);
+      me.pose('idle', lt, sweep < 0.02 ? { reachR: 'chest', reachL: 'side', headPitch: -0.1 } : { reachR: V(-0.25, 1.15, 7.05).lerp(V(-0.45, 0.95, 7.0), sweep), reachL: 'side', lookAt: tgtW });
+      me.face('determined', ctx.t);
+      const hand = E.jointWorld(me, 'handR', [0, 0, 0.05]);
+      const chinAim = E.jointWorld(me, 'head', [0, 0.55, 0.15]);
+      const to = chinAim.clone().lerp(tgtW, sweep);
+      ctx.props.torch.userData.aim(hand, to);
+      ctx.props.torch.userData.set(ctx.t, { onAt: ctx.time('s17') + 0.08 });
+      E.lowHero(ctx, 'me', { angle: 0.15, height: 0.45, fov: 44, u, push: 0.14, key: 0.35, rim: 0.9 });
+    } },
+];
