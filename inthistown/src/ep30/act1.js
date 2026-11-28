@@ -12,6 +12,79 @@ const PY = E.HOME.PORCH_Y, GY = E.HOME.GROUND_Y;
 const ease = (x) => smooth(clamp(x, 0, 1));
 
 // ─────────────────────────────────────────────── helpers ─────────────────────────────────────────────────────────
+/** S13 (last fix): two raccoons that READ from above — a hunched grey body with a black-masked head and two ears, a
+ *  pair of eye glints on the face turned into the torch, and a long TAPERED, CURVED tail with black rings (a custom
+ *  tube: radius thick at the root → a thin dark tip, the bands painted along its length). Built once, deterministic.
+ *  Origin = floor under the body centre, the face toward −z; `curve` = list of [x, z] tail points from the rump. */
+const _coons = {};
+function ringTex() {
+  if (_coons.tex) return _coons.tex;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 32;
+  const g = c.getContext('2d');
+  g.fillStyle = '#a49c90'; g.fillRect(0, 0, 512, 32);
+  const rings = 5;
+  for (let k = 0; k < rings; k++) {                       // dark bands, spaced along u, the last one = the black tip
+    const x0 = 512 * (0.14 + k * 0.17), w = 512 * (k === rings - 1 ? 0.2 : 0.08);
+    g.fillStyle = '#1d1c1e'; g.fillRect(x0, 0, w, 32);
+  }
+  for (let i = 0; i < 900; i++) {                         // fur flecks (seeded)
+    const h = E.hash(i * 1.37 + 0.5), h2 = E.hash(i * 2.11 + 3.1);
+    g.fillStyle = h2 > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.18)';
+    g.fillRect(h * 512, E.hash(i * 0.73 + 7) * 32, 3, 1);
+  }
+  const t = new E.THREE.CanvasTexture(c); t.colorSpace = E.THREE.SRGBColorSpace;
+  return (_coons.tex = t);
+}
+function tailGeo(pts, r0 = 0.06, r1 = 0.018) {
+  const THREE = E.THREE;
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const NS = 40, NR = 12, fr = curve.computeFrenetFrames(NS, false);
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= NS; i++) {
+    const u = i / NS, P = curve.getPointAt(u);
+    const r = (r0 + (r1 - r0) * Math.pow(u, 1.3)) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, u * 3)));   // a bushy middle
+    for (let j = 0; j <= NR; j++) {
+      const a = (j / NR) * Math.PI * 2, N = fr.normals[i], B = fr.binormals[i];
+      pos.push(P.x + r * (Math.cos(a) * N.x + Math.sin(a) * B.x), P.y + r * (Math.cos(a) * N.y + Math.sin(a) * B.y), P.z + r * (Math.cos(a) * N.z + Math.sin(a) * B.z));
+      uv.push(u, j / NR);
+    }
+  }
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NR; j++) {
+    const a = i * (NR + 1) + j, b = a + NR + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function raccoon(key, tail) {
+  if (_coons[key]) return _coons[key];
+  const THREE = E.THREE;
+  const g = new THREE.Group(); g.name = 'raccoon.' + key;
+  const fur = new THREE.MeshStandardMaterial({ color: '#4d4945', roughness: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: '#1c1b1d', roughness: 1 });
+  const pale = new THREE.MeshStandardMaterial({ color: '#b9b3a8', roughness: 1 });
+  const mk = (geo, mat, p, sc = [1, 1, 1]) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.scale.set(...sc); m.castShadow = true; g.add(m); return m; };
+  const sph = new THREE.SphereGeometry(1, 18, 12);
+  mk(sph, fur, [0, 0.11, 0.05], [0.125, 0.105, 0.19]);               // hunched body
+  mk(sph, dark, [0, 0.165, 0.07], [0.07, 0.06, 0.15]);               // darker saddle down the back
+  mk(sph, fur, [0, 0.13, -0.2], [0.095, 0.085, 0.09]);               // head
+  mk(sph, dark, [0, 0.155, -0.235], [0.085, 0.04, 0.06]);            // black bandit mask across the eyes
+  mk(sph, pale, [0, 0.12, -0.285], [0.04, 0.032, 0.045]);            // pale muzzle
+  mk(sph, dark, [0, 0.13, -0.33], [0.014, 0.012, 0.012]);            // nose
+  for (const sx of [-1, 1]) {
+    const ear = mk(new THREE.ConeGeometry(0.035, 0.06, 8), fur, [sx * 0.06, 0.215, -0.18]); ear.rotation.z = -sx * 0.35;
+    mk(sph, pale, [sx * 0.06, 0.218, -0.19], [0.016, 0.022, 0.01]);
+  }
+  const tm = new THREE.MeshStandardMaterial({ map: ringTex(), roughness: 1, color: '#ffffff' });
+  const tl = new THREE.Mesh(tailGeo(tail), tm); tl.castShadow = true; g.add(tl);
+  const gl = E.K.makeEyeGlints({ pairs: 1, eye: 0.024, sep: 0.06, seed: key.length * 3 + 1 });
+  gl.position.set(0, 0.16, -0.29); g.add(gl);
+  g.userData.glints = gl;
+  return (_coons[key] = g);
+}
+
 /** world position of lantern i's name tag (our night row) */
 function tagWorld(ctx, i, off = [0, 0, 0]) {
   const L = ctx.props.rowNight.userData.lanterns[i];
@@ -245,14 +318,20 @@ export const shots = [
       // the left, the dusk sky over the roofs. The dusk sun is cut on this shot so the hoodie reads black.
       const x = -6.0 - 0.95 * lt;
       ctx.place('me', [x, GY + 0.05, 25.95], { yaw: -PI / 2 - 0.12 });
-      const camPos = V(x - 6.0, GY + 1.3, 25.4);
+      // last fix: the lens drops to knee height and tilts up — far less bare pavement, the roofs + the dusk sky own the top
+      const camPos = V(x - 4.3, GY + 0.36, 25.1);
       ctx.cast.me.pose('walk', lt, { reachL: 'side', reachR: 'side', faceCam: 0.45, cam: camPos }); ctx.cast.me.face('determined', ctx.t);
       E.holdProp(ctx, ctx.cast.me, ctx.props.carryStool, { hand: 'handL', off: [0, -0.55, 0], yaw: -PI / 2 - 0.12 });
       E.holdProp(ctx, ctx.cast.me, ctx.props.broom, { hand: 'handR', off: [0.9, -0.62, -0.35] }); ctx.props.broom.rotation.set(0, -0.35, 1.0);
       E.stageStreet(ctx);
-      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'face'), fov: 46, frame: [0.24, 0.3], push: 0.05, u, dof: 0.1, light: false });
+      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'face'), fov: 50, frame: [0.26, 0.3], push: 0.05, u, dof: 0.08, light: false });
       ctx.set.sun.intensity *= 0.45;
-      for (const r of ctx.props.oppRows) r.userData.set(ctx.t, { lit: 1, fold: 0, pulse: 0.9 });   // the far lanterns glow warm in the dusk
+      // last fix: the far lanterns glow with big warm halos (the two-lantern porch reads), and a real dusk sky: deep
+      // blue overhead falling to a hot apricot horizon with sun-lit pink clouds (it was one flat salmon wash)
+      for (const r of ctx.props.oppRows) r.userData.set(ctx.t, { lit: 1, fold: 0, pulse: 0.9, flare: 0.3 });
+      const SU = ctx.set.sky.uniforms;
+      SU.zenith.value.set('#24407e'); SU.horizon.value.set('#ff9a52'); SU.cloudColor.value.set('#ffc49a'); SU.cloudDark.value.set('#9a5a6a');
+      SU.cover.value = 0.4; SU.sunIntensity.value = 3.0; SU.brightness.value = 1.1;
       E.lightOn(ctx, 'me', { key: 0.55, keyColor: '#ffe6d0', rim: 1.2 });
       E.lookFrame(ctx, { grade: { saturation: 1.05 } });
     } },
@@ -304,19 +383,31 @@ export const shots = [
   // S13 ("That's how she found the raccoons."): top-down god shot in her attic: the torch beam from the hatch lands on
   // a stolen loaf, four eye glints and two ringed tails frozen in the light
   { name: 'A1 S13 topDown raccoons', start: 's13', set: 'home', lighting: 'night_torch', room: 'attic', cast: [],
-    options: { hatchOpen: 0.1, atticLight: 0, torch: 0 },
-    setup(ctx) { ctx.add(ctx.props.torch); },
-    update(ctx, lt, u) {
-      // critic fix: the beam circle IS the picture — the rest of the attic dark, the hatch almost shut (no view down
-      // into our hall), the torch further back so its cone + circle hold loaf, both ringed tails and four small sharp
-      // eye glints (focus on the glints, small aperture)
+    options: { hatchOpen: 0.45, atticLight: 0, torch: 0 },
+    setup(ctx) {
+      ctx.add(ctx.props.torch);
+      // last fix: two real raccoons (masked faces, glinting eyes, curved ringed tails) either side of the stolen loaf,
+      // faces turned into the torch; a cobweb + a box at the dark edges so the frame is an attic, not planks
       const loaf = ctx.set.anchors['attic.loaf'].getWorldPosition(V(0, 0, 0));
-      ctx.props.torch.userData.aim(V(0.55, 3.95 + 0.02 * Math.sin(lt * 3), 5.55), loaf.clone().add(V(0.03 * Math.sin(lt * 2.1), 0.05, -0.12)));
-      ctx.props.torch.userData.set(ctx.t, { on: 1, beam: 0.3 });
-      ctx.set.hemi.intensity *= 0.25;
-      const gl = ctx.props.glints.getWorldPosition(V(0, 0, 0));
-      E.shoot(ctx, { pos: loaf.clone().add(V(0.05, 1.42, -0.5)), target: loaf.clone().add(V(0, 0.05, 0.1)), fov: 56, frame: [0.5, 0.42], push: 0.08, u, dof: false, handheld: 0.04, light: false, bounds: null });
-      E.focusOn(ctx, gl, { aperture: 0.12 });
+      const A = raccoon('a', [[0.0, 0.1, 0.2], [-0.04, 0.06, 0.38], [-0.17, 0.05, 0.5], [-0.32, 0.05, 0.48], [-0.4, 0.06, 0.36]]);
+      const B = raccoon('b', [[0.0, 0.1, 0.2], [0.05, 0.06, 0.36], [0.19, 0.05, 0.47], [0.33, 0.05, 0.43], [0.39, 0.06, 0.3]]);
+      E.put(ctx, A, [loaf.x + 0.29, loaf.y, loaf.z + 0.06], 0.3); A.scale.setScalar(0.85);
+      E.put(ctx, B, [loaf.x - 0.3, loaf.y, loaf.z + 0.1], -0.3); B.scale.setScalar(0.85);
+      if (!_coons.web) { _coons.web = E.K.makeCobweb({ size: 0.45, sag: 0.08 }); _coons.box = E.K.makeCardboardBox({ w: 0.55, h: 0.4, d: 0.45, flaps: 0.5, dusty: 0.6, seed: 13 }); }
+      E.put(ctx, _coons.box, [loaf.x - 0.62, loaf.y, loaf.z + 0.78], 0.4);
+      E.put(ctx, _coons.web, [loaf.x + 0.62, loaf.y + 0.32, loaf.z + 0.8], PI + 0.3);
+    },
+    update(ctx, lt, u) {
+      // the beam circle IS the picture: the torch pokes up through the hatch at the bottom-left of the frame, its cone
+      // crossing the boards to the loaf; the two raccoons freeze in its pool (eye glints toward the light)
+      const loaf = ctx.set.anchors['attic.loaf'].getWorldPosition(V(0, 0, 0));
+      ctx.props.tailA.userData.set(ctx.t, { hide: true }); ctx.props.tailB.userData.set(ctx.t, { hide: true }); ctx.props.glints.userData.set(ctx.t, { on: 0 });   // replaced by the two raccoons (pure state, no carried visibility)
+      for (const k of ['a', 'b']) _coons[k].userData.glints.userData.set(ctx.t, { on: 1 });
+      ctx.props.torch.userData.aim(V(loaf.x + 0.62, loaf.y + 0.36 + 0.02 * Math.sin(lt * 3), loaf.z - 1.0), loaf.clone().add(V(0.03 * Math.sin(lt * 2.1), 0.05, 0.18)));
+      ctx.props.torch.userData.set(ctx.t, { on: 0.6, beam: 0.42 });
+      ctx.set.hemi.intensity *= 0.35;
+      E.shoot(ctx, { pos: loaf.clone().add(V(-0.2, 1.45, -0.42)), target: loaf.clone().add(V(-0.04, 0.05, 0.22)), fov: 58, frame: [0.5, 0.5], push: 0.08, u, dof: false, handheld: 0.04, light: false, bounds: null });
+      E.focusOn(ctx, loaf.clone().add(V(0, 0.15, -0.05)), { aperture: 0.12 });
       E.lookFrame(ctx, { bloom: { strength: 0.1 } });
     } },
 

@@ -198,6 +198,25 @@ function s37Feet(t) {
     return { x: st.x + st.from * (1 - p), z: 0.0, len: lerp(0.35, 0.95, p), w: lerp(0.14, 0.2, p), a: clamp(0.38 + 0.6 * p - lift * 0.25, 0, 0.95), gap: lerp(0.06, 0.16, p) };
   });
 }
+/** S29 (last fix): the fridge's cold white light spilling out of the kitchen arch across the hall boards — an additive
+ *  floor decal, brightest at the arch (x 1.3) fading toward the west wall, soft at both ends of the opening */
+let _fspill = null;
+function fridgeSpill() {
+  if (_fspill) return _fspill;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(128, 0, 0, 0);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.2, 'rgba(255,255,255,0.4)'); grd.addColorStop(0.7, 'rgba(255,255,255,0.06)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const side = g.createLinearGradient(0, 0, 0, 128);
+  side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(0.22, 'rgba(0,0,0,0)'); side.addColorStop(0.78, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ color: '#cfe2ff', map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 });
+  const geo = new THREE.PlaneGeometry(2.3, 2.1).rotateX(-PI / 2).translate(0.15, 0.012, 5.5);
+  _fspill = new THREE.Mesh(geo, mat); _fspill.name = 'fridgeSpill'; _fspill.renderOrder = 3;
+  return _fspill;
+}
 /** the frying pan in my right hand, raised like a bat (pan face toward `aim`) */
 function holdPan(ctx, me, aimOff = [0, 0.6, 0.35]) {
   const hr = E.jointWorld(me, 'handR');
@@ -210,34 +229,43 @@ export const shots = [
   // ─── b13 ESCALATION 2 (midnight, the open fridge is the single practical) ─────────────────────────────────────────
   // S29 (0.63 s) "At midnight," — POV, my hands in frame: frying pan up in the right, the dead torch in the left,
   // creeping down the black hall toward the cold glow spilling out of the kitchen arch. Dutch 8°.
-  { name: 'A3 S29 POV creep', start: 'b13', set: 'home', lighting: 'dark_practical', options: { practical: 'fridge', kitchenLight: 0.1 }, cast: ['me'],
-    setup(ctx) { ctx.add(ctx.props.pan); ctx.add(ctx.props.torch); },
+  { name: 'A3 S29 POV creep', start: 'b13', set: 'home', lighting: 'dark_practical', options: { practical: 'fridge', kitchenLight: 0.1 }, cast: ['me', 'mom'],
+    setup(ctx) { ctx.add(ctx.props.pan); E.put(ctx, fridgeSpill(), [0, 0, 0]); },
     update(ctx, lt, u) {
-      const me = ctx.cast.me, yaw = 1.95;
-      const d = 0.35 * E.WALK_SPEED * lt;
-      ctx.place('me', [-0.75 + Math.sin(yaw) * d, 0, 7.15 + Math.cos(yaw) * d], { yaw });
+      // LAST FIX: a clean POV. I creep down the hall level with the arch and turn into it, so the arch FRAMES the open
+      // fridge dead centre (no jamb splitting the picture); one hand with the frying pan low in the right corner; the
+      // fridge's cold white light spills out of the arch across the hall boards; the hunched shape in front of the
+      // fridge is only a hint (S30 shows her). Dutch 8°.
+      const me = ctx.cast.me, mom = ctx.cast.mom;
+      const tgt = V(4.3, 1.12, 5.5);                                             // the open fridge, through the arch
+      const k = smooth(clamp(lt / 0.63, 0, 1));
+      const base = V(lerp(-1.12, -1.02, k), 0, lerp(6.15, 5.8, k));
+      const yaw = Math.atan2(tgt.x - base.x, tgt.z - base.z);
+      ctx.place('me', [base.x, 0, base.z], { yaw });
       me.pose('walk', lt, { speed: 0.35 });
-      // my eyes, looking at the glow in the arch; both hands placed in the lower corners of that view
-      const eye = E.jointWorld(me, 'head', [0, 0.36, -0.26]);                   // back of the hidden head: hands sit in frame
-      const tgt = V(4.3, 1.25, 5.6);                                             // the open fridge, through the arch
+      const eye = E.jointWorld(me, 'head', [0, 0.3, 0.06]);      // just in front of my (hidden) face: no shoulders in the lens
       const fwd = tgt.clone().sub(eye).normalize(), right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize();
       const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
       const bob = 0.02 * Math.sin(lt * 9);
-      const hR = eye.clone().addScaledVector(fwd, 0.8).addScaledVector(right, 0.18).addScaledVector(up, -0.3 + bob);
-      const hL = eye.clone().addScaledVector(fwd, 0.78).addScaledVector(right, -0.19).addScaledVector(up, -0.34 - bob);
-      me.pose('walk', lt, { speed: 0.35, reachR: hR, reachL: hL });
+      const hR = eye.clone().addScaledVector(fwd, 0.55).addScaledVector(right, 0.24).addScaledVector(up, -0.36 + bob);
+      me.pose('walk', lt, { speed: 0.35, reachR: hR, reachL: 'side' });
       me.joints.head.visible = false;                                         // POV: my own head would fill the lens
       const pr = E.jointWorld(me, 'handR');
-      E.holdProp(ctx, me, ctx.props.pan, { hand: 'handR', aim: pr.clone().addScaledVector(fwd, 0.25).addScaledVector(up, 0.9).addScaledVector(right, 0.12) });
-      ctx.props.pan.rotateZ(PI / 2);                                           // the pan edge-on: a raised bat, not a black disc
-      const pl = E.jointWorld(me, 'handL');
-      ctx.props.torch.userData.aim(pl, pl.clone().addScaledVector(fwd, 3).addScaledVector(up, 0.4));      // the dead torch
-      ctx.props.torch.userData.set(ctx.t, { on: 0, beam: 0 });
+      E.holdProp(ctx, me, ctx.props.pan, { hand: 'handR', aim: pr.clone().addScaledVector(fwd, 0.35).addScaledVector(up, 0.6).addScaledVector(right, 0.45) });
+      // the hint of her: hunched in the fridge light, chewing (S30's blocking)
+      ctx.place('mom', [3.95, 0, 5.5], { yaw: PI / 2 + 0.05 });
+      mom.pose('peer', lt, { hands: 'none', reachR: 'mouth', reachL: 'chest', headPitch: 0.3, headYaw: -0.15, intensity: 1.35 });
+      mom.face('neutral', ctx.t);
       const roll = 8 * PI / 180;
-      E.shoot(ctx, { pos: eye, target: tgt, look: E.aimLook(eye, tgt, { fov: 66, frame: [0.5, 0.4], roll }), fov: 66, roll, push: 0,
+      E.shoot(ctx, { pos: eye, target: tgt, look: E.aimLook(eye, tgt, { fov: 80, frame: [0.5, 0.4], roll }), fov: 80, roll, push: 0,
         handheld: 0.05, drift: 0.015, dof: false, light: false });
-      E.focusOn(ctx, tgt, { aperture: 0.35 });
-      E.lookFrame(ctx, { exposure: 0.8 });
+      E.focusOn(ctx, tgt, { aperture: 0.3 });
+      ctx.set.fridgeLight.spot.intensity *= 1.6;                              // a stronger cold throw out through the arch
+      // the fridge is the ONLY source: kitchen glow + ambient down so the shape in front of it is a dark silhouette
+      ctx.set.kitchenGlow.setOn(0); ctx.set.lamp.setOn(0);
+      ctx.set.sun.intensity *= 0.2; ctx.set.hemi.intensity *= 0.3; ctx.scene.environmentIntensity *= 0.3;
+      fridgeSpill().material.opacity = 0.16;
+      E.lookFrame(ctx, { exposure: 0.85 });
     } },
 
   // S30 (1.83 s) "something's in our kitchen, eating straight out of the" — behind my shoulder at the arch, slow push:
@@ -341,23 +369,25 @@ export const shots = [
   // under it; the strip flickers on each blow (world), the camera kicks on the three blows.
   { name: 'A3 S33 whip setupC hammering', start: 's33', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0 }, cast: ['me'],
     setup(ctx) { ctx.add(ctx.props.pan); E.put(ctx, handleFur(), HANDLE); },
-    camera(ctx, lt, u) { E.setupC(ctx, lt, u, { z: 7.3, x: 0.25, y: 1.3, fov: 46, push: 0.16 }); },
+    camera(ctx, lt, u) { E.setupC(ctx, lt, u, { z: 7.3, x: -0.1, y: 1.3, fov: 46, push: 0.1 }); },
     update(ctx, lt, u) {
       const me = ctx.cast.me;
       // critic fix: me SMALL and sharp on the right third, 3/4 back, ≈ 4 m down the corridor (no soft back over half
       // the frame); the hall dark, the hot strip the brightest thing
-      ctx.place('me', [0.5, 0, 1.75], { yaw: PI + 0.35 });
-      me.pose('idle', lt, { reachR: 'raised', headPitch: -0.02, headYaw: -0.25 });
+      // last fix: I stand off to the RIGHT third, a little nearer the lens (z 2.1), so the box-room door + its hot strip
+      // own the vanishing point; my 3/4-back profile turns toward it
+      ctx.place('me', [0.55, 0, 2.1], { yaw: PI + 0.45 });
+      me.pose('idle', lt, { reachR: 'raised', headPitch: -0.02, headYaw: -0.3 });
       me.face('scared', ctx.t);
       holdPan(ctx, me, [-0.2, 0.75, 0.3]);
-      E.setupC(ctx, lt, u, { z: 7.3, x: 0.25, y: 1.3, fov: 46, push: 0.16 });
+      E.setupC(ctx, lt, u, { z: 7.3, x: -0.1, y: 1.3, fov: 46, push: 0.1 });
       ctx.cam.punch(E.hammerTimes(ctx).slice(0, 3), ctx.t, 0.035, 0.12);
       // polish r3: a short whip (the first frames already land in the corridor, not on a dark kitchen wall), and I am the
       // readable subject: focus on me with a small aperture so the door + hot strip stay crisp behind me, a warm rim
       // from the strip side and a little key so my 3/4-back silhouette (headphones, pan) reads
       E.whipIn(ctx, { dur: 0.2, angle: 0.5, dir: 1 });
       E.focusOn(ctx, 'me', { aperture: 0.1 });
-      E.lightOn(ctx, 'me', { key: 0.45, rim: 1.2, rimColor: '#ffcf8a' });
+      E.lightOn(ctx, 'me', { key: 0.5, rim: 0.55, rimColor: '#ffcf8a' });   // last fix: rim tamed (it blew my head out)
       darkHall(ctx);
     } },
 
@@ -570,21 +600,34 @@ export const shots = [
       E.lookFrame(ctx, { bloom: { strength: 0.05, threshold: 0.97 } });   // no glowing eye catchlights
     } },
 
-  // S40b (≈0.43 s) HUSS! #2 — from behind, low on the runner: the door swings open by itself an instant before my
-  // shoulder arrives (Dad's hand on the inside handle) and I sail through into the warm yellow light of the box room.
-  { name: 'A3 S40b H4 door opens', start: 'b19.h1-0.03', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0 }, cast: ['me'],
+  // S40b (≈0.43 s) HUSS! #2 — LAST FIX: reversed onto the box-room side, low front 3/4: the door swings open toward
+  // the lens an instant before my shoulder arrives — Dad (left, behind the swing) pulling it by the inside handle — and
+  // I sail through into the warm yellow light with my 'huss' strain face square to camera under the stamp.
+  { name: 'A3 S40b H4 door opens', start: 'b19.h1-0.03', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0 }, room: 'box', cast: ['me', 'dad'],
     setup(ctx) { E.put(ctx, handleFur(), HANDLE); },
     update(ctx, lt, u) {
-      const me = ctx.cast.me;
+      const me = ctx.cast.me, dad = ctx.cast.dad;
       const h = E.hussBeat(ctx, ctx.t, { beat: 'b19', double: true });
       const st = h4State(ctx, h.t);
       ctx.set.set('boxDoorOpen', st.open); ctx.set.set('strip', 1 - st.open); ctx.set.set('boxRoomLight', 1);
       ctx.place('me', [-0.15, 0, st.z], { yaw: PI });
       if (st.k < -0.06) me.pose('charge', h.t, { speed: 1.2 });
       else me.pose('fly', h.t, { variant: 'shoulder', lift: 0.95 + 0.4 * clamp(st.k + 0.06, 0, 0.3) });
-      const camPos = V(0.45, 0.42, 2.75);
-      E.shoot(ctx, { pos: camPos, target: V(-0.05, 1.25, 0.0), fov: 58, frame: [0.5, 0.4], push: 0.04, u, handheld: 0.07, dof: 0.2,
-        focusTarget: me, part: 'chest', light: false });
-      E.lightOn(ctx, 'me', { key: 0.15, rim: 1.3 });
+      // Dad just past the leaf's free edge (out of its sweep, on his way to being flattened behind it in S41), his right
+      // hand on the inside handle as it swings open
+      const leaf = ctx.set.parts.boxDoor; leaf.updateMatrixWorld(true);
+      const handle = leaf.localToWorld(V(1.0, 1.3, -0.07));
+      ctx.place('dad', [1.12, 0, -1.55], { yaw: -0.7 });
+      dad.pose('idle', lt, { reachR: handle, reachL: 'chest', headYaw: 0.3, headPitch: 0.05 });
+      dad.face('shocked', ctx.t);
+      // the lens over the half-built crib's far rail (the payoff in the foreground): me bursting through, the swung leaf on the left with
+      // Dad's hand on its inside handle; my face upper third, the stamp under it
+      const face = E.subjectPoint(ctx, 'me', 'face');
+      const camPos = V(-0.95, 1.38, -3.05);
+      E.shoot(ctx, { pos: camPos, target: face.clone().lerp(handle, 0.4), fov: 68, frame: [0.5, 0.3], push: 0.05, u, handheld: 0.07, dof: 0.2,
+        focusTarget: me, part: 'face', light: false, bounds: null });
+      // the box room's warm work lamp on my face from the front, a cool hall rim behind; hoodie stays black
+      E.lightOn(ctx, 'me', { ...SKIN_KEY, key: 1.3, rim: 0.9, keyColor: '#ffe2bf' });
+      E.lookFrame(ctx, { bloom: { strength: 0.05, threshold: 0.97 } });
     } },
 ];

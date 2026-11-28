@@ -61,7 +61,10 @@ export const cast = {
   pipDay: familySpec('pip', 'day', { id: 'pipDay' }),
   ...Object.fromEntries(COUSINS.map((c) => [c.id, cousinV2(c)])),
   neighbourMom: { ...NEIGHBOUR_MOM, v2: true },
-  baker: { ...BAKER, v2: true },
+  // last fix: the baker reads as a WOMAN from the front (the narration says 'she'): shoulder-length silver hair framing
+  // her face (the kit's back bun never showed head-on), a rose tee + skirt under the white bib apron, glasses kept
+  baker: { ...BAKER, hair: { style: 'long', color: '#cfc6ba' }, top: { style: 'tee', color: '#e48aa0', accent: '#ffffff' },
+    bottom: { style: 'skirt', color: '#6a5a7a' }, v2: true },
   // the two neighbours in the lit window of the 2-lantern porch across the street (S09)
   winA: { id: 'winA', skin: '#c68642', hair: { style: 'short', color: '#1a120c' }, top: { style: 'jumper', color: '#4f7cc9', accent: '#fff' },
     bottom: { style: 'pants', color: '#3a3d46' }, shoes: '#222', accessories: ['glasses'], scale: 1.04, build: 1.15, v2: true },

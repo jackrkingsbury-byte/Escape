@@ -19,6 +19,34 @@ function torchAt(ctx, from, to, state = {}) {
 /** a point on `ch` in its root frame (body metres: +x = its left, +z = forward), world space */
 const bodyPt = (ch, x, y, z) => { ch.root.updateMatrixWorld(true); return ch.root.localToWorld(V(x, y, z)); };
 
+/** S20: warm light leaking up the hatch shaft once the panel is shut (the dropped torch below shines through the seams):
+ *  an additive gradient on the shaft's far lining (the face the lens sees), brightest at the panel; set(t, slam): off
+ *  before the slam, a flash on the bang, then a low glow. Plus a foreground box (XMAS, flaps up) near the lens. */
+let _seams = null, _atticBox = null;
+function hatchSeams() {
+  if (_seams) return _seams;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g2 = c.getContext('2d');
+  const grd = g2.createLinearGradient(0, 128, 0, 0);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.12, 'rgba(255,255,255,0.55)'); grd.addColorStop(0.6, 'rgba(255,255,255,0.12)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = grd; g2.fillRect(0, 0, 64, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ color: '#ffc27e', map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 });
+  const g = new THREE.Group(); g.name = 'hatchSeams';
+  // far lining (z 7.07, faces the lens at −z) and the two side linings, 0.85 m tall from the panel to the attic floor
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.85).rotateY(PI), mat); far.position.set(0, 0.425, 0.465); g.add(far);
+  for (const sx of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.93, 0.85).rotateY(-sx * PI / 2), mat); m.position.set(sx * 0.465, 0.425, 0); g.add(m); }
+  g.children.forEach((m) => { m.renderOrder = 4; });
+  g.userData.set = (t, slam) => {
+    const a = t < slam ? 0 : 1.0 + 0.8 * Math.exp(-(t - slam) / 0.12);
+    mat.opacity = a; g.visible = a > 0.01;
+  };
+  return (_seams = g);
+}
+function atticBox() {
+  return _atticBox || (_atticBox = E.K.makeCardboardBox({ w: 0.62, h: 0.42, d: 0.48, label: 'XMAS', flaps: 0.7, dusty: 0.5, seed: 20 }));
+}
+
 /** Dad's tea towel (S25): built once, deterministic */
 let _towel = null;
 function teaTowel() {
@@ -71,6 +99,25 @@ const S23_CAM = { y: 1.8, fov: 48, frameY: 0.1, x: 0.22, tx: 0.02, push: 0.025, 
  *  from a lens inside the hall, so she comes home up the path BEYOND the beam (kit momWalkAt), small and low on the
  *  ground, under all five discs + tags while MOM + blank unfold and flare */
 const S27A_CAM = S23_CAM;
+/** LAST FIX — SETUP B is an over-the-shoulder: me crouched at the door glass on the LEFT edge, soft, only my right
+ *  headphone cup, the back of my head and my shoulder in the lower-left of the frame (clear of every lantern + tag and
+ *  of the parcel at bottom right). A small warm "lantern spill" light in front of my shoulder carries the warm rim on
+ *  my headphones; `warm` 0..1 is the share of the porch row that is lit (5 → 3 dims it, 3 → 5 brings it back). */
+const ME_OTS = { pos: [0.8, 0, 8.35], yaw: -0.2 };
+let _otsLight = null;
+function otsLight() {
+  if (_otsLight) return _otsLight;
+  _otsLight = new THREE.PointLight('#ffb366', 0, 1.6, 2); _otsLight.name = 'otsRim'; _otsLight.castShadow = false;
+  return _otsLight;
+}
+function otsMe(ctx, lt, warm) {
+  const me = ctx.cast.me;
+  ctx.place('me', ME_OTS.pos, { yaw: ME_OTS.yaw });
+  me.pose('crouch', lt, { depth: 0.85, hands: 'knees', headYaw: -0.25, headPitch: 0.05 });
+  me.face('determined', ctx.t);
+  otsLight().position.set(ME_OTS.pos[0] - 0.38, 1.45, ME_OTS.pos[2] + 0.45);
+  otsLight().intensity = 14 * warm;
+}
 
 // ═══════════════════════════════════════════════ shots ════════════════════════════════════════════════════════════
 export const shots = [
@@ -133,7 +180,14 @@ export const shots = [
   // the hatch square, the beam sweeps rafters, cobwebs, the one cardboard box, drifting dust. Empty. On "slams" the
   // stool tips, I drop out of frame, the hatch bangs shut: 3 black frames + shake.
   { name: 'A2 S20 attic god shot', start: 'b09', set: 'home', lighting: 'night_torch', options: { torch: 0, atticLight: 1 }, room: 'attic', cast: ['me'],
-    setup(ctx) { ctx.add(ctx.props.torch); },
+    setup(ctx) {
+      ctx.add(ctx.props.torch);
+      // last fix: after the slam the hatch is not a void: the dropped torch's light leaks up round the panel seams and
+      // the slam kicks a puff of dust up out of the shaft
+      E.put(ctx, hatchSeams(), [0, 2.8, 6.6]);
+      E.put(ctx, atticBox(), [-0.02, 3.73, 4.55], PI + 0.3);
+      E.put(ctx, ctx.props.dustPuff, [0, 3.6, 6.6]);
+    },
     update(ctx, lt, u) {
       const me = ctx.cast.me, t = ctx.t, slam = T(ctx, E.EV.hatchSlam);
       const fall = Math.max(0, t - (slam - 0.12));                             // head below the panel before it shuts
@@ -146,9 +200,15 @@ export const shots = [
       me.face(fall > 0 ? 'shocked' : 'squint', t);
       const hand = E.jointWorld(me, 'handR');
       torchAt(ctx, hand, aim, { on: fall > 0.08 ? 0 : 1, beam: 0.35 });
-      // high in the roof space on the ridge side, looking steeply down at the hatch square
-      E.shoot(ctx, { pos: V(-0.45, 5.6, 5.05), target: V(0.0, 3.95, 6.62), fov: 60, frame: [0.5, 0.25], push: 0.05, u, dof: 0.2,
+      // high in the roof space on the ridge side, looking down at the hatch square. Last fix: a wider, less steep lens
+      // so the roof space reads (the south rafters falling to the eaves, the boxes, suitcase, cobweb, the box near the
+      // lens) and the frame never collapses to bare floorboards once I have dropped out of it
+      E.shoot(ctx, { pos: V(-0.7, 4.95, 3.35), target: V(0.05, 3.95, 6.62), fov: 70, frame: [0.5, 0.33], push: 0.05, u, dof: 0.12,
         handheld: 0.04, focusTarget: 'me', lightTarget: fall > 0.1 ? null : 'me', key: 0.7, rim: 0.9 });
+      hatchSeams().userData.set(t, slam);
+      ctx.props.dustPuff.userData.set(t, { at: slam + 0.02 });
+      // the moonlight through the gable vent stays on the rafters once the torch is gone
+      if (t > slam - 0.1) { ctx.set.hemi.intensity *= 1.6; ctx.scene.environmentIntensity *= 1.4; }
       if (t >= slam) ctx.cam.shake(0.1 * Math.exp(-(t - slam) / 0.3), t, 71, 4);
       if (t >= slam + 0.03 && t < slam + 0.03 + 3 / 30) ctx.fx.overlay('#000', 1);
     } },
@@ -211,9 +271,9 @@ export const shots = [
   // over my headphones at the front door at golden dusk. Mom with her shopping bag crosses the porch and goes down the
   // steps; the parcel with the yellow ribbon on the top step; on "go" MOM (left) and the blank tag (right) fold out
   // with smoke as her foot leaves the last step: five becomes three.
-  { name: 'A2 S23 setupB Mom leaves', start: 'b10', set: 'home', lighting: 'dusk_to_night', options: { nightMix: 0, porchGlow: 0.5 }, cast: ['momDay'],
+  { name: 'A2 S23 setupB Mom leaves', start: 'b10', set: 'home', lighting: 'dusk_to_night', options: { nightMix: 0, porchGlow: 0.5 }, cast: ['momDay', 'me'],
     camera(ctx, lt, u) { camB(ctx, lt, u, S23_CAM); },
-    setup(ctx) { ctx.add(ctx.props.shopBag); },
+    setup(ctx) { ctx.add(ctx.props.shopBag); ctx.add(otsLight()); },
     update(ctx, lt, u) {
       // critic fixes: Mom in her DAY clothes (teal cardigan; the robe is saved for b13 on); the row is never covered;
       // the fold starts on "2" (kit EV.lanternsOut) and finishes ≈ 0.7 s before the cut; the parcel with the yellow
@@ -226,6 +286,8 @@ export const shots = [
       else mom.pose(m.act, ctx.t, { headYaw: m.headYaw });
       mom.face('smile', ctx.t);
       E.holdProp(ctx, mom, ctx.props.shopBag, { hand: 'handL', off: [0, -0.46, 0], yaw: 0 });   // her right hand waves
+      // last fix: the over-the-shoulder — my warm rim drops with the two lanterns (5 → 3 lit)
+      otsMe(ctx, lt, 1 - 0.65 * ramp(ctx.t, T(ctx, E.EV.lanternsOut), 0.6));
       camB(ctx, lt, u, S23_CAM);
       E.lightOn(ctx, 'momDay', { key: 0.35, rim: 0.6 });
       E.lookFrame(ctx, { bloom: { strength: 0.08 } });
@@ -280,9 +342,9 @@ export const shots = [
   // S27a (0.88 s) "Mom comes home." — SETUP B (2 of 2, S23's exact lens): through the open front door, Mom comes back
   // up the garden path with her shopping bag, small under the beam; above her the MOM and blank lanterns unfold and
   // relight together with one flare: 3 → 5 (polish r2: all five discs + tags clear of her bun the whole shot).
-  { name: 'A2 S27a setupB Mom home', start: 'b12', set: 'home', lighting: 'night_lamp', options: { lamp: 0, kitchenLight: 0.45 }, cast: ['momDay'],
+  { name: 'A2 S27a setupB Mom home', start: 'b12', set: 'home', lighting: 'night_lamp', options: { lamp: 0, kitchenLight: 0.45 }, cast: ['momDay', 'me'],
     camera(ctx, lt, u) { camB(ctx, lt, u, S27A_CAM); },
-    setup(ctx) { ctx.add(ctx.props.shopBag); },
+    setup(ctx) { ctx.add(ctx.props.shopBag); ctx.add(otsLight()); },
     update(ctx, lt, u) {
       // the S23 framing again (SETUP B 2 of 2): the row sharp across the top — MOM and blank folded dark for the first
       // frames, then both unfold and flare together (kit EV.relight = b12 + 0.1, lit by ≈ 32.7) and five hold ≈ 0.45 s;
@@ -290,6 +352,8 @@ export const shots = [
       const m = E.momWalkAt(ctx);
       if (m) { ctx.place('momDay', m.pos, { yaw: m.yaw }); ctx.cast.momDay.pose(m.action, ctx.t, m.params); ctx.cast.momDay.face(m.face, ctx.t); }
       E.holdProp(ctx, ctx.cast.momDay, ctx.props.shopBag, { hand: 'handR', off: [0, -0.46, 0], yaw: PI });
+      // last fix: the over-the-shoulder again — the warm rim comes back onto my shoulder as MOM + blank relight
+      otsMe(ctx, lt, 0.35 + 0.65 * ramp(ctx.t, T(ctx, E.EV.relight) + 0.15, 0.3));
       camB(ctx, lt, u, S27A_CAM);
       E.lightOn(ctx, 'momDay', { key: 0.6, rim: 0.9 });
     } },
