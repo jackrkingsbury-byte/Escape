@@ -3,6 +3,7 @@
 // silence, the run, H4 (the door just opens).  Shots S29 … S40a/b (13 shots over 12.27 s; S40 is cut on the second HUSS).
 // API: src/ep30/kit.js header + the foundation hand-over. Everything is a pure function of ctx.t / lt.
 import * as E from './kit.js';
+import { makeDust } from '../lib/look.js';
 const { V, THREE, clamp, lerp, smooth } = E;
 const PI = Math.PI;
 const T = (ctx, a) => ctx.time(a);
@@ -101,21 +102,101 @@ function darkHall(ctx, { exposure = 0.72, hemi = 0.5 } = {}) {
   ctx.scene.environmentIntensity *= 0.5;
   E.lookFrame(ctx, { exposure });
 }
-/** two hard foot shadows thrown forward onto the hall floor from the gap under the box-room door (S37): trapezoids that
- *  widen away from the door, one per kit.stripFeetAt foot; built once, deterministic */
-let _feetSh = null;
-function footShadows() {
-  if (_feetSh) return _feetSh;
-  const g = new THREE.Group(); g.name = 'footShadows';
-  const mat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+/** S37 final fix: two SOLE-shaped shadows (heel at the door gap, toes toward the camera, a gap between the feet) thrown
+ *  forward onto the hall floor through the gap under the box-room door by the box-room floor lamp. One soft-edged sole
+ *  silhouette (canvas, drawn once: heel, narrow arch on the inner side, wide ball, five toe pads), the right foot is the
+ *  mirror. The plane is long (the lamp sits on the floor: the shadow is stretched toward the viewer) and widens away
+ *  from the door; foreshortened by the low lens it reads as a foot. Built once, deterministic. */
+let _soleTex = null, _soles = null;
+function soleTex() {
+  if (_soleTex) return _soleTex;
+  const W = 128, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, W, H);
+  g.filter = 'blur(3px)';
+  g.fillStyle = '#fff';
+  // canvas top = toes (v = 1, far from the door), bottom = heel (v = 0, at the gap). Left foot: arch on the right (+u).
+  g.beginPath();
+  g.moveTo(64, 300);                                  // heel back
+  g.bezierCurveTo(34, 300, 30, 262, 34, 226);         // heel, outer side
+  g.bezierCurveTo(36, 186, 26, 150, 24, 110);         // outer edge up to the ball
+  g.bezierCurveTo(22, 74, 34, 50, 56, 46);            // little-toe side of the ball
+  g.lineTo(92, 40);
+  g.bezierCurveTo(108, 44, 112, 70, 108, 104);        // big-toe ball (inner)
+  g.bezierCurveTo(102, 140, 82, 168, 84, 204);        // the arch: a waist on the inner side
+  g.bezierCurveTo(88, 240, 96, 296, 64, 300);         // heel, inner side
+  g.fill();
+  // five toe pads (big toe inner, little toe outer), stepping down in size
+  const toes = [[96, 26, 15, 18], [74, 22, 10, 12], [58, 24, 9, 11], [44, 29, 8, 10], [32, 37, 7, 9]];
+  for (const [x, y, rx, ry] of toes) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+  _soleTex = new THREE.CanvasTexture(c);
+  _soleTex.colorSpace = THREE.SRGBColorSpace;
+  return _soleTex;
+}
+/** soleShadows(): group of two meshes; userData.set(list) with list[k] = null | { x, z, len, w, a, flip } — x along the
+ *  door (m from its centre), z = heel distance from the door gap, len = shadow length, w = width at the heel, a = opacity */
+function soleShadows() {
+  if (_soles) return _soles;
+  const g = new THREE.Group(); g.name = 'soleShadows';
   for (let k = 0; k < 2; k++) {
-    const geo = new THREE.BufferGeometry();
-    const L = 0.34, w0 = 0.5, w1 = 0.72;          // unit width scaled per foot; widens toward the viewer
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-w0 / 2, 0, 0, w0 / 2, 0, 0, w1 / 2, 0, L, -w0 / 2, 0, 0, w1 / 2, 0, L, -w1 / 2, 0, L]), 3));
+    const geo = new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.5);   // heel at z 0, toes +z
+    const pa = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pa.count; i++) {
+      const z = pa.getZ(i); pa.setX(i, pa.getX(i) * (1 + 0.55 * z));                               // widens away from the gap
+      uv.setXY(i, k ? 1 - uv.getX(i) : uv.getX(i), z);          // v 0 = heel (canvas bottom) at the gap; right foot = mirror
+    }
+    const mat = new THREE.MeshBasicMaterial({ color: '#000', map: soleTex(), transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false });
     const m = new THREE.Mesh(geo, mat); m.renderOrder = 5; m.visible = false; g.add(m);
   }
-  g.userData.set = (feet) => { g.children.forEach((m, k) => { const f = feet && feet[k]; m.visible = !!f; if (f) { m.position.set(f.x, 0.006, 0.01); m.scale.set((f.w ?? 0.16) / 0.5, 1, 1); } }); };
-  return (_feetSh = g);
+  g.userData.set = (list) => {
+    g.children.forEach((m, k) => {
+      const f = list && list[k]; m.visible = !!(f && f.a > 0.01);
+      if (m.visible) { m.position.set(f.x, 0.018, f.z); m.scale.set(f.w, 1, f.len); m.material.opacity = f.a; }
+    });
+  };
+  return (_soles = g);
+}
+/** S37: the lamp light that spills out under the door across the boards and onto the runner's near end (additive,
+ *  1.3 m deep, brightest at the gap) — the sole shadows are silhouetted against it along their whole length */
+let _spill = null;
+function stripSpill() {
+  if (_spill) return _spill;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.3, 'rgba(255,255,255,0.6)'); grd.addColorStop(0.7, 'rgba(255,255,255,0.18)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const side = g.createLinearGradient(0, 0, 128, 0);
+  side.addColorStop(0, 'rgba(0,0,0,1)'); side.addColorStop(0.16, 'rgba(0,0,0,0)'); side.addColorStop(0.84, 'rgba(0,0,0,0)'); side.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = side; g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ color: '#ffb05a', map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 });
+  const geo = new THREE.PlaneGeometry(1.35, 1.3).rotateX(-Math.PI / 2).translate(0, 0, 0.65);
+  _spill = new THREE.Mesh(geo, mat); _spill.name = 'stripSpill'; _spill.renderOrder = 3; _spill.position.y = 0.016;
+  return _spill;
+}
+/** S37: two soft dark gaps in the glowing sliver itself where the feet block it (the kit's stripFeet also darkens the
+ *  pool in wide trapezoids that swallow the sole shapes, so S37 switches it off and draws its own gaps) */
+let _gaps = null;
+function stripGaps() {
+  if (_gaps) return _gaps;
+  const g = new THREE.Group(); g.name = 'stripGaps';
+  const mat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.88, depthWrite: false, toneMapped: false });
+  for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.03), mat); m.renderOrder = 6; m.visible = false; g.add(m); }
+  g.userData.set = (list) => g.children.forEach((m, k) => { const f = list && list[k]; m.visible = !!f; if (f) { m.position.set(f.x, 0.012, 0.004); m.scale.set(f.gap, 1, 1); } });
+  return (_gaps = g);
+}
+/** S37 footfalls (pure function of t): the left foot steps in and plants on the heartbeat (44.80), the right one on
+ *  the first footfall thump (45.03); both end where kit.stripFeetAt leaves them (x −0.13 / +0.14, w 0.16), so the strip
+ *  gaps in the later shots match. A lifted foot lets light under the door: faint, short, a little to the side. */
+const S37_STEPS = [{ x: -0.13, from: -0.05, start: 44.32, plant: 44.80 }, { x: 0.14, from: 0.06, start: 44.66, plant: 45.03 }];
+function s37Feet(t) {
+  return S37_STEPS.map((st) => {
+    if (t < st.start) return null;
+    const p = ramp(t, st.start, st.plant - st.start);          // 0 lifted, far → 1 planted
+    const lift = Math.sin(PI * clamp((t - st.start) / (st.plant - st.start), 0, 1)) * 0.35;
+    return { x: st.x + st.from * (1 - p), z: 0.0, len: lerp(0.35, 0.95, p), w: lerp(0.14, 0.2, p), a: clamp(0.38 + 0.6 * p - lift * 0.25, 0, 0.95), gap: lerp(0.06, 0.16, p) };
+  });
 }
 /** the frying pan in my right hand, raised like a bat (pan face toward `aim`) */
 function holdPan(ctx, me, aimOff = [0, 0.6, 0.35]) {
@@ -383,28 +464,46 @@ export const shots = [
       darkHall(ctx, { exposure: 0.8 });
     } },
 
-  // S37 (1.03 s) "Then footsteps." — macro insert at floor level: the yellow strip under the door; two foot-shaped
-  // shadows walk into it and stop (world: stripFeet from 'feet'); my sneaker soft at the edge of frame.
-  { name: 'A3 S37 strip feet insert', start: 's37', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0 }, cast: [],
-    setup(ctx) { E.put(ctx, footShadows(), [0, 0, 0]); },
+  // S37 (1.03 s) "Then footsteps." — insert at floor level: the yellow strip under the box-room door; two sole-shaped
+  // shadows step into it one after the other and stop (left foot on the heartbeat 44.80, right foot on the first
+  // footfall thump 45.03; a small jolt on each footfall and on the second thump 45.20).
+  // FINAL FIX: re-framed from just above the floor a little further back so the door (panels, the dust-furred handle,
+  // the frame) fills the upper half and the hot strip sits mid-frame; the strip's own light rakes the boards and the
+  // runner's near edge (lower third textured, not a black slab); focus on the strip.
+  { name: 'A3 S37 strip feet insert', start: 's37', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0, stripFeet: null }, cast: [],
+    setup(ctx) {
+      E.put(ctx, soleShadows(), [0, 0, 0]); E.put(ctx, stripSpill(), [0, 0.016, 0]); E.put(ctx, stripGaps(), [0, 0, 0]);
+      E.put(ctx, handleFur(), HANDLE);
+      // the strip's light raking along the floor, aimed AWAY from the leaf (no hot spot on the door): grazes the board
+      // seams, the pool and the runner's pile and near edge (the lower third has texture, not a black slab)
+      const rake = new THREE.SpotLight('#ffb35c', 0, 3.2, 0.95, 0.7, 1.4); rake.position.set(0.0, 0.05, 0.03); rake.target.position.set(0.0, -0.25, 2.0);
+      // the faint warm spill that reaches the door from the far end of the hall (the lantern glow through the glass)
+      const fill = new THREE.SpotLight('#ffcf9a', 0, 6, 0.5, 0.9, 1.2); fill.position.set(0.25, 1.5, 3.2); fill.target.position.set(-0.1, 0.9, 0);
+      // dust motes hanging in the strip light (still settling after H3)
+      const motes = makeDust({ box: [1.3, 0.32, 0.7], count: 45, color: '#ffe2b0', size: 0.009, seed: 37, intensity: 0.6 });
+      motes.root.position.set(0, 0.18, 0.35);
+      ctx.store.s37 = { rake, fill, motes }; ctx.add(rake); ctx.add(rake.target); ctx.add(fill); ctx.add(fill.target); ctx.add(motes.root);
+    },
     update(ctx, lt, u) {
-      // critic fix: the lens a little higher and closer, deep enough focus that the door reads as a door; strip + pool +
-      // bloom cut so the sliver is a clean band, and the two feet (kit.stripFeetAt) throw HARD dark shadows forward
-      // onto the floor as they slide in and stop
-      // polish r3: lower and tilted down onto the runner — the strip sits high (≈ a quarter down), the warm pool, the
-      // runner's pattern and the two foot shadows fill the frame; the door is only a thin band at the top, its bottom
-      // rail grazed by a little strip light (no flat dark slab over half the frame)
-      E.shoot(ctx, { pos: V(0.05, 0.22, 1.3), target: V(0.0, -0.06, 0.45), fov: 42, frame: [0.5, 0.5], push: 0.08, u,
-        dof: false, handheld: 0.03, drift: 0.006, light: false });
-      E.focusOn(ctx, V(0.0, 0.03, 0.15), { aperture: 0.25 });
+      const t = ctx.t;
+      // footfall jolts (pure function of t): a damped 1-cm drop on each plant / thump
+      let jolt = 0;
+      for (const [at, k] of [[44.80, 0.6], [45.03, 1], [45.20, 0.8]]) if (t >= at) jolt += k * Math.exp(-(t - at) * 26) * Math.sin((t - at) * 55);
+      E.shoot(ctx, { pos: V(0.04, 0.4 - 0.006 * jolt, 2.2), target: V(0.0, 0.01, 0.0), fov: 80, frame: [0.5, 0.47], push: 0.03, u,
+        dof: false, handheld: 0.015, drift: 0.003, light: false });
+      E.focusOn(ctx, V(0.0, 0.02, 0.1), { aperture: 0.12 });
       ctx.set.set('strip', E.stripAt(ctx));
+      const feet = s37Feet(t);
+      stripGaps().userData.set(feet);
+      stripSpill().material.opacity = 0.4 * E.stripAt(ctx);
       const S = ctx.set.strip;
-      S.strip.material.uniforms.uK.value *= 0.5;
-      S.pool.material.uniforms.uK.value *= 1.8;               // a strong warm pool on the boards: the foot shadows read in it
-      S.light.intensity *= 0.07;                // (full, the point light 0.25 m off the leaf washed the door + floor white)
-      footShadows().userData.set(E.stripFeetAt(ctx));
-      darkHall(ctx, { exposure: 0.75 });
-      E.lookFrame(ctx, { bloom: { strength: 0.06 } });
+      S.strip.material.uniforms.uK.value *= 0.8;
+      S.pool.material.uniforms.uK.value *= 2.0;               // a strong warm pool on the boards: the sole shadows read in it
+      S.light.intensity *= 0.06;                // (the kit point light 0.25 m off the leaf blows the door's bottom rail out)
+      const L = ctx.store.s37; L.rake.intensity = 2.4 * E.stripAt(ctx); L.fill.intensity = 2.2; L.motes.update(t);
+      soleShadows().userData.set(feet);
+      darkHall(ctx, { exposure: 0.8 });
+      E.lookFrame(ctx, { bloom: { strength: 0.08 } });
     } },
 
   // ─── b17 CLIMAX ──────────────────────────────────────────────────────────────────────────────────────────────────
