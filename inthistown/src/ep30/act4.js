@@ -227,18 +227,24 @@ export const shots = [
   { name: 'A4 S44 insert scan card', start: 'b21', set: 'home', lighting: 'boxroom_lamp', room: 'box', cast: ['mom'],
     setup(ctx) { ctx.add(ctx.props.scan); ctx.add(ctx.props.tub); ctx.add(ctx.props.jar); },
     update(ctx, lt, u) {
+      // polish r3: the twist prop is the hero. The card is already up out of the pocket after 0.25 s and held by its
+      // bottom edge (her hand under it, not covering it); the lens frames the card alone at ≈ 80 % of the frame width,
+      // square-on so it is sharp, and her robe / the tub fall away behind into a soft warm blur
       ctx.place('mom', MOM_DOOR, { yaw: PI + 0.35 });
       const m = ctx.cast.mom;
-      const k = ease(lt / 0.75);
-      const pocket = bodyPt(m, -0.36, 0.86, 0.22), up = bodyPt(m, -0.08, 1.2, 0.44);
+      const k = ease(lt / 0.25);
+      const pocket = bodyPt(m, -0.3, 1.0, 0.3), up = bodyPt(m, -0.08, 1.2, 0.46);
       momWithPickle(ctx, lt, { pickle: false, reachR: pocket.clone().lerp(up, k), face: lt < 0.5 ? 'neutral' : 'smile', headPitch: 0.45 });
       const card = ctx.props.scan;
-      card.userData.set(ctx.t, { glow: 0.8 + 0.2 * k });
-      E.insert(ctx, card, { angle: 0.35, point: up.clone().add(V(0, 0.08, 0)), size: 0.36, fill: 0.5, fov: 22, elev: 8, frame: [0.5, 0.42], dof: 1.0, u, key: 0.7, rim: 0.8 });
-      const hr = E.jointWorld(m, 'handR'), cp = ctx.cam.state.pos.clone();
-      card.position.copy(hr).addScaledVector(cp.clone().sub(hr).normalize(), 0.1).add(V(0, 0.05, 0));
+      card.userData.set(ctx.t, { glow: 0.85 + 0.15 * k });
+      const hr = E.jointWorld(m, 'handR');
+      const cardC = hr.clone().add(V(0, 0.125, 0));                    // her fingers just under its bottom edge
+      E.insert(ctx, cardC, { angle: 0.3, size: 0.15, fill: 0.34, fov: 26, elev: 6, frame: [0.5, 0.36], dof: 1.0, u, key: 0.75, rim: 0.7 });
+      const cp = ctx.cam.state.pos.clone();
+      card.position.copy(cardC).addScaledVector(cp.clone().sub(cardC).normalize(), 0.075);   // in front of her fingers
       card.lookAt(cp);
-      E.focusOn(ctx, card, { aperture: 1.0 });
+      E.focusOn(ctx, card, { aperture: 1.2 });
+      E.lookFrame(ctx, { bloom: { strength: 0.06, threshold: 0.97 } });
     } },
 
   // S45 (THE HOLD, 3.05 s: 'And Pip whispers: is that the other one?' → 'It was never following Mom:'): from INSIDE the
@@ -325,7 +331,9 @@ export const shots = [
       const tin = ctx.props.heldTin; tin.position.copy(hp).add(V(0, -0.3, 0)); tin.rotation.set(0, 0.85 + PI, 0);
       tin.userData.set(ctx.t, { handle: 1 });
       E.holdProp(ctx, d, ctx.props.heldRoller, { hand: 'handL', aim: E.jointWorld(d, 'handL').add(V(0.35, -0.3, -0.45)) });
-      E.insert(ctx, tin, { angle: 0.85, offset: [0, 0.12, 0], size: 0.55, fill: 0.5, fov: 26, elev: 4, frame: [0.5, 0.42], dof: 0.8, u, key: 0.9, rim: 0.9 });
+      // polish r3: the lens swings round the tin (angle 0.85 → 1.6) so the yellow drips + the sunshine blob face it and
+      // the dark lettering band no longer sits across the upper label like a censor bar; the roller stays at the edge
+      E.insert(ctx, tin, { angle: 1.6, offset: [0, 0.12, 0], size: 0.55, fill: 0.5, fov: 26, elev: 4, frame: [0.5, 0.42], dof: 0.8, u, key: 0.9, rim: 0.9 });
     } },
 
   // S49 ('The whole street', ≈0.65 s): the seven cousins next door at their porch rail, grinning and waving at our
@@ -362,40 +370,46 @@ export const shots = [
       const c = cribC(ctx), w = ME_WRECK(c), me = ctx.cast.me;
       ctx.place('me', w, { yaw: PI / 2 });
       me.pose('lie', lt, { arms: 'side', knees: 0.3, headLift: 0.15 }); me.face('smile', ctx.t);
+      // polish r3: a HIGH 3/4 from the doorway side, under the star mobile (it hangs at 2.7 m right over the wreck, so a
+      // true top-down from the ceiling always cut a head): I lie across the bottom of the frame, head lifted, face to the
+      // lens; behind me the family kneel close in a row facing the lens like a family photo — Pip with her arms round my
+      // neck, Mom at my head, Dad at my shoulder — all four faces open, nobody cropped
       const head = E.jointWorld(me, 'head'), neck = E.jointWorld(me, 'head', [0, -0.05, 0]);
-      // Pip kneels at my shoulder (south side) with her arms round my neck
-      const pp = [head.x + 0.12, 0, head.z + 0.62];
-      ctx.place('pip', pp, { yaw: PI - 0.25 });
-      const camPos = V(head.x + 0.55, 3.2, head.z + 0.35);
-      ctx.cast.pip.pose('hugNeck', lt, { target: neck, kneel: true, side: 'R', faceCam: 0.7, cam: camPos }); ctx.cast.pip.face('relieved', ctx.t);
-      // Mom (north-west) and Dad (north-east) lean in over the wreck
-      const mp = [head.x - 0.35, 0, head.z - 0.9], dp = [w[0] + 0.75, 0, w[2] - 0.85];
-      ctx.place('mom', mp, { yaw: yawTo(mp, [head.x, 0, head.z]) });
-      ctx.place('dad', dp, { yaw: yawTo(dp, [head.x + 0.3, 0, head.z]) });
-      ctx.cast.mom.pose('idle', lt, { reachL: 'belly', reachR: 'chest', faceCam: 0.6, cam: camPos }); ctx.cast.mom.face('smile', ctx.t);
-      ctx.cast.dad.pose('idle', lt, { reachL: 'side', reachR: 'chest', faceCam: 0.6, cam: camPos }); ctx.cast.dad.face('grin', ctx.t);
+      const camPos = V(head.x + 0.5, 2.36, head.z + 1.95);
+      const pp = [head.x + 0.22, 0, head.z - 0.5];
+      ctx.place('pip', pp, { yaw: 0.15 });
+      ctx.cast.pip.pose('hugNeck', lt, { target: neck, kneel: true, side: 'R', faceCam: 0.9, cam: camPos }); ctx.cast.pip.face('relieved', ctx.t);
+      const mp = [head.x - 0.32, 0, head.z - 0.72], dp = [head.x + 0.98, 0, head.z - 0.62];
+      ctx.place('mom', mp, { yaw: 0.35 });
+      ctx.place('dad', dp, { yaw: -0.3 });
+      ctx.cast.mom.pose('kneel', lt, { hands: 'lap', reachL: 'belly', faceCam: 0.85, cam: camPos }); ctx.cast.mom.face('smile', ctx.t);
+      ctx.cast.dad.pose('kneel', lt, { hands: 'lap', faceCam: 0.85, cam: camPos }); ctx.cast.dad.face('grin', ctx.t);
       // the slat through my hood
       const sl = ctx.props.slat;
       sl.position.copy(E.jointWorld(me, 'head', [0.05, -0.15, -0.3])); sl.rotation.set(0.3, 0.2, 1.25);
-      E.topDown(ctx, 'me', { maxY: 3.2, fov: 74, lean: 0.25, leanYaw: PI / 2, point: head.clone().add(V(0.35, 0, 0.05)), heading: PI, u, dof: 0.2 });
+      E.shoot(ctx, { pos: camPos, target: head.clone().add(V(0.18, 0.5, -0.45)), fov: 66, frame: [0.5, 0.26], push: 0.04, u, dof: 0.1, handheld: 0.04, light: false, bounds: null });
+      E.blockingCheck(ctx, ['me', 'pip', 'mom', 'dad']);
       E.lightOn(ctx, 'me', { key: 0.8, rim: 0.8 });
-      E.dipWhite(ctx, 'b23', { dur: 0.3 });
+      E.dipWhite(ctx, T(ctx, 'b23') - 0.05, { dur: 0.2, hold: 0.04 });   // polish r3: shorter, centred just before the cut → clear by b23 + 0.05
     } },
 
   // ── b23 BUTTON: next morning ────────────────────────────────────────────────────────────────────────────────────
   // S51 ('Next morning,'): from the porch through the open front door, sun pouring down the hall: across the top hang our
   // five lanterns (the fifth tag now BABY in crayon); inside I am on my knees rebuilding the crib with Dad's screwdriver,
   // Pip hands me a slat; Mom with a hand on her stomach, Dad holding the instruction sheet upside down.
-  { name: 'A4 S51 morning porch', start: 'b23', set: 'home', lighting: 'morning', options: { shafts: 0.12, outdoors: true }, room: null,
+  { name: 'A4 S51 morning porch', start: 'b23', set: 'home', lighting: 'morning', options: { shafts: 0.04, dust: 0, outdoors: true }, room: null,
     cast: ['me', 'pipDay', 'momDay', 'dadDay'],
     setup(ctx) { ctx.add(ctx.props.slat); ctx.add(ctx.props.screwdriver); ctx.add(ctx.props.sheet); },
     update(ctx, lt, u) {
       // critic fixes: the white dip is short (clear by b23 + 0.15), the veil is cut (shafts 0.12, exposure 0.8, low
       // bloom) so blacks are black, and the family FACES the porch: me kneeling on the far side of the crib working on
       // it 3/4 to the lens, Pip handing me a slat, Mom with a hand on her stomach, Dad with the sheet upside down
-      ctx.place('me', [0.3, 0, 7.3], { yaw: 0.35 });
-      ctx.cast.me.pose('kneel', lt, { hands: 'work', headPitch: 0.15 }); ctx.cast.me.face('smile', ctx.t);
-      E.holdProp(ctx, ctx.cast.me, ctx.props.screwdriver, { hand: 'handR', aim: V(0.3, 0.55, 8.1) });
+      // polish r3: I kneel at the NEAR end of the crib (no rail between me and the lens), 3/4 to the door, my face up
+      // and open in the morning light while I work the screwdriver into the corner post
+      const camP = V(-0.1, 1.2, 15.6);
+      ctx.place('me', [0.98, 0, 8.55], { yaw: -0.55 });
+      ctx.cast.me.pose('kneel', lt, { hands: 'work', headPitch: 0.0, faceCam: 0.55, cam: camP }); ctx.cast.me.face('smile', ctx.t);
+      E.holdProp(ctx, ctx.cast.me, ctx.props.screwdriver, { hand: 'handR', aim: V(0.75, 0.5, 8.2) });
       ctx.place('pipDay', [-0.5, 0, 7.55], { yaw: 0.75 });
       ctx.cast.pipDay.pose('idle', lt, { reachR: 'out' }); ctx.cast.pipDay.face('grin', ctx.t);
       E.holdProp(ctx, ctx.cast.pipDay, ctx.props.slat, { hand: 'handR', off: [0, 0, 0.05] });
@@ -405,13 +419,13 @@ export const shots = [
       ctx.place('dadDay', [0.85, 0, 6.6], { yaw: -0.35 });
       ctx.cast.dadDay.pose('idle', lt, { reachL: 'chest', reachR: 'chest' }); ctx.cast.dadDay.face('sweat', ctx.t);
       E.holdProp(ctx, ctx.cast.dadDay, ctx.props.sheet, { hand: 'both', off: [0, 0.05, 0.1] }); ctx.props.sheet.rotation.set(0, 0, PI);
-      E.pushIn(ctx, { pos: [-0.1, 1.15, 15.6], look: [0.0, 1.25, 7.0], fov: 40 }, 0.06, { u });
+      E.pushIn(ctx, { pos: [-0.1, 1.2, 15.6], look: [0.1, 1.08, 7.0], fov: 44 }, 0.06, { u });
       E.handheld(ctx, 0.05, { seed: 51 });
       E.focusOn(ctx, 'me', { aperture: 0.12 });
       E.lightOn(ctx, 'me', { key: 0.7, rim: 0.6 });
-      E.lookFrame(ctx, { exposure: 0.7, bloom: { strength: 0.06, threshold: 0.95 }, grade: { contrast: 1.12 } });
+      E.lookFrame(ctx, { exposure: 0.68, bloom: { strength: 0.03, threshold: 0.98 }, grade: { contrast: 1.16 } });   // polish r3: less haze
       E.blockingCheck(ctx, ['me', 'pipDay', 'momDay', 'dadDay']);
-      E.dipWhite(ctx, 'b23', { dur: 0.3 });
+      E.dipWhite(ctx, T(ctx, 'b23') - 0.05, { dur: 0.2, hold: 0.04 });   // polish r3: shorter, centred just before the cut → clear by b23 + 0.05
     } },
 
   // S52 ('lantern number 6 lights up.'): macro insert on the beam from the porch, the mirror of S03: beside BABY the
@@ -435,19 +449,22 @@ export const shots = [
       // (Mom and Dad kneel at the crib parts top / bottom of the portrait frame, Pip and me left / right); stool + ladder
       // are not back yet
       for (const k of ['stool', 'ladder']) { const o = ctx.props[k]; if (o.parent) o.parent.remove(o); }
+      // polish r3: the lens at the hatch looks DOWN-AND-NORTH at the four of us kneeling two by two just north of the
+      // hatch (Pip + me in front, Mom + Dad a metre behind: the back pair sits higher in the portrait frame), not straight
+      // down at heads 1.2 m from a 78° lens: a narrower lens, every face whole and undistorted when we snap up to stare
       const th = T(ctx, E.EV.thump), up = ramp(ctx.t, th - 0.02, 0.12);
-      const camPos = V(0.0, 2.62, 6.62);
+      const camPos = V(0.0, 2.6, 6.75);
       const look = (id, pos, yaw, pre) => {
         ctx.place(id, pos, { yaw });
         const ch = ctx.cast[id];
-        ch.pose(pre.action, ctx.t, { ...pre.params, ...(up > 0.5 ? { lookAt: camPos } : { headPitch: 0.5 }) });
+        ch.pose(pre.action, ctx.t, { ...pre.params, ...(up > 0.5 ? { lookAt: camPos } : { headPitch: 0.45 }) });
         ch.face(up > 0.5 ? 'shocked' : 'smile', ctx.t);
       };
-      look('momDay', [0.05, 0, 5.92], 0.1, { action: 'kneel', params: { hands: 'lap' } });
-      look('dadDay', [-0.05, 0, 7.36], PI - 0.1, { action: 'kneel', params: { hands: up > 0.5 ? 'lap' : 'work' } });
-      look('me', [0.4, 0, 6.72], -PI / 2 - 0.2, { action: 'kneel', params: { hands: up > 0.5 ? 'lap' : 'work' } });
-      look('pipDay', [-0.36, 0, 6.6], PI / 2 + 0.2, { action: 'idle', params: {} });
-      E.shoot(ctx, { pos: camPos, target: V(0.0, 0.8, 6.66), fov: 78, frame: [0.5, 0.45], push: 0.04, u, dof: false, handheld: 0.05 + 0.12 * Math.exp(-Math.max(0, ctx.t - th) * 6) * (ctx.t >= th ? 1 : 0), bounds: null, lightTarget: 'me', key: 0.6, rim: 0.6 });
+      look('dadDay', [0.36, 0, 3.9], -0.14, { action: 'kneel', params: { hands: up > 0.5 ? 'lap' : 'work' } });
+      look('momDay', [-0.36, 0, 3.95], 0.14, { action: 'kneel', params: { hands: 'lap' } });
+      look('me', [0.3, 0, 5.3], -0.1, { action: 'kneel', params: { hands: up > 0.5 ? 'lap' : 'work' } });
+      look('pipDay', [-0.3, 0, 5.55], 0.1, { action: 'idle', params: {} });            // Pip stands (her face clears the captions)
+      E.shoot(ctx, { pos: camPos, target: V(0.0, 0.95, 4.7), fov: 64, frame: [0.5, 0.33], push: 0.04, u, dof: false, handheld: 0.05 + 0.12 * Math.exp(-Math.max(0, ctx.t - th) * 6) * (ctx.t >= th ? 1 : 0), bounds: null, lightTarget: 'me', key: 0.6, rim: 0.6 });
       E.focusOn(ctx, 'pipDay', { aperture: 0.15 });
       E.blockingCheck(ctx, ['me', 'pipDay', 'momDay', 'dadDay']);
     } },

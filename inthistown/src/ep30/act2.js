@@ -59,11 +59,14 @@ function camEyes(ctx, lt, u, o = {}) {
  *  lower in frame on the porch / stepping over the doorstep (I am off-frame at the door, beside the lens). */
 function camB(ctx, lt, u, o = {}) {
   const y = o.y ?? 2.66;
-  E.shoot(ctx, { pos: V(o.x ?? 0.55, y, o.z ?? 6.7), target: V(-0.15, 2.22, 12.15), fov: o.fov ?? 42, frame: [0.5, o.frameY ?? 0.16], push: 0.05, u, dof: false, handheld: 0.05, seed: 23, light: false, bounds: null });
-  E.focusOn(ctx, V(-0.15, 2.2, 12.15), { aperture: 0.12 });
+  const tx = o.tx ?? -0.15;
+  E.shoot(ctx, { pos: V(o.x ?? 0.55, y, o.z ?? 6.7), target: V(tx, 2.22, 12.15), fov: o.fov ?? 42, frame: [0.5, o.frameY ?? 0.16], push: o.push ?? 0.05, u, dof: false, handheld: o.shake ?? 0.05, seed: 23, light: false, bounds: null });
+  E.focusOn(ctx, V(tx, 2.2, 12.15), { aperture: 0.12 });
 }
 /** S23's SETUP B: the same lens line, lower (polish r1) so the row sits above Mom's head once she is past the beam */
-const S23_CAM = { y: 1.8, fov: 46, frameY: 0.1 };
+// polish r3: the lens centred on the door glass (x 0.2) and aimed at the row's own centre, a touch wider, with a gentler
+// push + hand-held, so all five discs + tags (MOM at the left included) stay clear of both mullions for the whole hold
+const S23_CAM = { y: 1.8, fov: 48, frameY: 0.1, x: 0.22, tx: 0.02, push: 0.025, shake: 0.035 };
 /** S27a's SETUP B (polish r2): exactly S23's lens. Mom (bun top 2.5 m above her feet) can never pass under the row
  *  from a lens inside the hall, so she comes home up the path BEYOND the beam (kit momWalkAt), small and low on the
  *  ground, under all five discs + tags while MOM + blank unfold and flare */

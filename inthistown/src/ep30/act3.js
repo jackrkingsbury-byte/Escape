@@ -82,6 +82,9 @@ function h4State(ctx, tw) {
   const k = tw - touch;
   return { k, z: 0.5 - 4.4 * k, open: ramp(tw, touch - 0.1, 0.14) };
 }
+/** polish r3: the subject key for my face in the dark-hall climax (S34, S35, S38, S39): neutral warm, strong enough that
+ *  the skin reads the same tan as in the lit shots under darkHall's low exposure; the cool rim keeps the hoodie black */
+const SKIN_KEY = { key: 1.15, rim: 0.9, keyColor: '#ffe6d0' };
 /** slow-motion time for S39 (50 % speed, no ramp: the whole shot) */
 const slow = (ctx, a, rate = 0.5) => T(ctx, a) + rate * (ctx.t - T(ctx, a));
 
@@ -193,43 +196,62 @@ export const shots = [
       // critic fix: the lens swings ≈ 40° round to the front-right so no hand sits between lens and pickle: she holds
       // the pickle by its TOP end and lifts it high out of the tub, the white dipped end dripping, clear of her hand,
       // against the lit fridge interior; the tub's label turned to the lens
+      // polish r3: clue 3 must READ. The pickle plunges into the tub (0–0.18 s), stirs, then lifts out with the white
+      // dipped end dripping (0.28–0.53 s): the pickle + the cream surface are the hero for the whole insert. Mom holds it
+      // with her FAR (left) hand so no sleeve passes between lens and pickle; the lens sits low on the near side looking
+      // a touch down into the tub; bloom + exposure tamed so the white tub keeps its label and the cream its texture.
       const Pr = ctx.props, mom = ctx.cast.mom;
-      ctx.place('mom', [3.82, 0, 5.42], { yaw: PI / 2 });
+      ctx.place('mom', [3.78, 0, 5.3], { yaw: PI / 2 - 0.25 });
       const tubP = V(4.2, 0.98, 5.66);
-      const lift = smooth(clamp(lt / 0.4, 0, 1));
+      const plunge = smooth(clamp(lt / 0.18, 0, 1)), lift = smooth(clamp((lt - 0.28) / 0.25, 0, 1));
       const pk = bigPickle();
-      const pkP = tubP.clone().add(V(0.0, 0.2 + 0.2 * lift, 0.02));          // pickle centre (dipped end down)
-      const grip = pkP.clone().add(V(0, 0.125, 0));                            // her fingers on its top end
-      mom.pose('idle', lt, { reachL: tubP.clone().add(V(-0.06, -0.04, -0.13)), reachR: grip.clone().add(V(-0.03, 0.03, 0.0)), headPitch: 0.35 });
+      const pkY = 1.115 + 0.105 + 0.16 * (1 - plunge) - 0.07 * plunge * (1 - lift) + 0.12 * lift;   // centre (dipped end down)
+      const pkP = V(tubP.x - 0.01, pkY, tubP.z + 0.01);
+      const grip = pkP.clone().add(V(0, 0.115, 0));                            // her fingers on its top end
+      mom.pose('idle', lt, { reachL: grip.clone().add(V(-0.02, 0.03, -0.04)), reachR: 'side', headPitch: 0.35 });
       mom.face('neutral', ctx.t);
-      const camPos = V(4.48, 1.36, 6.72);
-      Pr.tub.position.copy(tubP); Pr.tub.rotation.set(0.05, Math.atan2(camPos.x - tubP.x, camPos.z - tubP.z), 0);
-      pk.position.copy(pkP); pk.rotation.set(PI / 2, 0, 0.12 * Math.sin(lt * 9) * (1 - lift * 0.5));     // +Z (dipped) end straight down, swinging
-      pk.userData.set(ctx.t, { dip: 0.75, drip: 0.4 + 0.6 * smooth(clamp((lt - 0.1) / 0.3, 0, 1)) });
-      E.shoot(ctx, { pos: camPos, target: pkP.clone().add(V(0, -0.03, 0)), fov: 26, frame: [0.5, 0.4], push: 0.06, u,
-        dof: false, handheld: 0.035, drift: 0.008, bounds: null, light: false });
-      E.focusOn(ctx, pk, { aperture: 0.6 });
-      E.lightOn(ctx, pk, { key: 0.4, rim: 1.0, keyColor: '#e4f0ff', side: 'R' });
+      const camPos = V(4.43, 1.33, 6.5);
+      Pr.tub.position.copy(tubP); Pr.tub.rotation.set(0.0, Math.atan2(camPos.x - tubP.x, camPos.z - tubP.z) - 0.5, 0);
+      const stir = (1 - lift) * plunge;
+      pk.position.copy(pkP); pk.rotation.set(PI / 2 + 0.12 * stir * Math.sin(lt * 30), 0, 0.1 * Math.sin(lt * 7) * (1 - 0.5 * lift));
+      pk.userData.set(ctx.t, { dip: lt < 0.16 ? 0 : 0.75, drip: smooth(clamp((lt - 0.3) / 0.2, 0, 1)) });
+      E.shoot(ctx, { pos: camPos, target: V(tubP.x, 1.21, tubP.z), fov: 35, frame: [0.5, 0.45], push: 0.05, u,
+        dof: false, handheld: 0.03, drift: 0.006, bounds: null, light: false });
+      E.focusOn(ctx, pk, { aperture: 0.45 });
+      E.lightOn(ctx, pk, { key: 0.22, rim: 0.8, keyColor: '#e4f0ff', side: 'R' });
+      E.lookFrame(ctx, { exposure: 0.62, bloom: { strength: 0.04, threshold: 0.98 } });
     } },
 
   // S32 (0.6 s) "Not human." — ECU of my face behind the raised frying pan: 'scared' (shocked eyes + the sweat drop),
   // the fridge light on one cheek. I back out of frame.
-  { name: 'A3 S32 ECU me pan', start: 's32', set: 'home', lighting: 'dark_practical', options: { practical: 'fridge', kitchenLight: 0.2 }, room: 'kitchen', cast: ['me'],
+  { name: 'A3 S32 ECU me pan', start: 's32', set: 'home', lighting: 'dark_practical', options: { practical: 'fridge', kitchenLight: 0, lamp: 0 }, room: 'kitchen', cast: ['me'],
     setup(ctx) { ctx.add(ctx.props.pan); },
     update(ctx, lt, u) {
       const me = ctx.cast.me, yaw = PI / 2 - 0.1;
       // the camera is framed on my rest spot, then I back out of it (−x) from lt 0.28
       ctx.place('me', [1.1, 0, 5.75], { yaw });
       me.pose('idle', 0, { reachR: 'raised', headPitch: -0.05 });
-      const cam = E.ecu(ctx, 'me', { angle: 0.32, elev: 1, size: 0.4, frame: [0.5, 0.3], apply: false });
-      const back = smooth(clamp((lt - 0.24) / 0.36, 0, 1));
+      // polish r3: from my other side, so behind me is the dark hall (frames, the runner, the wainscot) instead of the lit
+      // west wall; the fridge key comes in from frame right
+      const cam = E.ecu(ctx, 'me', { angle: -0.75, elev: 1, size: 0.42, frame: [0.56, 0.3], apply: false });
+      const back = smooth(clamp((lt - 0.36) / 0.25, 0, 1)) * 0.3;     // a start backward, still in frame at the cut
       ctx.place('me', [lerp(1.1, 0.55, back), 0, lerp(5.75, 6.95, back)], { yaw: yaw + 0.5 * back });
       me.pose('backUp', lt, { speed: 1.4, arms: 'low', reachR: 'raised', headPitch: -0.05 });
       me.face('scared', ctx.t);
       holdPan(ctx, me, [-0.35, 0.75, 0.45]);
       E.shoot(ctx, { pos: cam.pos, target: cam.target, look: cam.look, fov: cam.fov, push: 0, handheld: 0.06, drift: 0.012, dof: false, light: false });
       E.focusOn(ctx, 'me', { aperture: 0.7 });
-      E.lightOn(ctx, 'me', { key: 0.75, rim: 1.0, keyColor: '#dfeaff', side: 'R' });
+      // polish r3: lit like S29–S31 — the open fridge (in front of me, frame right) is the only source: a cool key from
+      // that side, a faint warm rim, the hall behind me falls off to near-black (kitchen glow + lamp + fill cut) with
+      // only the lantern glow at the far end and a glint on the picture frame for depth
+      E.lightOn(ctx, 'me', { key: 1.5, rim: 0.45, keyColor: '#d6e6ff', rimColor: '#ffcf8a', side: 'R', keyAz: 55, keyDist: 0.6 });
+      ctx.set.kitchenGlow.setOn(0);
+      ctx.set.lamp.setOn(0);
+      ctx.set.fridgeLight.spot.intensity *= 0.22;       // its throw lit the far hall wall like daylight; the key carries it on me
+      ctx.set.sun.intensity *= 0.2;
+      ctx.set.hemi.intensity *= 0.3;
+      ctx.scene.environmentIntensity *= 0.3;
+      E.lookFrame(ctx, { exposure: 0.72 });
     } },
 
   // ─── b14 ESCALATION 3 ────────────────────────────────────────────────────────────────────────────────────────────
@@ -249,9 +271,12 @@ export const shots = [
       holdPan(ctx, me, [-0.2, 0.75, 0.3]);
       E.setupC(ctx, lt, u, { z: 7.3, x: 0.25, y: 1.3, fov: 46, push: 0.16 });
       ctx.cam.punch(E.hammerTimes(ctx).slice(0, 3), ctx.t, 0.035, 0.12);
-      E.whipIn(ctx, { dur: 0.34, angle: 1.35, dir: 1 });
-      E.focusOn(ctx, 'hall.boxDoor.strip', { aperture: 0.2 });
-      E.lightOn(ctx, 'me', { key: 0.12, rim: 1.0 });
+      // polish r3: a short whip (the first frames already land in the corridor, not on a dark kitchen wall), and I am the
+      // readable subject: focus on me with a small aperture so the door + hot strip stay crisp behind me, a warm rim
+      // from the strip side and a little key so my 3/4-back silhouette (headphones, pan) reads
+      E.whipIn(ctx, { dur: 0.2, angle: 0.5, dir: 1 });
+      E.focusOn(ctx, 'me', { aperture: 0.1 });
+      E.lightOn(ctx, 'me', { key: 0.45, rim: 1.2, rimColor: '#ffcf8a' });
       darkHall(ctx);
     } },
 
@@ -260,7 +285,7 @@ export const shots = [
   { name: 'A3 S34 sneakers charge', start: 's34', set: 'home', lighting: 'dark_practical', options: { practical: 'strip', kitchenLight: 0 }, cast: ['me'],
     setup(ctx) { ctx.add(ctx.props.pan); E.put(ctx, handleFur(), HANDLE); },
     update(ctx, lt, u) {
-      const me = ctx.cast.me, z0 = 3.95, sp = 0.95 * E.SPRINT_SPEED;
+      const me = ctx.cast.me, z0 = 5.6, sp = 0.95 * E.SPRINT_SPEED;   // polish r3: starts further back so the lens never has to stop at the door
       const zAt = (l) => z0 - sp * l * smooth(clamp(l / 0.12, 0, 1));
       // where the pan leaves my hand (pose at the drop time first, then the current pose)
       const drop = 0.08;
@@ -284,11 +309,17 @@ export const shots = [
       // critic fix: on the verb I am SHARP: a low 3/4-front running angle that retreats ahead of me toward the door (the
       // strip's warm light on my front, the five lantern glows at the far end of the dark hall behind me)
       const zr = zAt(lt);
-      E.shoot(ctx, { pos: V(0.48, 0.55, Math.max(0.3, zr - 1.75)), target: E.subjectPoint(ctx, 'me', 'chest'), fov: 60, frame: [0.48, 0.44],
+      // polish r3: the lens a little further ahead so my whole head reads in the upper third (it was cropped at the top)
+      const camZ = Math.max(0.2, zr - 2.25), near = clamp((2.25 - (zr - camZ)) / 1.2, 0, 1);   // the lens stops at the door
+      E.shoot(ctx, { pos: V(0.5, 0.6, camZ), target: E.subjectPoint(ctx, 'me', 'chest'), fov: 60 + 10 * near, frame: [0.48, 0.5 + 0.14 * near],
         push: 0, handheld: 0.08, drift: 0.015, dutch: -6, dof: false, light: false, bounds: null });
       E.focusOn(ctx, 'me', { aperture: 0.3 });
-      E.lightOn(ctx, 'me', { key: 0.4, rim: 1.0, keyColor: '#ffcf8a' });
+      // polish r3: a neutral-warm key strong enough that my skin matches the rest of the episode (the old 0.4 orange key
+      // under exposure 0.72 read dark orange-brown with the eye glints glowing); the hall around stays dark
+      E.lightOn(ctx, 'me', { ...SKIN_KEY, key: 1.4 });
       darkHall(ctx);
+      ctx.set.strip.light.intensity *= 0.35;                         // the strip's floor bounce turned my chin orange
+      E.lookFrame(ctx, { bloom: { strength: 0.05, threshold: 0.97 } });   // no glowing eye catchlights
     } },
 
   // ─── b15 H3 (single): the door holds ─────────────────────────────────────────────────────────────────────────────
@@ -302,18 +333,23 @@ export const shots = [
       ctx.store.floorPuff = floorPuff();
     },
     update(ctx, lt, u) {
+      // polish r3: side-on into the door — my LEFT shoulder against the leaf (the shove's raised left arm stays on the door
+      // side, away from the lens), the low lens in front-right of me on the hall side so the head turns into it and the
+      // whole 'huss' strain face reads (it hid behind my own arm / shoulder from the old back-right angle)
       const me = ctx.cast.me, hit = T(ctx, 'b15');
-      const camPos = V(1.08, 0.78, 2.55);
+      const camPos = V(1.02, 0.95, 2.45);
       const pose = (tt, extra = {}) => {
         const k = tt - hit;
-        const z = 0.47 + Math.max(0, -k) * 3.2;
-        ctx.place('me', [0.12, 0, z], { yaw: PI - 0.6 });
+        const z = 0.43 + Math.max(0, -k) * 3.2;
+        const yaw = lerp(PI / 2 + 0.35, PI - 0.3, smooth(clamp(-k / 0.06, 0, 1)));
+        ctx.place('me', [0.02, 0, z], { yaw });
         if (k < -0.02) me.pose('charge', tt, { speed: 1, ...extra });
-        else me.pose('shove', tt, { hands: 'shoulder', intensity: 1, ...extra });
+        // left palm flat on the leaf beside my shoulder (not across my mouth), right fist clenched at my belly
+        else me.pose('shove', tt, { hands: 'shoulder', intensity: 1, reachL: V(0.3, 1.05, 0.05), reachR: 'belly', ...extra });
       };
       const h = E.hussBeat(ctx, ctx.t, { beat: 'b15' });
-      pose(h.t, { faceCam: 0.9, cam: camPos });
-      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'chest'), fov: 56, frame: [0.46, 0.5], push: 0.05, u,
+      pose(h.t, { faceCam: 1, cam: camPos });
+      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'face'), fov: 50, frame: [0.5, 0.3], push: 0.05, u,
         handheld: 0.06, dof: 0.35, focusTarget: me, part: 'face', light: false });
       if (!h.on) me.face('determined', ctx.t);
       // the door shudders in its frame (a few cm into the room and back), the strip does not flicker
@@ -322,8 +358,8 @@ export const shots = [
       ctx.set.set('boxDoorOpen', shud);
       ctx.set.set('strip', 1);
       dustAfterH3(ctx, hit);
-      E.lightOn(ctx, 'me', { key: 0.4, rim: 1.1 });
-      darkHall(ctx, { exposure: 0.8 });
+      E.lightOn(ctx, 'me', { ...SKIN_KEY, key: 1.3, keyDist: 0.55 });    // a tight key: the white leaf behind stays dim
+      darkHall(ctx, { exposure: 0.68 });
     } },
 
   // ─── b16 ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -355,14 +391,17 @@ export const shots = [
       // critic fix: the lens a little higher and closer, deep enough focus that the door reads as a door; strip + pool +
       // bloom cut so the sliver is a clean band, and the two feet (kit.stripFeetAt) throw HARD dark shadows forward
       // onto the floor as they slide in and stop
-      E.shoot(ctx, { pos: V(0.05, 0.3, 1.45), target: V(0.0, 0.02, 0.1), fov: 40, frame: [0.5, 0.4], push: 0.1, u,
+      // polish r3: lower and tilted down onto the runner — the strip sits high (≈ a quarter down), the warm pool, the
+      // runner's pattern and the two foot shadows fill the frame; the door is only a thin band at the top, its bottom
+      // rail grazed by a little strip light (no flat dark slab over half the frame)
+      E.shoot(ctx, { pos: V(0.05, 0.22, 1.3), target: V(0.0, -0.06, 0.45), fov: 42, frame: [0.5, 0.5], push: 0.08, u,
         dof: false, handheld: 0.03, drift: 0.006, light: false });
       E.focusOn(ctx, V(0.0, 0.03, 0.15), { aperture: 0.25 });
       ctx.set.set('strip', E.stripAt(ctx));
       const S = ctx.set.strip;
       S.strip.material.uniforms.uK.value *= 0.5;
       S.pool.material.uniforms.uK.value *= 1.8;               // a strong warm pool on the boards: the foot shadows read in it
-      S.light.intensity = 0;                    // the point light 0.25 m off the leaf washed the door + floor white
+      S.light.intensity *= 0.07;                // (full, the point light 0.25 m off the leaf washed the door + floor white)
       footShadows().userData.set(E.stripFeetAt(ctx));
       darkHall(ctx, { exposure: 0.75 });
       E.lookFrame(ctx, { bloom: { strength: 0.06 } });
@@ -383,7 +422,7 @@ export const shots = [
       const cz = z - lerp(3.4, 3.1, k);
       E.shoot(ctx, { pos: V(-0.3, 1.3, cz), target: E.subjectPoint(ctx, 'me', 'face'), fov: 50, frame: [0.5, 0.3], push: 0,
         handheld: 0.07, dof: 0.35, key: 0.55, rim: 1.2, light: false });
-      E.lightOn(ctx, 'me', { key: 0.32, rim: 1.0, keyColor: '#ffcf8a' });
+      E.lightOn(ctx, 'me', SKIN_KEY);                                    // polish r3: skin matches the episode
       darkHall(ctx);
     } },
 
@@ -408,7 +447,7 @@ export const shots = [
       const tgt = E.subjectPoint(ctx, 'me', 'chest');
       E.shoot(ctx, { pos: camPos, target: tgt, fov: 56, frame: [0.5, lerp(0.47, 0.5, lt / 1.44)],
         push: 0, handheld: false, drift: 0, dof: 0.3, focusTarget: me, part: 'face', light: false });
-      E.lightOn(ctx, 'me', { key: 0.3, rim: 1.0 });
+      E.lightOn(ctx, 'me', SKIN_KEY);                                    // polish r3: skin matches the episode
       darkHall(ctx);
     } },
 
@@ -427,8 +466,9 @@ export const shots = [
       me.pose('charge', h.t, { speed: 1.2, faceCam: 0.7, cam: camPos });
       E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'chest'), fov: 74, frame: [0.48, 0.46], push: 0, handheld: 0.06, dof: 0.3,
         focusTarget: me, part: 'face', light: false });
-      E.lightOn(ctx, 'me', { key: 0.4, rim: 1.1, keyColor: '#ffd9a8' });
+      E.lightOn(ctx, 'me', { ...SKIN_KEY, key: 1.7, keyEl: 40 });       // polish r3: skin matches the episode (was dark orange)
       darkHall(ctx, { exposure: 0.8 });
+      E.lookFrame(ctx, { bloom: { strength: 0.05, threshold: 0.97 } });   // no glowing eye catchlights
     } },
 
   // S40b (≈0.43 s) HUSS! #2 — from behind, low on the runner: the door swings open by itself an instant before my

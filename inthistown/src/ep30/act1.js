@@ -59,6 +59,21 @@ function camS01(ctx, lt, u) {
   E.handheld(ctx, 0.06, { seed: 11 });
 }
 
+/** S04 (polish r3): four REAL shoe pairs (the kit's rounded toes, soles, laces, the knight sticker) for the rule image —
+ *  the home's doormat shoes are plain boxes that read as coloured blocks from the floor. Built once, static. */
+let _s04Shoes = null;
+function s04Shoes() {
+  if (_s04Shoes) return _s04Shoes;
+  const g = new E.THREE.Group(); g.name = 's04Shoes';
+  // Dad's boots, Mom's teal flats, my black wellies (knight sticker), Pip's tiny yellow wellies — toes to the lens, fanned
+  // (+x is frame-LEFT from the hall, so the pairs sit under the tags in the same order: MOM DAD ME PIP)
+  [['flats', 0.43, PI + 0.5], ['boots', 0.14, PI - 0.45], ['wellies', -0.15, PI + 0.42], ['pipWellies', -0.41, PI - 0.55]].forEach(([k, x, yaw]) => {
+    const pr = E.K.makeShoePair(k); pr.position.set(x, 0.025, 9.3); pr.rotation.y = yaw; g.add(pr);
+  });
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return (_s04Shoes = g);
+}
+
 /** S14 (polish r2): Pip's stool pulled back under the porch roof, out of the porch-glow hot spot */
 const S14_PIP = [0.05, PY, 10.55];
 
@@ -78,7 +93,13 @@ export const shots = [
       ctx.cast.me.pose('drag', lt, { speed: 1.3, low: 0.1, gripY: 0.55, intensity: 1.3 }); ctx.cast.me.face('determined', ctx.t);
       setWardrobe(ctx, [0.02, 0, z - 0.48], 0.32 + 0.04 * Math.sin(lt * 6.5), { tilt: 1, wobble: 0.015 * Math.sin(lt * 11) });
       camS01(ctx, lt, u);
-      E.whipIn(ctx, { dur: 0.2, angle: 0.17 });                     // polish r2: the tighter lens needs a smaller whip to keep me in from frame 0
+      // polish r3: the whip starts BEFORE t = 0 (its tail is already resolved under the smear threshold at frame 0, so
+      // the scroll-stopper is a clean image); the energy comes from a fast settle push (fov 7 % wide → 0 in ≈ 0.4 s)
+      // and a decaying hand-held kick
+      E.whipIn(ctx, { at: -0.2, dur: 0.32, angle: 0.17 });
+      const kick = Math.exp(-lt * 7);
+      ctx.cam.set({ fov: ctx.cam.state.fov * (1 + 0.07 * kick) });
+      ctx.cam.shake(0.55 * kick, ctx.t, 97, 2.5);
       E.focusOn(ctx, 'me', { aperture: 0.2 });
       E.lightOn(ctx, 'me', { key: 0.8, rim: 1, keyDist: 0.9 });
     } },
@@ -116,15 +137,18 @@ export const shots = [
   // S04 ('Except ours.'): the sound-off rule image from the hall floor: four pairs of shoes sharp across the bottom,
   // five lanterns above them through the glass; my sneakers skid backward in at the left, the wardrobe foot after them
   { name: 'A1 S04 floor shoes vs lanterns', start: 's04', set: 'home', lighting: 'night_lamp', cast: [],
-    options: { manual: ['wardrobe'] },
+    options: { manual: ['wardrobe'], shoes: false },
+    setup(ctx) { ctx.add(s04Shoes()); },
     update(ctx, lt, u) {
       // critic fix: no giant profile — only the four pairs, centred across the bottom fifth, five clear lanterns above
+      // polish r3: real shoe models toes-to-the-lens and fanned 3/4 (laces, toe caps, the knight sticker, Pip's tiny
+      // pair) from a lower lens (0.15 m, 2.15 m off the mat), sharp (small aperture) under the five lanterns
       setWardrobe(ctx, [-0.6, 0, 3.0], 0, { tilt: 1 });           // out of shot (behind the camera)
-      const pos = V(0.0, 0.3, 7.05);
-      E.pushIn(ctx, { pos, look: V(0.0, 0.3 + Math.tan(9.5 * PI / 180) * 3, 10.05), fov: 54 }, 0.06, { u });
-      E.handheld(ctx, 0.06, { seed: 404 });
-      E.focusOn(ctx, 'hall.mat', { aperture: 0.15 });
-      E.lightOn(ctx, V(0, 0.18, 9.4), { key: 1.45, rim: 0.8, keyDist: 1.0 });
+      const pos = V(0.0, 0.15, 7.15);
+      E.pushIn(ctx, { pos, look: V(0.0, 0.15 + Math.tan(11 * PI / 180) * 3, 10.15), fov: 54 }, 0.05, { u });
+      E.handheld(ctx, 0.05, { seed: 404 });
+      E.focusOn(ctx, V(0, 0.12, 9.3), { aperture: 0.1 });
+      E.lightOn(ctx, V(0, 0.18, 9.3), { key: 1.3, rim: 0.9, keyDist: 0.9 });
     } },
 
   // ── b02 H1 "HUSS! HUSS!" ─────────────────────────────────────────────────────────────────────────────────────────
@@ -215,17 +239,21 @@ export const shots = [
   { name: 'A1 S09 street track', start: 'b04', set: 'home', lighting: 'dusk', options: E.DUSK_OUT, room: null, cast: ['me', 'winA', 'winB'],
     setup(ctx) { ctx.add(ctx.props.carryStool); ctx.add(ctx.props.broom); },
     update(ctx, lt, u) {
-      // critic fix: track so the TWO-lantern porch across the street sits beside me (frame x ≈ 0.38) on "never wrong";
-      // the dusk sun is cut on this shot so the hoodie reads black (cool rim, soft cool key)
-      const x = 0.3 - 0.95 * lt;
-      ctx.place('me', [x, GY + 0.05, 26.4], { yaw: -PI / 2 - 0.45 });
-      ctx.cast.me.pose('walk', lt, { reachL: 'side', reachR: 'side' }); ctx.cast.me.face('determined', ctx.t);
-      E.holdProp(ctx, ctx.cast.me, ctx.props.carryStool, { hand: 'handL', off: [0, -0.55, 0], yaw: -PI / 2 - 0.45 });
-      E.holdProp(ctx, ctx.cast.me, ctx.props.broom, { hand: 'handR', off: [1.0, -0.62, 0.05] }); ctx.props.broom.rotation.set(0, 0, 1.0);
+      // polish r3: a deep 3/4 down the far pavement instead of square-on to one flat wall — the lens low on the pavement
+      // ahead of me looking back east along the row: the TWO-lantern porch + its lit bay window (two neighbours) beside
+      // me on the right, the street lamp, a street tree, the parked green car and the FOUR-lantern porch receding on
+      // the left, the dusk sky over the roofs. The dusk sun is cut on this shot so the hoodie reads black.
+      const x = -6.0 - 0.95 * lt;
+      ctx.place('me', [x, GY + 0.05, 25.95], { yaw: -PI / 2 - 0.12 });
+      const camPos = V(x - 6.0, GY + 1.3, 25.4);
+      ctx.cast.me.pose('walk', lt, { reachL: 'side', reachR: 'side', faceCam: 0.45, cam: camPos }); ctx.cast.me.face('determined', ctx.t);
+      E.holdProp(ctx, ctx.cast.me, ctx.props.carryStool, { hand: 'handL', off: [0, -0.55, 0], yaw: -PI / 2 - 0.12 });
+      E.holdProp(ctx, ctx.cast.me, ctx.props.broom, { hand: 'handR', off: [0.9, -0.62, -0.35] }); ctx.props.broom.rotation.set(0, -0.35, 1.0);
       E.stageStreet(ctx);
-      E.shoot(ctx, { pos: V(x + 0.3, GY + 0.5, 22.55), target: E.subjectPoint(ctx, 'me', 'face'), fov: 48, frame: [0.64, 0.3], push: 0.05, u, dof: 0.25, light: false });
+      E.shoot(ctx, { pos: camPos, target: E.subjectPoint(ctx, 'me', 'face'), fov: 46, frame: [0.24, 0.3], push: 0.05, u, dof: 0.1, light: false });
       ctx.set.sun.intensity *= 0.45;
-      E.lightOn(ctx, 'me', { key: 0.4, keyColor: '#dfe6f5', rim: 1.2 });
+      for (const r of ctx.props.oppRows) r.userData.set(ctx.t, { lit: 1, fold: 0, pulse: 0.9 });   // the far lanterns glow warm in the dusk
+      E.lightOn(ctx, 'me', { key: 0.55, keyColor: '#ffe6d0', rim: 1.2 });
       E.lookFrame(ctx, { grade: { saturation: 1.05 } });
     } },
 
