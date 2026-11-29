@@ -62,3 +62,14 @@ falling into a black hole). No guns/shooters.
 - Scheduled on Buffer for Fri 27 Nov 2026, 19:00 SAST (moved from 20:00 so it is live as the 19:00-21:00 peak starts) (post 6b09416e658222306cf7ed32), video = videos/cine01_the_other_me_tiktok.mp4 (94 s).
 - Hashtags (user dropped #mystery): #animation #robloxanimation #storytime #scary #huss
 - Posting-time research (Nov 2026): South Africa peaks 19:00-21:00 SAST on weekdays (Wed/Fri strongest); Buffer's 7.1M-post study ranks Saturday first and evenings 18:00-23:00 local strong, afternoons 12-17 weakest; Sprout Social prefers Tue-Thu 14:00-18:00 local. 20:00 SAST = 18:00 UK = 13:00 US Eastern / 10:00 US Pacific, so it hits SA prime time first (TikTok tests new videos on nearby viewers first), the UK's evening and US daytime. TikTok Studio > Followers tab shows the account's own peak hours: use those once there is enough data.
+
+## v2 standard (from 28 Nov 2026): episodes/STYLE_BIBLE_V2.md
+- Built from a frame-by-frame study of 14 reference TikToks (tools/ref_breakdown.py, .claude/workflows/study-refs.js).
+- New engine kits (all opt-in; older episodes render pixel-identical): src/lib/look.js (warm post look + subject light),
+  src/kits/home.js (family home: hall, kitchen, box room, attic, porch, dusk street), src/kits/props_home.js, family cast
+  (Mom, Dad, Pip) + body acting in characters.js/cast.js, v2 camera/HUSS/caption/bubble helpers in direct.js/engine.js,
+  HUSS music dip in audio/build_episode.py. Example: src/kits/showcase.js. Build workflow: .claude/workflows/build-v2.js.
+
+| 30 | Five Lanterns | mystery → warm twist (v2) | Buffer post 6b0bfd9ed3271b9fa20e0ed6, Sun 29 Nov 12:30 SAST |
+- ep30: 67.9 s, 58 shots, -16 LUFS, video videos/ep30_five_lanterns.mp4. Caption: "Episode 30 🏮 every house lights one
+  lantern for every heart inside. ours says 5. there are 4 of us. HUSS! #animation #robloxanimation #storytime #huss #fyp"
