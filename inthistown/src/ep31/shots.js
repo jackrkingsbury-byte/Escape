@@ -11,7 +11,7 @@ import { sets } from './sets.js';
 
 export { cast, bubbleAnchor, renderFrame, sets };
 export const lazySets = false;
-export const captionOptions = { preset: 'v2', bubble: { size: 50 } };
+export const captionOptions = { preset: 'v2', bubble: { size: 56 } };
 export function init(ctx) { initProps(ctx); }
 
 const QS = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');

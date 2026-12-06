@@ -17,7 +17,7 @@
  *     our hall, houses further along both sides.
  *
  * Extra options on the set (besides every home.js option): manual [] · worldT null · world true · ringWidth null ·
- *   stormK 1 · haloK null · ringLightK 1 · noCard false   (see kit.world)
+ *   stormK 1 · haloK null · ringLightK 0.5 · noCard false   (see kit.world)
  * Extra anchors: 'ep31.doorframe' (board bottom centre, facing +z), 'ep31.post' (lamp post foot), 'ep31.J' (where the
  *   circles touch), 'ep31.postman', 'ep31.mailbox', 'ep31.lineA' / 'ep31.lineB' (washing posts), 'ep31.hopscotch'
  */
@@ -33,7 +33,7 @@ import * as P31 from './props.js';
 
 const TAU = Math.PI * 2, PI_ = Math.PI;
 const GY = HOME.GROUND_Y, PY = HOME.PORCH_Y;
-export const EP31_OPTIONS = { manual: [], worldT: null, world: true, ringWidth: null, stormK: 1, haloK: null, ringLightK: 1, noCard: false };
+export const EP31_OPTIONS = { manual: [], worldT: null, world: true, ringWidth: null, stormK: 1, haloK: null, ringLightK: 0.5, noCard: false, sheetK: null, curtainK: null, cardK: null, moteK: null, near: null, region: null };
 
 // ═══════════════════════════════════════════════ a small merging batcher (from ep30) ═════════════════════════════
 const MAT = {
@@ -299,6 +299,9 @@ export function buildEp31Home(ctx) {
   for (const [x, c] of [[-1.6, '#c97a52'], [4.0, '#d9d2c4']]) { X.box('oak', [x - 0.45, GY + 0.05, 27.0], [x + 0.45, GY + 0.45, 27.4], { color: c === '#c97a52' ? '#8a5e3a' : '#a7a19a' }); for (let k = 0; k < 7; k++) X.add('leaf', sph(0.12, 8, 6), { pos: [x - 0.36 + 0.12 * k, GY + 0.55, 27.2 + 0.05 * Math.sin(k)], color: ['#e8483b', '#f2c21b', '#f28cb0', '#4c8a3e'][k % 4] }); }
   { const bx = 5.6, bz = 27.1; X.box('oak', [bx - 0.8, GY + 0.45, bz - 0.2], [bx + 0.8, GY + 0.5, bz + 0.2], { color: '#8a5e3a' }); X.box('oak', [bx - 0.8, GY + 0.5, bz + 0.15], [bx + 0.8, GY + 0.95, bz + 0.2], { color: '#8a5e3a' }); for (const s of [-0.7, 0.7]) X.box('metal', [bx + s - 0.03, GY + 0.05, bz - 0.2], [bx + s + 0.03, GY + 0.45, bz + 0.2], { color: '#2a2d33' }); }
   bin(X, -4.6, 27.1, '#2a2d33');
+  // a lighter, warmer asphalt over the kit's #3a3c42 road (it read as a black hole inside Pip's circle at dusk);
+  // top 4 mm above the kit road, under the kit's centre dashes (GY − 0.015) and the gold line (groundY + 0.016)
+  X.box('plaster', [-60, GY - 0.03, 18.55], [60, GY - 0.016, 25.45], { color: '#6c6a70' });
   bike(X, 2.9, GY + 0.05, 27.3, Math.PI / 2 + 0.1, { color: '#3fa7d6', s: 0.85, basket: true });
   hedge(X, -6.5, -2.2, 28.0, 1.0, 0.7, 21); hedge(X, 6.6, 11.0, 28.0, 1.0, 0.7, 23);
   // the house straight across: porch with two lanterns, lit bay window, bunting, plants
@@ -367,13 +370,19 @@ export function buildEp31Home(ctx) {
   set.set = (k, v) => { if (k in EP31_OPTIONS) { set.options[k] = v; return; } baseSet(k, v); };
   set.update = (t) => {
     world(ctx, set, t); baseUpdate(t);
+    // the escalation NIGHT is lamp-lit, not moonlit-bright: halve the outdoor sky fill + environment after the kit's
+    // apply() (re-applied from scratch every frame → no accumulation), so the gold ring, the street lamp and our warm
+    // door slot are the practicals
+    if (set.options.outdoors && set.options.lighting === 'night_lamp') {
+      set.hemi.intensity *= 0.5; ctx.scene.environmentIntensity *= 0.45; set.sun.intensity *= 0.75;
+    }
     for (const r of W.oppRows) r.userData.set(t, set.options.lighting === 'morning' ? 'dark' : 'lit');
   };
   const basePost = set.post;
   set.post = (c) => {
     const p = basePost(c), o = set.options;
     if (o.outdoors && (o.lighting === 'dusk' || (o.lighting === 'dusk_to_night' && o.nightMix < 0.5))) return { ...p, exposure: 0.8, grade: { ...(p.grade || {}), contrast: 1.08, saturation: 1.18, temperature: 0.18 } };
-    if (o.outdoors && o.lighting === 'night_lamp') return { ...p, exposure: 1.05 };
+    if (o.outdoors && o.lighting === 'night_lamp') return { ...p, exposure: 0.95, grade: { ...(p.grade || {}), contrast: 1.1 } };
     if (o.outdoors && o.lighting === 'morning') return { ...p, exposure: 0.88 };
     return p;
   };

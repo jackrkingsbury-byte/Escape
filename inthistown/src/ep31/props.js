@@ -322,15 +322,17 @@ export function makeHopscotch() {
   const tex = canvasTex(1024, Math.round(1024 * H / W), (g, cw, ch) => {
     g.clearRect(0, 0, cw, ch);
     const s = cw / W, r = rng(77);
-    const chalk = (draw) => { g.save(); g.strokeStyle = 'rgba(250,248,240,0.92)'; g.lineWidth = 0.016 * s; g.lineCap = 'round'; g.lineJoin = 'round'; draw(); g.restore();
-      g.save(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 0.03 * s; draw(); g.restore(); };
-    const cols = ['#ff9fc4', '#9fd7ff', '#fff19f', '#b4f0a8', '#ffcf9f'];
+    // (critic pass: thick bright chalk, saturated fills, numerals ≈ 2× with a chalk outline — reads from 6 m up)
+    const chalk = (draw) => { g.save(); g.strokeStyle = 'rgba(255,253,246,1)'; g.lineWidth = 0.034 * s; g.lineCap = 'round'; g.lineJoin = 'round'; draw(); g.restore();
+      g.save(); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 0.06 * s; draw(); g.restore(); };
+    const cols = ['#ff5fa2', '#3fb4ff', '#ffe23a', '#5fdc4a', '#ff9a3a'];
     for (let k = 0; k < 5; k++) {
       const x0 = (0.05 + k * SQ) * s, y0 = (H - SQ) / 2 * s, w = SQ * s * 0.96;
-      g.fillStyle = cols[k] + '33'; g.fillRect(x0, y0, w, w);
+      g.fillStyle = cols[k] + '70'; g.fillRect(x0, y0, w, w);
       chalk(() => { g.beginPath(); g.moveTo(x0 + (r() - 0.5) * 4, y0); g.lineTo(x0 + w, y0 + (r() - 0.5) * 4); g.lineTo(x0 + w + (r() - 0.5) * 4, y0 + w); g.lineTo(x0, y0 + w + (r() - 0.5) * 4); g.closePath(); g.stroke(); });
-      g.save(); g.translate(x0 + w / 2, y0 + w / 2); g.rotate(Math.PI / 2 + (r() - 0.5) * 0.2); g.font = `900 ${Math.round(w * 0.62)}px "DejaVu Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = cols[k]; g.globalAlpha = 0.95; g.fillText(String(k + 1), 0, 0); g.restore();
+      g.save(); g.translate(x0 + w / 2, y0 + w / 2); g.rotate(Math.PI / 2 + (r() - 0.5) * 0.2); g.font = `900 ${Math.round(w * 0.9)}px "DejaVu Sans"`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = w * 0.07; g.strokeStyle = 'rgba(255,253,246,0.95)'; g.strokeText(String(k + 1), 0, 0);
+      g.fillStyle = cols[k]; g.globalAlpha = 1; g.fillText(String(k + 1), 0, 0); g.restore();
     }
   });
   const m = mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), { rot: [-Math.PI / 2, 0, 0], pos: [W / 2 - 0.05, 0.004, 0], cast: false });

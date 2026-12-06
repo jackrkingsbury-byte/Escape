@@ -27,11 +27,11 @@ export const shots = [
       const S = E.stageStreet(ctx);
       const me = ctx.cast.me;
       // twisted round from Dad: right arm thrown out at Pip, left fist down on Dad's wrist
-      me.pose('idle', lt, { reachR: V(0.62, GY + 1.75, 19.6), reachL: V(0.65, GY + 0.75, 18.55), headYaw: -0.15 }); me.face('scared', ctx.t);
-      const pip = ctx.cast.pip; pip.pose('idle', lt, { reachR: V(PLACE.pipSpot[0] - 0.1, GY + 1.25, PLACE.pipSpot[1] - 0.6), reachL: 'chest' }); pip.face('crying', ctx.t);
+      me.pose('idle', lt, E.REACH.meS01); me.face('scared', ctx.t);
+      const pip = ctx.cast.pip; pip.pose('idle', lt, E.REACH.pipS01); pip.face('crying', ctx.t);
       E.stageCat(ctx);
       R_CAMERA(ctx, lt, u);
-      E.whipIn(ctx, { at: 0, dur: 0.22, angle: 0.28 });
+      // NO whipIn at frame 0: the hook frame must read on the first frame (a whip smears it). Whip INTO S02 instead.
       E.focusOn(ctx, 'pip', { aperture: 0.55 });
       E.lightOn(ctx, 'pip', { key: 0.7, rim: 0.8 });
     } },
@@ -55,7 +55,7 @@ export const shots = [
       const yaw = pm.yaw, hx = pm.pos[0] + Math.sin(yaw) * 1.1, hz = pm.pos[2] + Math.cos(yaw) * 1.1;
       ctx.place('dad', [hx, E.groundY(hx, hz), hz], { yaw });
       dad.pose('lie', 0, { arms: 'up', headLift: 0.15 }); dad.face('sleepy', ctx.t);
-      E.setupL(ctx, lt, u, { me: pm.pos });
+      E.setupL(ctx, lt, u, { me: pm.pos, frameMe: [0.42, 0.4] });
       E.focusOn(ctx, 'me', { aperture: 0.35 });
       E.lightOn(ctx, 'me', { key: 0.8, rim: 1.1 });
     } },
@@ -70,7 +70,7 @@ export const shots = [
   { name: 'D05 S10 doorframe @11.4', start: 10.41, ...E.LIT.dusk, cast: ['dad'],
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      E.doorMacro(ctx, lt, u);
+      E.doorMacro(ctx, lt, u, { side: -0.16, fov: 26 });   // a touch left: Dad's arm enters from the right edge, IT PICKED US clear
     } },
   // ⑥ S11: top-down from 7 m over the lamp post — Pip in a 2 m ring swallowing the hopscotch 5, 4, 3
   { name: 'D06 S11 hopscotch @12.9', start: 12.06, ...E.LIT.dusk, cast: ['pip', 'cat'],
@@ -90,12 +90,12 @@ export const shots = [
       E.lightOn(ctx, 'postman', { key: 0.4, rim: 0.6 });
     } },
   // ⑧ S21: high angle from 4 m up behind the lamp post, across the road at me: 7 m of mist, the line taut
-  { name: 'D08 S21 across @23.8', start: 23.25, ...E.LIT.dusk, cast: ['me', 'pip', 'cat', 'postman', 'pigeon'],
+  { name: 'D08 S21 across @23.8', start: 23.25, ...E.LIT.dusk, options: { ...E.LIT.dusk.options, stormK: 0.6 }, cast: ['me', 'pip', 'cat', 'postman', 'pigeon'],
     update(ctx, lt, u) {
       E.stageStreet(ctx); E.dressPostman(ctx);
       ctx.cast.me.pose('haul', lt, { gripY: 1.0, gripZ: 0.7 }); ctx.cast.me.face('huss', ctx.t);
       E.driveWashingLine(ctx);
-      E.shoot(ctx, { pos: V(1.9, GY + 4.0, 28.4), target: V(0.6, GY + 0.6, 21.0), fov: 46, frame: [0.5, 0.4], push: 0.03, u, dof: 0.1, light: false });
+      E.shoot(ctx, { pos: V(1.9, GY + 5.6, 28.6), target: E.subjectPoint(ctx, 'me', 'face'), fov: 44, frame: [0.5, 0.36], push: 0.03, u, dof: 0.1, light: false });
     } },
   // ⑨ SETUP G (S27): the god shot from 30 m: two still loops in a still storm; lamps tick on
   { name: 'D09 setupG @30.2', start: 29.87, ...E.LIT.mid, options: { ...E.LIT.mid.options, ringWidth: 0.13 }, cast: ['me', 'pip', 'postman', 'mom', 'dad', 'grandma', 'catLady', 'mattressMan'],
@@ -122,45 +122,48 @@ export const shots = [
       const s = E.meAt(ctx);
       E.topDown(ctx, V(s.pos[0] - 0.3, GY, s.pos[2] - 1.6), { height: 11, heading: PI, fov: 50, lean: 0 });
     } },
-  // ⑬ S44: side-on two-shot at kid height, the ribbon dead centre: my arm through it, Pip's cheek on the post
-  { name: 'D13 S44 reach @50.2', start: 48.85, ...E.LIT.night, cast: ['me', 'pip', 'cat'],
+  // ⑬ S44: the reach through the ribbon — 3/4 from the NORTH-EAST at kid height (Pip hugs the post facing east with
+  //    her head turned north to me, so from here her face reads and the post stays at her right edge); me kneeling
+  //    in the right foreground turned 0.6 rad toward the lens, my right arm straight through the ribbon, palm up
+  { name: 'D13 S44 reach @50.2', start: 48.85, ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.5 }, cast: ['me', 'pip', 'cat'],
     update(ctx, lt, u) {
       E.stageStreet(ctx); E.driveWashingLine(ctx);
+      const [jx] = PLACE.J;
+      ctx.place('me', [jx + 0.05, E.groundY(jx, 25.5), 25.5], { yaw: 1.1 });
+      ctx.cast.me.pose('kneel', lt, { oneKnee: true, reachR: V(jx - 0.02, GY + 0.92, 26.25), reachL: 'side', lookAt: E.jointWorld(ctx.cast.pip, 'head') }); ctx.cast.me.face('determined', ctx.t);
+      E.limp(ctx.cast.me, 'armR', ctx.t, { amount: smooth(clamp((ctx.t - E.T(ctx, 'b19.w12')) / 0.5, 0, 1)) });
       ctx.cast.pip.face('scared', ctx.t);
-      E.shoot(ctx, { pos: V(-1.35, GY + 1.25, 25.95), target: V(1.0, GY + 1.2, 26.2), fov: 54, frame: [0.5, 0.4], push: 0.04, u, dof: 0.3, light: false });
-      E.ringGlowOn(ctx, 'me', 1);
-      E.lightOn(ctx, 'me', { key: 0.55, rim: 1 });
+      E.stageCat(ctx);
+      E.shoot(ctx, { pos: V(3.05, GY + 1.05, 24.75), target: V(1.0, GY + 0.95, 26.3), fov: 40, frame: [0.45, 0.4], push: 0.04, u, dof: 0.3, light: false });
+      E.ringGlowOn(ctx, 'me', 0.8);
+      E.lightOn(ctx, 'pip', { key: 0.7, rim: 1 });
+      E.blockingCheck(ctx);
     } },
-  // ⑭ S45b: the hug — extreme close two-shot at Pip's eye height, completely steady
-  { name: 'D14 S45b hug @55.6', start: 54.32, ...E.LIT.night, cast: ['me', 'pip', 'cat'],
+  // ⑭ S45b: the hug — two-shot at Pip's eye height, completely steady. The camera stands INSIDE Pip's loop (south-west
+  //    of us, looking north-north-east: no storm between lens and faces); bodies form a V 0.87 rad off the lens axis
+  //    (showcase S19); behind us: the chain of family in our loop, gold-lit, and the storm wall with the house glow
+  { name: 'D14 S45b hug @55.6', start: 54.32, ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.6 }, cast: ['me', 'pip', 'cat', 'mom', 'grandma', 'dad'],
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      // the hug turned into a V toward the lens (3/4 front for both faces): me kneeling facing south-west, Pip facing
-      // north-west-ish into my neck; camera low at Pip's eye height to the south-west
-      ctx.place('me', [1.0, E.groundY(1.0, 25.52), 25.52], { yaw: -0.55 });
-      const me = ctx.cast.me; me.pose('kneel', lt, { oneKnee: true, reachL: V(1.15, GY + 1.0, 25.95) }); me.face('relieved', ctx.t);
-      E.limp(me, 'armR', ctx.t);
-      const neck = E.jointWorld(me, 'head', [0, 0.05, 0.1]);
-      ctx.place('pip', [0.85, E.groundY(0.85, 25.95), 25.95], { yaw: PI - 0.25 });
-      ctx.cast.pip.pose('hugNeck', lt, { target: neck, side: 'L' }); ctx.cast.pip.face('relieved', ctx.t);
-      E.limp(ctx.cast.pip, 'legL', ctx.t);
-      E.stageCat(ctx);
-      E.shoot(ctx, { pos: V(-0.15, GY + 1.1, 26.75), target: V(0.92, GY + 1.12, 25.75), fov: 34, frame: [0.5, 0.33], push: 0.02, u, handheld: false, dof: 0.5, light: false });
-      E.ringGlowOn(ctx, 'pip', 0.8);
-      E.lightOn(ctx, 'pip', { key: 0.6, rim: 1 });
+      E.hugHold(ctx, { lt });
+      const me = ctx.cast.me;
+      me.face(ctx.t > E.T(ctx, 'b20.w6') ? 'relieved' : 'smile', ctx.t);
+      E.shoot(ctx, { pos: V(E.HUG_CAM[0], GY + E.HUG_CAM[1], E.HUG_CAM[2]), target: E.subjectPoint(ctx, 'me', 'face').lerp(E.subjectPoint(ctx, 'pip', 'face'), 0.5), fov: 42, frame: [0.5, 0.3], push: 0.02, u, handheld: false, dof: 0.45, light: false });
+      E.lightOn(ctx, 'pip', { key: 0.75, rim: 1 });
+      E.ringGlowOn(ctx, 'pip', 0.7);
+      E.blockingCheck(ctx, ['me', 'pip']);
     } },
-  // ⑮ S50: Pip holds the cat up between us; focus pulls to HER line curled round her slippers
-  { name: 'D15 S50 cat @62.1', start: 60.85, ...E.LIT.night, cast: ['me', 'pip', 'cat'],
+  // ⑮ S50: Pip leans back in my good arm and holds the cat up between us; focus pulls to HER line round her slippers
+  { name: 'D15 S50 cat @62.1', start: 60.85, ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.6 }, cast: ['me', 'pip', 'cat', 'mom', 'grandma', 'dad'],
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      ctx.place('me', [1.0, E.groundY(1.0, 25.52), 25.52], { yaw: -0.55 });
-      ctx.cast.me.pose('kneel', lt, { oneKnee: true, reachL: V(0.95, GY + 0.75, 26.0) }); ctx.cast.me.face('smile', ctx.t); E.limp(ctx.cast.me, 'armR', ctx.t);
-      ctx.place('pip', [0.8, E.groundY(0.8, 26.05), 26.05], { yaw: PI - 0.35 });
-      ctx.cast.pip.pose('idle', lt, { reachL: V(0.8, GY + 1.25, 25.8), reachR: V(0.92, GY + 1.25, 25.8) }); ctx.cast.pip.face('smile', ctx.t); E.limp(ctx.cast.pip, 'legL', ctx.t);
-      E.stageCat(ctx);
-      E.shoot(ctx, { pos: V(-0.25, GY + 1.05, 26.75), target: V(0.88, GY + 1.12, 25.85), fov: 36, frame: [0.5, 0.34], push: 0.03, u, dof: 0.4, light: false });
-      E.focusPull(ctx, ctx.cast.pip, V(0.8, GY + 0.05, 26.05), ctx.progress('b21.w8', 'b21.end'), { aperture: 0.6 });
-      E.lightOn(ctx, 'pip', { key: 0.6, rim: 1 });
+      E.hugHold(ctx, { lt, lean: 1 });
+      const me = ctx.cast.me, pip = ctx.cast.pip;
+      me.face('smile', ctx.t); pip.face('smile', ctx.t);
+      E.shoot(ctx, { pos: V(E.HUG_CAM[0], GY + E.HUG_CAM[1] - 0.05, E.HUG_CAM[2]), target: E.subjectPoint(ctx, 'me', 'face').lerp(E.subjectPoint(ctx, 'pip', 'face'), 0.5), fov: 44, frame: [0.5, 0.3], push: 0.03, u, handheld: 0.02, dof: 0.45, light: false });
+      E.focusPull(ctx, pip, V(pip.root.position.x, GY + 0.05, pip.root.position.z), ctx.progress('b21.w8', 'b21.end'), { aperture: 0.6 });
+      E.lightOn(ctx, 'pip', { key: 0.75, rim: 1 });
+      E.ringGlowOn(ctx, 'pip', 0.7);
     } },
   // ⑯ SETUP C again (S51): sunrise, the two linked loops paling; the sleepover wakes round the frosted postman; the card
   { name: 'D16 setupC sunrise @64.0', start: 62.61, ...E.LIT.morning, cast: ['me', 'pip', 'dad', 'mom', 'grandma', 'catLady', 'mattressMan', 'postman', 'pigeon', 'cat'],
@@ -171,14 +174,23 @@ export const shots = [
       E.holdProp(ctx, ctx.cast.mom, ctx.props.mug, { hand: 'handR', off: [0, -0.05, 0] }); ctx.props.mug.userData.set(ctx.t, {});
       E.setupC(ctx, lt, u);
     } },
-  // ⑰ SETUP R again (S53 bookend): turned round — our front door where Pip stood; Pip at my elbow holding my hand
+  // ⑰ SETUP R again (S53 bookend): turned round — our front door where Pip stood; Pip at my right elbow holding my
+  //    sleeping hand in both of hers (between my hood and the door, under it in frame)
   { name: 'D17 setupR bookend @66.8', start: 66.49, ...E.LIT.morning, cast: ['me', 'pip'],
     camera: (ctx, lt, u) => E.setupR(ctx, lt, u, { subject: 'door' }),
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      const me = ctx.cast.me; const hand = E.jointWorld(me, 'handR');
-      ctx.cast.pip.pose('idle', lt, { reachL: hand, reachR: hand }); ctx.cast.pip.face('smile', ctx.t);
+      E.towHold(ctx);
       E.setupR(ctx, lt, u, { subject: 'door' });
       E.focusOn(ctx, V(0, PY + 1.25, 10.2), { aperture: 0.5 });
+    } },
+  // ⑱ S54 / H5, the LAST frame: low hero on Pip hauling me home by my sleeping arm (hussBeat who 'pip')
+  { name: 'D18 S54 H5 @67.3', start: 'b24-0.03', ...E.LIT.morning, cast: ['me', 'pip'],
+    update(ctx, lt, u) {
+      E.stageStreet(ctx);
+      const h = E.hussBeat(ctx, ctx.t, { who: 'pip', beat: 'b24' });
+      E.towHold(ctx, { t: h.t });
+      E.lowHero(ctx, 'pip', { height: 0.35, angle: 0.5, fov: 46, frame: [0.55, 0.3], u });
+      E.blockingCheck(ctx);
     } },
 ];

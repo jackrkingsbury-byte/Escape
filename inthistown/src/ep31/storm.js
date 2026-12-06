@@ -30,6 +30,7 @@
  *             opacity 0..1, curtainH (m), lineWidth (m), lineCol THREE.Color (HDR), haloK, mist: { col, shade, sun,
  *             sunDir, lamp, lampPos, gold }, ribbon: null | { x, z, nx, nz, k }, moteK, camera (unused) }
  *   groundY(x, z) → world y of the ground/porch/kerb/road at that point (the line drapes on it)
+ *   st.region: null | [x0, z0, x1, z1, soft] — keep the mist only inside that soft box (shot option `region`)
  *   field helpers: sdCircle, sdRRect, sdSeg, smin, makeField(desc) → (x, z) => F, extractLoops(desc, bbox, cell)
  *
  * Cost (SwiftShader, 810×1440): field + contour + SDF texture ≈ 25–40 ms CPU per frame; the mist ≈ 0.4–0.9 s/frame
@@ -222,6 +223,13 @@ vec3 mistColour(vec3 wp, float dens, float F) {
   return c;
 }
 float nearFade(vec3 wp, float a, float b) { return smoothstep(a, b, distance(wp, cameraPosition)); }
+uniform vec4 uRegion; uniform float uRegionSoft;
+float regionK(vec3 wp) {
+  if (uRegionSoft <= 0.0) return 1.0;
+  float s = uRegionSoft;
+  return smoothstep(uRegion.x - s, uRegion.x + s, wp.x) * (1.0 - smoothstep(uRegion.z - s, uRegion.z + s, wp.x))
+       * smoothstep(uRegion.y - s, uRegion.y + s, wp.z) * (1.0 - smoothstep(uRegion.w - s, uRegion.w + s, wp.z));
+}
 `;
 const CURTAIN_V = /* glsl */`
 attribute vec2 aUv; attribute float aLayer; varying vec2 vUv; varying vec3 vW; varying float vLayer;
@@ -238,7 +246,7 @@ void main() {
   float top = 1.0 - smoothstep(0.42 + 0.3 * n, 0.98, h);
   float dens = clamp((0.5 + 0.95 * (n - 0.5) + 0.45 * (n2 - 0.5)) * top, 0.0, 1.0);
   dens = smoothstep(0.08, 0.85, dens);
-  float a = uOpacity * uCurtainK * dens * smoothstep(0.0, 0.05, h) * smoothstep(-0.03, 0.16, F) * nearFade(vW, 1.0, 4.6);
+  float a = uOpacity * uCurtainK * dens * smoothstep(0.0, 0.05, h) * smoothstep(-0.03, 0.16, F) * nearFade(vW, 1.0, 4.6) * regionK(vW);
   a *= (vLayer < 0.5 ? 1.0 : vLayer < 1.5 ? 0.7 : 0.5);
   gl_FragColor = vec4(mistColour(vW, dens * (1.0 - h * 0.5), F), a);
 }`;
@@ -260,8 +268,22 @@ void main() {
   float dens = clamp(0.5 + 0.9 * (n - 0.5) + 0.4 * (n2 - 0.5), 0.0, 1.0);
   float hgt = 1.0 - smoothstep(1.4, 4.0, vW.y + 0.66);
   vec3 vd = normalize(vW - cameraPosition);
-  float a = uOpacity * uCardK * edge * dens * hgt * smoothstep(0.25, 1.5, F) * nearFade(vW, 1.2, 5.2) * smoothstep(0.8, 0.35, abs(vd.y));
+  float a = uOpacity * uCardK * edge * dens * hgt * smoothstep(0.25, 1.5, F) * nearFade(vW, 1.2, 5.2) * smoothstep(0.8, 0.35, abs(vd.y)) * regionK(vW);
   gl_FragColor = vec4(mistColour(vW, dens * 0.8, F), a);
+}`;
+// NEAR MIST (per-shot, storm.setNear): close camera-facing cards laid out by the shot in a band (a → b, pushed `dir` ×
+// depth), carved sharply by F (clear right at the line) with a SHORT near fade (uNear.xy) so a macro / POV can stand
+// right at the wall. uNearK opacity; uNearGround > 0 hugs the cards to the ground (ground mist).
+const NEAR_F = /* glsl */`${COMMON}
+varying vec2 vC; varying vec3 vW; varying vec3 vSeed; uniform float uNearK; uniform vec2 uNear; uniform float uNearCarve;
+void main() {
+  float F = sdfAt(vW.xz);
+  float edge = smoothstep(1.0, 0.3, abs(vC.x)) * smoothstep(1.0, 0.2, abs(vC.y));
+  vec2 q = vec2(vC.x * 0.31 + vSeed.z * 3.0, vW.y * 0.21) + vec2(uTime * 0.03, -uTime * 0.01);
+  float n = texture2D(tNoise, q).r, n2 = texture2D(tNoise, q * 2.4 + vec2(-uTime * 0.04, vSeed.z)).g;
+  float dens = clamp(0.55 + 0.9 * (n - 0.5) + 0.45 * (n2 - 0.5), 0.0, 1.0);
+  float a = uOpacity * uNearK * edge * dens * smoothstep(0.0, uNearCarve, F) * nearFade(vW, uNear.x, uNear.y) * regionK(vW);
+  gl_FragColor = vec4(mistColour(vW, 0.55 + dens * 0.45, F), a);
 }`;
 const SHEET_V = /* glsl */`varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const SHEET_F = /* glsl */`${COMMON}
@@ -272,7 +294,7 @@ void main() {
   vec2 warp = vec2(texture2D(tNoise, q * 0.5).g, texture2D(tNoise, q * 0.5 + 0.37).b) - 0.5;
   float n = texture2D(tNoise, q + warp * 0.4).r, n2 = texture2D(tNoise, q * 3.1 - warp).a;
   float dens = clamp(0.5 + 1.0 * (n - 0.5) + 0.45 * (n2 - 0.5), 0.0, 1.0);
-  float a = uOpacity * uSheetK * dens * smoothstep(0.15, 1.3, F) * nearFade(vW, 0.8, 4.0);
+  float a = uOpacity * uSheetK * dens * smoothstep(0.15, 1.3, F) * nearFade(vW, 0.8, 4.0) * regionK(vW);
   float dy = abs(cameraPosition.y - vW.y); a *= smoothstep(0.05, 0.6, dy);
   vec3 vd = normalize(vW - cameraPosition); a = min(1.0, a * mix(1.0, 2.3, smoothstep(0.45, 0.95, abs(vd.y))));
   gl_FragColor = vec4(mistColour(vW, dens, F), a);
@@ -287,7 +309,7 @@ void main() {
   vec3 wp = uBoxMin + p * uBox;
   float F = sdfAt(wp.xz);
   vec4 mv = viewMatrix * vec4(wp, 1.0); float dz = -mv.z;
-  vA = uMoteK * uOpacity * (0.4 + 0.6 * fract(aSeed.w * 7.13)) * smoothstep(0.1, 0.7, F) * smoothstep(0.5, 1.5, dz) * smoothstep(0.0, 0.08, p.y) * (1.0 - smoothstep(0.85, 1.0, p.y));
+  vA = uMoteK * uOpacity * (0.4 + 0.6 * fract(aSeed.w * 7.13)) * smoothstep(0.1, 0.7, F) * smoothstep(0.5, 1.5, dz) * smoothstep(0.0, 0.08, p.y) * (1.0 - smoothstep(0.85, 1.0, p.y)) * regionK(wp);
   vCol = mistColour(wp, 1.0, F) * 1.15;
   gl_PointSize = clamp(0.035 * 1500.0 / max(0.2, dz), 1.0, 9.0);
   gl_Position = projectionMatrix * mv;
@@ -337,6 +359,7 @@ export function makeStorm(ctx, opts = {}) {
     uMistCol: { value: new THREE.Color('#d8d2e2') }, uShadeCol: { value: new THREE.Color('#a8a3b8') }, uSunCol: { value: new THREE.Color(0, 0, 0) },
     uSunDir: { value: new THREE.Vector3(0, 0.3, 1) }, uLampCol: { value: new THREE.Color(0, 0, 0) }, uLampPos: { value: new THREE.Vector3(1.2, 3.6, 26.35) },
     uGoldCol: { value: new THREE.Color(0, 0, 0) },
+    uRegion: { value: new THREE.Vector4(-99, -99, 99, 99) }, uRegionSoft: { value: 0 },
   };
   const mistMat = (vs, fs, extra = {}, o = {}) => new THREE.ShaderMaterial({
     uniforms: { ...U, ...extra }, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...o,
@@ -415,6 +438,41 @@ export function makeStorm(ctx, opts = {}) {
     return pts;
   })();
 
+  // ── near mist (per-shot band of close cards; storm.setNear(spec) after world()) ──
+  const NEAR_N = 64;
+  const near = (() => {
+    const C = new Float32Array(NEAR_N * 4 * 3), CO = [], S = [], I = [];
+    for (let n = 0; n < NEAR_N; n++) { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { CO.push(a, b); S.push(1, 1, (n * 0.137) % 1); } I.push(4 * n, 4 * n + 1, 4 * n + 2, 4 * n, 4 * n + 2, 4 * n + 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(C, 3)); g.setAttribute('aCenter', new THREE.BufferAttribute(C.slice(), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aCorner', new THREE.Float32BufferAttribute(CO, 2)); g.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(S), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(I);
+    const m = new THREE.Mesh(g, mistMat(CARD_V, NEAR_F, { uNearK: { value: 0 }, uNear: { value: new THREE.Vector2(0.3, 1.2) }, uNearCarve: { value: 0.35 } }));
+    m.name = 'stormNear'; m.frustumCulled = false; m.renderOrder = 10; m.visible = false; root.add(m); return m;
+  })();
+  /** spec (or an ARRAY of specs sharing the 64 cards; k / near / carve from the first) { a: [x, z], b: [x, z], dir: [dx, dz] (unit, outward), depth (m), count ≤ 64, h: [min, max] card half-height,
+   *  w: [min, max] half-width, y: [min, max] centre height above ground, k opacity, nearA, nearB (m), carve (F soft edge,
+   *  m), seed } | null (off). Pure: positions come from hash(seed, i). */
+  function setNear(spec) {
+    const specs = (Array.isArray(spec) ? spec : [spec]).filter((q) => q && q.k > 0);
+    if (!specs.length) { near.visible = false; return; }
+    const ac = near.geometry.attributes.aCenter.array, sd = near.geometry.attributes.aSeed.array;
+    let n = 0;
+    for (const q of specs) {
+      const cnt = Math.min(NEAR_N - n, q.count ?? 40), r = rng(q.seed ?? 7);
+      const [ax, az] = q.a, [bx, bz] = q.b, [dx, dz] = q.dir || [0, -1], D = q.depth ?? 1.5;
+      const H = q.h || [0.5, 1.2], Wd = q.w || [0.5, 1.1], Y = q.y || [0.3, 1.2];
+      for (let j = 0; j < cnt; j++, n++) {
+        const u = r(), v = r(), hh = lerp(H[0], H[1], r()), hw = lerp(Wd[0], Wd[1], r()), yy = lerp(Y[0], Y[1], r()), sz = r();
+        const x = lerp(ax, bx, u) + dx * D * v, z = lerp(az, bz, u) + dz * D * v, y = groundY(x, z) + yy;
+        for (let c = 0; c < 4; c++) { const i = n * 4 + c; ac[3 * i] = x; ac[3 * i + 1] = y; ac[3 * i + 2] = z; sd[3 * i] = hw; sd[3 * i + 1] = hh; sd[3 * i + 2] = sz; }
+      }
+    }
+    for (; n < NEAR_N; n++) for (let c = 0; c < 4; c++) { const i = n * 4 + c; ac[3 * i + 1] = -50; sd[3 * i] = sd[3 * i + 1] = 0.001; }
+    near.geometry.attributes.aCenter.needsUpdate = true; near.geometry.attributes.aSeed.needsUpdate = true;
+    const q0 = specs[0], Mu = near.material.uniforms; Mu.uNearK.value = q0.k; Mu.uNear.value.set(q0.nearA ?? 0.3, q0.nearB ?? 1.2); Mu.uNearCarve.value = q0.carve ?? 0.35;
+    near.visible = true;
+  }
+
   // ── per-frame update ──
   const tmpF = new Float32Array(N * N);
   function writeSdf(F) {
@@ -482,7 +540,7 @@ export function makeStorm(ctx, opts = {}) {
 
   const state0 = { loops: [] };
   const storm = {
-    root, line, halo, curtain, cards, sheets, motes, ribbon, uniforms: U, lineUniforms: lineU, sdfTex, last: state0,
+    root, line, halo, curtain, cards, sheets, motes, ribbon, near, setNear, uniforms: U, lineUniforms: lineU, sdfTex, last: state0,
     /** apply a full storm state (see header). Returns { loops } (the resampled line loops). */
     update(st) {
       const F = makeField(st.field);
@@ -514,6 +572,8 @@ export function makeStorm(ctx, opts = {}) {
         ribbon.scale.set(st.ribbon.w ?? 1, 1, 1);
       } else ribbon.visible = false;
       line.visible = halo.visible = st.lineOn !== false;
+      setNear(st.near || null);
+      if (st.region) { U.uRegion.value.set(st.region[0], st.region[1], st.region[2], st.region[3]); U.uRegionSoft.value = st.region[4] ?? 1.0; } else U.uRegionSoft.value = 0;
       storm.last = { loops, F };
       return storm.last;
     },

@@ -17,6 +17,13 @@
  *     to place + pose every cast member of your shot at their canonical spot, then override what your shot needs.
  *   • initProps(ctx): hand-held / per-shot props on ctx.props (world props are aliased there too)
  *   • shared framings: setupR (S01/S53), setupL (S05/S48), setupC (S02/S51), setupG (S27), doorMacro (S10/S46)
+ *   • proven blocking locks (look-dev dev.js, round 10): REACH.meS01 / REACH.pipS01 (the reach motif, frame 0), hugHold +
+ *     HUG_CAM (S45b/S49/S50: camera INSIDE our loop NE of the join, bodies in a V, faceCam), towHold (S52–S54: Pip
+ *     holds my sleeping hand, then tows me by it in H5), setupL(…, { frameMe: [0.42, 0.4] }) (aims at my face)
+ *   • LOOK RULES learned in look-dev: never whipIn on frame 0 (it smears the hook); a camera looking THROUGH a curtain
+ *     at a face (S44, the hug, anything near Pip's 1.2 m loop) needs options { stormK: 0.5–0.6 } or the faces milk out;
+ *     close two-shots put the lens INSIDE a loop (no mist between lens and faces); 'face' framing targets come from
+ *     subjectPoint(ctx, id, 'face') — the 'head' JOINT is the neck pivot (≈0.3 m under the face centre)
  *
  * Determinism: everything is a pure function of t (ctx.time() anchors) — no Math.random, no Date, no carried state.
  */
@@ -25,7 +32,7 @@ import { MAIN_V2, FAMILY_NIGHT, familySpec, NEIGHBOUR_MOM } from '../cast.js';
 import { HOME, HOME_CAMS } from '../kits/home.js';
 import * as K from '../kits/props_home.js';
 import * as P31 from './props.js';
-import { focusOn, focusPull, lightOn, lookFrame, COLORS, MOODS, renderFrame as lookRender } from '../lib/look.js';
+import { focusOn, focusPull, lightOn as lookLightOn, lookFrame, COLORS, MOODS, renderFrame as lookRender } from '../lib/look.js';
 import {
   configureDirect, boxBounds, closeUp, ecu, wide, ots, pov, insert, lowHero, topDown, dutch, pushIn, handheld, whipIn,
   dipWhite, bookend, hussBeat, hussFrame, shoot, blockingCheck, subjectPoint, aimLook, projectFrom,
@@ -36,7 +43,7 @@ import { DRAG_SPEED, SPRINT_SPEED, BACKUP_SPEED, CHARGE_SPEED, WALK_SPEED } from
 import { groundY, sdCircle } from './storm.js';
 
 export {
-  THREE, K, P31, HOME, HOME_CAMS, focusOn, focusPull, lightOn, lookFrame, COLORS, MOODS,
+  THREE, K, P31, HOME, HOME_CAMS, focusOn, focusPull, lookFrame, COLORS, MOODS,
   configureDirect, boxBounds, closeUp, ecu, wide, ots, pov, insert, lowHero, topDown, dutch, pushIn, handheld, whipIn,
   dipWhite, bookend, hussBeat, hussFrame, shoot, blockingCheck, subjectPoint, aimLook, projectFrom,
   clamp, lerp, smooth, ease, hash, noise1, drawHussStamp, DRAG_SPEED, SPRINT_SPEED, BACKUP_SPEED, CHARGE_SPEED, WALK_SPEED,
@@ -52,6 +59,18 @@ export const ROOMS = {
   street: boxBounds([-40, -0.6, -6], [40, 40, 60]),
   hall: boxBounds([-1.15, 0.12, 0.15], [1.15, 3.25, 9.85]),
 };
+/** the episode's subject light (wraps look.js lightOn): rim capped at 0.8 (heads + headphones never clip), and at NIGHT
+ *  (nightAt > 0.5, not morning) the key is capped at 0.4 and the rim at 0.7 so the gold ring + the one street lamp stay
+ *  the practicals. opts.raw: true → passed through untouched. */
+export function lightOn(ctx, target, opts = {}) {
+  if (target == null || target === false || opts.raw) return lookLightOn(ctx, target, opts);
+  const night = !isMorning(ctx) && nightAt(ctx) > 0.5;
+  const o = { ...opts };
+  const rim = o.rim === false ? false : Math.min(o.rim ?? 1, night ? 0.7 : 0.8);
+  o.rim = rim;
+  if (o.key !== false) { const k = (o.key == null || o.key === 'auto') ? (night ? 0.4 : 0.8) : o.key; o.key = Math.min(k, night ? 0.4 : 0.85); }
+  return lookLightOn(ctx, target, o);
+}
 configureDirect({ focusOn, lightOn, bounds: (ctx) => { const r = ctx.shot && ctx.shot.room; return r === undefined ? ROOMS.street : (r ? ROOMS[r] : null); } });
 
 // ═══════════════════════════════════════════════ cast ════════════════════════════════════════════════════════════
@@ -86,7 +105,11 @@ export const cast = {
   pigeon: { creature: 'pigeon', id: 'pigeon', scale: 0.9 },
 };
 /** all three chat bubbles are Pip's */
-export function bubbleAnchor(ctx, who) { const ch = ctx.cast[who]; return ch && ch.root && ch.root.parent ? ch : undefined; }
+export function bubbleAnchor(ctx, who) {
+  // S50 tilts down to Pip's slippers under bubble 3: pin the bubble to the top of frame so it never slides over her face
+  if (ctx.shot && /^S50 /.test(ctx.shot.name || '')) return { screen: [0.5, 0.15] };
+  const ch = ctx.cast[who]; return ch && ch.root && ch.root.parent ? ch : undefined;
+}
 
 // ═══════════════════════════════════════════════ small helpers ═══════════════════════════════════════════════════
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -98,7 +121,8 @@ export function jointWorld(ch, joint, off = [0, 0, 0]) { ch.root.updateMatrixWor
 export function holdProp(ctx, ch, prop, { hand = 'handR', off = [0, 0, 0], aim = null, yaw = null } = {}) {
   const p = hand === 'both' ? jointWorld(ch, 'handR').lerp(jointWorld(ch, 'handL'), 0.5) : jointWorld(ch, hand);
   prop.position.copy(p).add(V(...off));
-  if (aim) prop.lookAt(aim.isVector3 ? aim : V(...aim)); else if (yaw != null) prop.rotation.set(0, yaw, 0);
+  // (no aim / yaw: face the carrier's way — never inherit a rotation another shot left on the prop: determinism)
+  if (aim) prop.lookAt(aim.isVector3 ? aim : V(...aim)); else prop.rotation.set(0, yaw != null ? yaw : worldYaw(ch), 0);
   return prop;
 }
 export const T = (ctx, a) => ctx.time(a);
@@ -139,6 +163,18 @@ export const PLACE = {
   drain: [2.3, 25.25],
   mattressRoad: [0.55, 19.9],            // where my mattress lies in the mist after H3
   mattressBed: [0.35, 23.15],            // Dad's bed in the road at sunrise (long axis along x)
+  meSun: [0.0, 25.5],                    // my feet at sunrise (S52–S54), facing our door (yaw π), inside OUR loop at the join
+  pipSun: [0.42, 25.7],                  // Pip's feet at sunrise, at my right elbow, inside HER loop (her line curls round her slippers)
+};
+
+/** the REACH motif (S01 frame 0; S44 repeats it through the ribbon) — pose params for the canonical spots:
+ *  me.pose('idle', lt, E.REACH.meS01); pip.pose('idle', lt, E.REACH.pipS01)  (after stageStreet placed both) */
+export const REACH = {
+  // my right arm thrown up-out at the road (open hand ≈ frame [0.5, 0.28] in SETUP R), left fist down on Dad's wrist
+  // (swung ~40° out to my right / up off the lens axis so the forearm + open hand silhouette against the pale corridor)
+  meS01: { reachR: new THREE.Vector3(-0.12, HOME.GROUND_Y + 1.74, 18.9), reachL: new THREE.Vector3(0.62, HOME.GROUND_Y + 0.62, 18.62), headYaw: -0.08, headPitch: -0.1 },
+  // Pip's free (right) arm stretched out to me at shoulder height, the cat under her left arm
+  pipS01: { reachR: new THREE.Vector3(1.3, HOME.GROUND_Y + 1.12, 26.2), reachL: 'chest', headPitch: -0.12 },
 };
 
 // ═══════════════════════════════════════════════ STORY EVENTS (time anchors) ═════════════════════════════════════
@@ -296,7 +332,7 @@ export function meAt(ctx, t = ctx.t) {
   if (t < tm('b22') - 0.02) return { phase: 'hug', pos: P3(jx, 25.52), yaw: 0, act: 'kneel', params: { oneKnee: true, reachL: 'out' }, face: 'relieved' };
   const h5 = tm(EV.h5);
   const tow = t >= h5 ? smooth((t - h5) / 0.3) * 0.4 : 0;
-  return { phase: t >= h5 ? 'tow' : 'sunrise', pos: P3(0.55, 25.6 - tow), yaw: PI, act: 'idle', params: {}, face: t >= h5 ? 'smile' : 'relieved' };
+  return { phase: t >= h5 ? 'tow' : 'sunrise', pos: P3(PLACE.meSun[0], PLACE.meSun[1] - tow), yaw: PI, act: 'idle', params: {}, face: t >= h5 ? 'smile' : 'relieved' };
 }
 /** PIP. phases: stand (arm out at us, cat under her left arm), jerked, hugPost (crouched round the lamp post,
  *  yaw π/2), legOut (S22: her left slipper dragged into the mist), hugPost (left leg asleep), hop (S29, on her good
@@ -311,10 +347,10 @@ export function pipAt(ctx, t = ctx.t) {
   if (t < jerk + 0.42) { const u = (t - jerk - 0.18) / 0.24; return { phase: 'jerked', pos: P3(lerp(sx, hx, smooth(u)), lerp(26.32, hz, smooth(u))), yaw: lerp(PI, PI / 2, smooth(u)), act: 'crouch', params: { depth: 0.5 * u, hands: 'hug' }, face: 'scared' }; }
   const hugParams = (depth) => ({ depth, hands: 'none', reachL: V(PLACE.post[0] - 0.02, GY + 0.62, PLACE.post[1] - 0.12), reachR: V(PLACE.post[0] - 0.02, GY + 0.55, PLACE.post[1] + 0.1) });
   const slide = tm(EV.slide), slack = tm(EV.slack);
-  if (t >= slide - 0.1 && t < slack + 0.5) {
-    // her left foot dragged north into the mist, then dragged back in
-    const out = t < slack ? smooth((t - slide + 0.1) / 0.35) : 1 - smooth((t - slack) / 0.45);
-    return { phase: 'legOut', pos: P3(hx, hz), yaw: PI / 2, act: 'crouch', params: hugParams(0.55), face: 'terrified', legAsleep, footL: V(hx - 0.05, gy(hx, 26.0) + 0.06, lerp(hz - 0.1, 25.7, out)), legOut: out };
+  if (t >= slide - 0.55 && t < slack + 0.5) {
+    // her left foot creeps to the edge of her line (from S22's cut), is yanked north into the mist, then dragged back in
+    const out = t < slide - 0.1 ? 0.28 * smooth((t - slide + 0.55) / 0.4) : t < slack ? 0.28 + 0.72 * smooth((t - slide + 0.1) / 0.35) : 1 - smooth((t - slack) / 0.45);
+    return { phase: 'legOut', pos: P3(hx, hz), yaw: PI / 2, act: 'crouch', params: hugParams(0.55), face: 'terrified', legAsleep, footL: V(hx - 0.05, gy(hx, 26.0) + 0.06, lerp(hz - 0.1, 25.55, out)), legOut: out };
   }
   const hopA = tm('s29'), hopB = tm('b12');
   if (t >= hopA && t < hopB) {
@@ -326,8 +362,8 @@ export function pipAt(ctx, t = ctx.t) {
   if (t < hop) { const u = smooth((t - letGo) / (hop - letGo)); return { phase: 'letGo', pos: P3(lerp(hx, 1.0, u), lerp(hz, 26.5, u)), yaw: lerp(PI / 2, PI, u), act: 'idle', params: { reachL: 'up', reachR: 'up' }, face: 'scared', legAsleep }; }
   if (t < land) { const u = clamp((t - hop) / (land - hop), 0, 1); return { phase: 'jump', pos: [1.0, gy(1.0, 26.2) + Math.sin(u * PI) * 0.32, lerp(26.5, 25.98, u)], yaw: PI, act: 'idle', params: { reachL: 'up', reachR: 'up' }, face: 'determined', legAsleep }; }
   if (t < tm('b22') - 0.02) return { phase: 'hugNeck', pos: P3(1.0, 25.98), yaw: PI, act: 'hugNeck', params: { side: 'R' }, face: 'relieved', legAsleep };
-  const h5 = tm(EV.h5), tow = t >= h5 ? smooth((t - h5) / 0.3) * 0.4 : 0;
-  return { phase: t >= h5 ? 'tow' : 'sunrise', pos: P3(1.0, 25.32 - tow), yaw: PI - 0.42, act: t >= h5 ? 'haul' : 'idle', params: t >= h5 ? { behind: true } : { reachL: 'out', reachR: 'out' }, face: t >= h5 ? 'huss' : 'smile', legAsleep };
+  const h5 = tm(EV.h5), tow = t >= h5 ? smooth((t - h5) / 0.3) : 0;    // H5: she steps out in front-right of me (0.85 m north)
+  return { phase: t >= h5 ? 'tow' : 'sunrise', pos: P3(lerp(PLACE.pipSun[0], 0.35, tow), PLACE.pipSun[1] - 0.85 * tow), yaw: PI - 0.3, act: t >= h5 ? 'haul' : 'idle', params: t >= h5 ? { behind: true } : { reachL: 'out', reachR: 'out' }, face: t >= h5 ? 'huss' : 'smile', legAsleep };
 }
 /** DAD: asleep in the road being dragged (to H1), wakes inside the line, runs home, at the doorframe drawing stroke 30
  *  (S10), hopping on the top step (S14), on the steps (S26/S28), down to the tongue (S35 drag), beside me (S36),
@@ -508,16 +544,26 @@ export function ringsAt(ctx, t = ctx.t) {
   const r = herRadius(ctx, t);
   const land = tm(EV.land), hop = tm(EV.hop);
   if (pip.phase === 'hop') hcz += pip.pos[2] - PLACE.pipHug[1];
-  if (t >= hop) { const u = smooth((t - hop) / (land - hop)); hcx = lerp(hcx, 1.0, u); hcz = lerp(hcz, 26.52, u); }
+  if (t >= hop) { const u = smooth((t - hop) / (land - hop)); hcx = lerp(hcx, 0.8, u); hcz = lerp(hcz, 26.45, u); }
   const herPrims = [{ t: 'circle', cx: hcx, cz: hcz, r }];
   if (t >= tm(EV.stop) - 0.4 && t < hop) herPrims.push({ t: 'circle', cx: PLACE.pipHug[0] - 0.12, cz: hcz - r + 0.04, r: 0.1, k: 0.12 });
   if (pip.phase === 'legOut') {
-    const f = pip.footL, base = hcz - r;
-    const lagOut = pip.legOut;
-    const tipZ = lerp(base, f.z + 0.18, clamp(lagOut * 0.75, 0, 1));
-    if (base - tipZ > 0.04) herPrims.push({ t: 'seg', ax: f.x, az: base + 0.1, bx: f.x, bz: tipZ, ra: 0.11, rb: 0.07, k: 0.18 });
+    // the line stretches after the yanked slipper like elastic but LAGS: its tip stays ≥ 0.3 m short of the heel (the
+    // slipper is OUT in the storm, never inside a bulge); once the leg is back in, the tongue sinks back into the loop
+    const f = pip.footL, base = hcz - r, heel = f.z + 0.1;
+    const stretch = base - 0.25 * smooth(clamp((t - tm(EV.slide)) / 0.5, 0, 1)) * (t < tm(EV.slack) ? 1 : 1 - smooth((t - tm(EV.slack)) / 0.4));
+    const tipZ = Math.max(stretch, heel + 0.25);
+    if (base - tipZ > 0.04) herPrims.push({ t: 'seg', ax: f.x, az: base + 0.08, bx: f.x, bz: tipZ, ra: 0.07, rb: 0.035, k: 0.12 });
   }
-  if (t >= land) herPrims.push({ t: 'circle', cx: 1.0, cz: 26.06, r: 0.16, k: 0.12 });
+  if (t >= tm(EV.h5)) { hcx += pip.pos[0] - PLACE.pipSun[0]; hcz += pip.pos[2] - PLACE.pipSun[1]; herPrims[0].cx = hcx; herPrims[0].cz = hcz; }   // H5: her loop comes with her feet
+  // the twist (S50, from b21): HER line curled round her two pink slippers where hugHold (lean 1, default HUG_CAM)
+  // puts her feet, exactly as ours curls round my sneakers
+  if (t >= tm('b21') - 0.3 && !isMorning(ctx, t)) {
+    const c = Math.atan2(HUG_CAM[0] - PLACE.J[0], HUG_CAM[2] - 25.52), th = c - 1.37;
+    herPrims.push({ t: 'circle', cx: PLACE.J[0] + Math.sin(th) * 0.6, cz: 25.52 + Math.cos(th) * 0.6, r: 0.24, k: 0.14 });
+  }
+  if (t >= land) herPrims.push(isMorning(ctx, t) ? { t: 'circle', cx: pip.pos[0], cz: pip.pos[2] + 0.02, r: 0.2, k: 0.15 }   // sunrise: her line curled round her slippers
+    : { t: 'circle', cx: 1.0, cz: 26.06, r: 0.16, k: 0.12 });                                                                 // the click point at the join
   const her = { prims: herPrims };
   // ── before the tear: one loop (ours + neck + hers); the neck pinches like dough and tears at EV.tear
   const tearT = tm(EV.tear);
@@ -547,8 +593,8 @@ export function insideCircle(ctx, x, z, t = ctx.t) {
 // ═══════════════════════════════════════════════ THE STORM (look state) ══════════════════════════════════════════
 const C = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
 const MIST = {
-  dusk: { col: C('#f0e2d6', 0.86), shade: C('#b3aac6', 0.7), sun: C('#ffb47a', 0.28), lamp: C('#ffcf8a', 0), gold: C('#ffcf5a', 0.14) },
-  night: { col: C('#aeaacb', 0.6), shade: C('#6d6a8c', 0.46), sun: C('#a9bde0', 0.07), lamp: C('#ffcf8a', 1.1), gold: C('#ffcf5a', 0.28) },
+  dusk: { col: C('#f0e2d6', 0.86), shade: C('#bdb4cf', 0.8), sun: C('#ffb47a', 0.28), lamp: C('#ffcf8a', 0), gold: C('#ffcf5a', 0.14) },
+  night: { col: C('#aeaacb', 0.36), shade: C('#7a779a', 0.32), sun: C('#a9bde0', 0.07), lamp: C('#ffcf8a', 1.1), gold: C('#ffcf5a', 0.28) },
   morning: { col: C('#ffe4d2', 1.05), shade: C('#e8c0bd', 0.9), sun: C('#ffd2a0', 0.55), lamp: C('#ffcf8a', 0), gold: C('#ffe2a0', 0.05) },
 };
 const mixMist = (a, b, u) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k].clone().lerp(b[k], u)]));
@@ -642,7 +688,9 @@ export const pigeonAt = (ctx, t = ctx.t) => {
  *     S46–S48); characters: call stageStreet(ctx, worldT) yourself;
  *   • options: { world: false } → world() does nothing this shot;
  *   • options: { ringWidth: 0.12 } → a wider gold line (the god shot from 30 m); { stormK: 0.6 } mist opacity scale;
- *     { haloK } halo override; { noCard: true } hides the fact card (never needed).
+ *     { haloK } halo override; { sheetK, curtainK, cardK, moteK } per-layer mist overrides (a lens low inside the storm
+ *     sees the horizontal sheets at grazing angles → sheetK 0.2–0.3 kills the white-out); { near } a near-mist band (or
+ *     call ctx.set.storm.setNear(spec) in update); { noCard: true } hides the fact card (never needed).
  *  Home options world() drives (unless the shot lists them): frontDoorOpen 1, lamp 1 (hall lamp: the warm slot),
  *  kitchenLight 0.6, nightMix (dusk_to_night), streetLights (lamp stagger), porchGlow. */
 export function world(ctx, set, t0) {
@@ -668,9 +716,10 @@ export function world(ctx, set, t0) {
   if (!manual.has('storm')) {
     const R = ringsAt(ctx, t), S = stormAt(ctx, t);
     set.storm.update({ ...S, field: R.field, maskField: R.maskField, close: R.close, ribbon: R.ribbon,
-      opacity: S.opacity * (so.stormK ?? 1), lineWidth: so.ringWidth ?? S.lineWidth, haloK: so.haloK ?? S.haloK });
+      opacity: S.opacity * (so.stormK ?? 1), lineWidth: so.ringWidth ?? S.lineWidth, haloK: so.haloK ?? S.haloK, near: so.near ?? null,
+      sheetK: so.sheetK ?? S.sheetK, curtainK: so.curtainK ?? S.curtainK, cardK: so.cardK ?? S.cardK, moteK: so.moteK ?? S.moteK, region: so.region ?? null });
     set.ringLight.position.set(R.ours.x, GY + 0.25, R.ours.z1 - 0.2);
-    set.ringLight.intensity = (L === 'morning' ? 0 : 1) * (0.6 + 1.6 * smooth(clamp((t - T(ctx, EV.h4)) / 0.6, 0, 1))) * (so.ringLightK ?? 1);
+    set.ringLight.intensity = (L === 'morning' ? 0 : 1) * (0.6 + 1.6 * smooth(clamp((t - T(ctx, EV.h4)) / 0.6, 0, 1))) * (so.ringLightK ?? 0.5);
     set.ringLight.visible = set.ringLight.intensity > 0;
   }
   // ── washing line + sheet + peg bag
@@ -695,7 +744,8 @@ export function world(ctx, set, t0) {
   // ── the red fact card (one sentence, over b22 + the first half of b23) and the dip through white
   if (!so.noCard) drawFactCard(ctx, t0);
   const dipT = T(ctx, EV.dip);
-  if (Math.abs(t0 - dipT) < 0.4) { const a = 1 - smooth(Math.abs(t0 - dipT) / 0.3); if (a > 0) ctx.fx.overlay('#fff8ee', a); }
+  // (asymmetric: the white only starts 0.08 s before the dip so S50's hold on the slippers is not eaten)
+  if (t0 > dipT - 0.08 && t0 < dipT + 0.3) { const a = t0 < dipT ? smooth((t0 - dipT + 0.08) / 0.08) : 1 - smooth((t0 - dipT) / 0.3); if (a > 0) ctx.fx.overlay('#fff8ee', a); }
 }
 
 // ═══════════════════════════════════════════════ the red fact card ═══════════════════════════════════════════════
@@ -784,6 +834,8 @@ export function stageStreet(ctx, { t = ctx.t, except = [] } = {}) {
 }
 /** the cat: squeezed under Pip's left arm ('loaf', root locked to her chest) until bub3, held up between our faces in
  *  S50, asleep in the cat lady's basket at sunrise (needs P.catBasket placed: we put it at her canonical feet) */
+/** a character's true world yaw (root.rotation.y is an Euler component and lies for |yaw| > π/2) */
+export function worldYaw(ch) { const v = new THREE.Vector3(0, 0, 1).applyQuaternion(ch.root.quaternion); return Math.atan2(v.x, v.z); }
 export function stageCat(ctx, t = ctx.t) {
   const cat = ctx.cast.cat;
   if (isMorning(ctx, t)) {
@@ -794,9 +846,13 @@ export function stageCat(ctx, t = ctx.t) {
   const pip = ctx.cast.pip;
   if (pip && pip.root.parent) {
     const held = t >= T(ctx, EV.bub3) - 0.3;
-    // squeezed under her LEFT arm, head by her chin, looking out the way she looks
-    const c = held ? jointWorld(pip, 'handR').lerp(jointWorld(pip, 'handL'), 0.5).add(V(0, -0.08, 0)) : jointWorld(pip, 'torso', [0.15, 0.3, 0.17]);
-    ctx.place('cat', [c.x, c.y - 0.2, c.z], { yaw: pip.root.rotation.y + (held ? PI : 0.35) });
+    const ph = pipAt(ctx, t).phase;
+    // squeezed under her LEFT arm, head by her chin, looking out the way she looks; while she hugs the post it is
+    // squashed between her chest and the post (never over her face); in the hug, low between us
+    const c = held ? jointWorld(pip, 'handR').lerp(jointWorld(pip, 'handL'), 0.5).add(V(0, -0.08, 0))
+      : ['hugPost', 'legOut', 'hop', 'jerked', 'letGo'].includes(ph) ? jointWorld(pip, 'torso', [0.0, 0.12, 0.26])
+      : ph === 'hugNeck' ? jointWorld(pip, 'torso', [0.08, 0.0, 0.22]) : jointWorld(pip, 'torso', [0.15, 0.3, 0.17]);
+    ctx.place('cat', [c.x, c.y - 0.2, c.z], { yaw: worldYaw(pip) + (held ? PI : 0.35) });
     cat.pose('loaf', t); cat.face(t >= T(ctx, 'b20') && t < T(ctx, 'b21') ? 'sleepy' : 'stare', t);
     return { mode: held ? 'held' : 'arms' };
   }
@@ -816,6 +872,62 @@ export function stagePigeon(ctx, t = ctx.t) {
   ctx.place('pigeon', [head.x, head.y, head.z], { yaw: PI + 0.5 });
   p.pose('sit', t); p.face(st.mode === 'asleep' ? 'sleepy' : 'neutral', t);
   return st;
+}
+/** S45b / S49 / S50 (after the hop, before the dip): the HUG blocking for a camera INSIDE Pip's loop south-west of us
+ *  — no: the camera stands INSIDE OUR loop north-east of us (HUG_CAM ≈ [2.6, GY + 1.05, 24.2], looking south-west at
+ *  the pair, the lamp pool + Pip's loop + the storm behind). I kneel on one knee at the join facing 0.87 rad off the
+ *  lens (a V), my good left arm round her back, the sleeping right arm limp; Pip hangs round my neck ('hugNeck',
+ *  face turned to the lens). lean 0 → 1 (S50): she leans back in my arm and holds the cat up between our faces.
+ *  opts { lt, camPos (Vector3: faces turn to it; default the S45b lens), lean } → { me, pip, camPos } */
+export const HUG_CAM = [2.95, 1.05, 23.9];
+export function hugHold(ctx, { lt = ctx.lt, camPos = null, lean = 0 } = {}) {
+  const me = ctx.cast.me, pip = ctx.cast.pip, t = ctx.t;
+  const cam = camPos || V(HUG_CAM[0], GY + HUG_CAM[1], HUG_CAM[2]);
+  // the V (showcase S19): Pip stands on the line θ = c − 1.37 from me (c = yaw toward the lens), both bodies rotated
+  // 0.5 rad toward the lens → my face 0.87 rad off the lens axis, hers 1.27 (faceCam turns it the rest of the way)
+  const [jx] = PLACE.J, mz = 25.52, c = Math.atan2(cam.x - jx, cam.z - mz), th = c - 1.37, f = th + 0.5;
+  const px = jx + Math.sin(th) * (0.48 + 0.12 * lean), pz = mz + Math.cos(th) * (0.48 + 0.12 * lean);
+  ctx.place('me', [jx, groundY(jx, mz), mz], { yaw: f });
+  if (pip) ctx.place('pip', [px, groundY(px, pz), pz], { yaw: th + PI - 0.5 });
+  const back = pip ? V(px + Math.sin(th) * 0.1, groundY(px, pz) + 0.72, pz + Math.cos(th) * 0.1) : 'out';   // my good hand on her back
+  me.pose('kneel', lt, { oneKnee: true, reachL: lean > 0.5 && pip ? V(px, groundY(px, pz) + 0.55, pz) : back, faceCam: 0.5, cam });
+  limp(me, 'armR', t, { swing: 0.03, seed: 1 });
+  if (pip) {
+    if (lean < 0.5) {
+      // the neck target pushed 0.12 m toward her side: cheek to cheek, heads never inside each other
+      const neck = jointWorld(me, 'head', [0, -0.05, 0]).add(V(Math.sin(th) * 0.12, 0, Math.cos(th) * 0.12));
+      pip.pose('hugNeck', lt, { target: neck, side: 'R', faceCam: 0.8, cam });
+    } else {
+      const head = jointWorld(me, 'head');
+      const mid = head.clone().lerp(V(px, head.y, pz), 0.55);
+      pip.pose('idle', lt, { reachL: V(mid.x - 0.07, head.y + 0.22, mid.z), reachR: V(mid.x + 0.07, head.y + 0.22, mid.z), faceCam: 0.6, cam, headPitch: -0.15 });   // the cat held up between our faces
+    }
+    limp(pip, 'legL', t, { swing: 0.03, seed: 2 });
+    if (inShot(ctx, 'cat')) stageCat(ctx, t);
+  }
+  return { me: meAt(ctx, t), pip: pipAt(ctx, t), camPos: cam };
+}
+/** S52–S54 (sunrise): place me + Pip at the canonical sunrise spots and lock the HOLD — before H5 Pip holds my
+ *  sleeping right hand in both of hers (my arm limp, her hands on my hand); from H5 (EV.h5) she hauls ('haul',
+ *  behind:true) with my arm stretched over her shoulder like a tow rope. opts { t (pose time: pass hussBeat's warped
+ *  time in H5), faces true }. → { me, pip } states */
+export function towHold(ctx, { t = ctx.t, faces = true } = {}) {
+  const me = ctx.cast.me, pip = ctx.cast.pip, tw = ctx.t;
+  const h5 = T(ctx, EV.h5), towing = tw >= h5;
+  const sm = meAt(ctx, tw), sp = pipAt(ctx, tw);
+  if (me) ctx.place('me', sm.pos, { yaw: sm.yaw });
+  if (pip) ctx.place('pip', sp.pos, { yaw: sp.yaw });
+  if (!towing) {
+    if (me) { me.pose('idle', t, { headYaw: 0.3, headPitch: 0.25, reachL: 'side' }); limp(me, 'armR', tw, { swing: 0.02, seed: 1 }); if (faces) me.face('relieved', tw); }
+    if (pip && me) { const hand = jointWorld(me, 'handR'); pip.pose('idle', t, { reachL: hand.clone().add(V(-0.05, 0.03, 0.02)), reachR: hand.clone().add(V(0.05, -0.02, 0.02)), headPitch: -0.35 }); }
+    else if (pip) pip.pose('idle', t, { reachL: 'out', reachR: 'out' });
+    if (pip && faces) pip.face('smile', tw);
+  } else {
+    if (pip) { pip.pose('haul', t - h5, { behind: true }); if (faces) pip.face('huss', tw); }
+    if (me) { const sh = pip ? jointWorld(pip, 'armL', [0, 0.05, 0]) : 'out'; me.pose('idle', t, { reachR: sh, headPitch: 0.1, reachL: 'side' }); if (faces) me.face(tw < h5 + 0.15 ? 'shocked' : 'smile', tw); }
+  }
+  if (pip) limp(pip, 'legL', tw, { swing: 0.04, seed: 2 });
+  return { me: sm, pip: sp };
 }
 /** route the washing line through the POSED hands (call after posing me and/or Pip). Uses washingLineAt's mode. */
 export function driveWashingLine(ctx, { t = ctx.t } = {}) {
@@ -887,15 +999,15 @@ export function dressPostman(ctx, t = ctx.t) {
  *  subjectPt: Vector3 } → the cam spec. Call from shot.camera(ctx, lt, u) so bookend() can replay it. */
 export function setupR(ctx, lt, u, o = {}) {
   const subj = o.subject || 'pip';
-  const me = o.me || (subj === 'door' ? [0.55, 25.6] : PLACE.meKerb);
+  const me = o.me || (subj === 'door' ? PLACE.meSun : PLACE.meKerb);
   const target = o.subjectPt || (subj === 'door' ? V(0.0, PY + 1.25, 10.2) : V(PLACE.pipSpot[0], GY + 0.85, PLACE.pipSpot[1]));
   const dx = target.x - me[0], dz = target.z - me[1], L = Math.hypot(dx, dz), ax = dx / L, az = dz / L;
   // the camera sits off my RIGHT shoulder (facing (ax, az), my right is (−az, ax)) so that my hood + headphones fill
   // the LEFT of the frame and my reaching right arm crosses toward the centre (the script's layout targets)
   const rx = -az, rz = ax;
-  const back = o.back ?? 5, side = o.side ?? 0.85;
+  const back = o.back ?? 5, side = o.side ?? (subj === 'door' ? 0.7 : 0.85);   // door: 0.7 keeps the far lamp post out of frame
   const px = me[0] - ax * back + rx * side, pz = me[1] - az * back + rz * side;
-  const pos = V(px, groundY(px, pz) + (o.up ?? (subj === 'door' ? 1.9 : 1.55)), pz);
+  const pos = V(px, groundY(px, pz) + (o.up ?? (subj === 'door' ? 2.35 : 1.55)), pz);   // door: higher, so Pip (nearer the lens, in HER loop) sits low under the door
   return shoot(ctx, { pos, target, fov: o.fov ?? 20, frame: o.frame || [0.68, 0.36], push: o.push ?? 0.04, u, handheld: o.shake ?? 0.06, dof: o.dof ?? 0.5, light: false, seed: o.seed ?? 11 });
 }
 /** SETUP L — the low shot on the line (S05 H1; S48 re-stages its last frame): camera ON our gold line along the kerb,
@@ -905,6 +1017,11 @@ export function setupL(ctx, lt, u, o = {}) {
   const z = o.z ?? (me[2] - 0.05);
   const px = me[0] - (o.dist ?? 2.8);
   const pos = V(px, groundY(px, z) + (o.up ?? 0.28), z + (o.dz ?? -0.32));
+  // frameMe [sx, sy] (recommended [0.42, 0.4]): aim so MY FACE lands there (the drag pose leans me back toward the
+  // lens, so a fixed east-looking camera put me off the right edge); otherwise the legacy fixed look east (+10° up)
+  if (o.frameMe && ctx.cast.me && ctx.cast.me.root.parent) {
+    return shoot(ctx, { pos, target: subjectPoint(ctx, 'me', 'face'), fov: o.fov ?? 58, frame: o.frameMe, push: o.push ?? 0.05, u, handheld: o.shake ?? 0.06, dof: o.dof ?? 0.3, light: false, seed: o.seed ?? 17 });
+  }
   const look = V(px + 10, pos.y + Math.tan((o.tilt ?? 10) * PI / 180) * 10, z + (o.lookDz ?? 0.25));
   pushIn(ctx, { pos, look, fov: o.fov ?? 58, roll: o.roll ?? 0 }, o.push ?? 0.05, { u });
   handheld(ctx, o.shake ?? 0.06, { seed: o.seed ?? 17 });
