@@ -78,3 +78,5 @@ falling into a black hole). No guns/shooters.
   claims used: Fortnite Infinite's storm can split the map into separate safe zones). Caption: "Episode 31 🌀 the storm split
   in 2… and my little sister is in the other one. HUSS! #fortnite #fortniteinfinite #animation #storytime #huss"
 - ep30 result after 6 days: 39,938 views, 11,062 likes, 55 shares, 27.9% engagement, 12.5 s average watch (prev best 1,433 views).
+| fn01 | What's Behind the Wall? 4 Theories, Ranked | Fortnite Infinite theory, graphics only | Buffer post 6b15d8ab16ab0e50cab38956, scheduled Mon 7 Dec 19:00 SAST |
+- fn01: 57.4 s, all original Three.js graphics (src/fn01), facts in episodes/fn01_wall/factcheck.md, video videos/fn01_whats_behind_the_wall.mp4.
