@@ -28,42 +28,43 @@
    ]
   ]
  },
- "logline": "In this town a pale storm rolls in every dusk and whatever it touches falls asleep, so the whole street runs from it into one glowing safe circle that always shrinks to a front door: ours, 30 nights in a row. Everyone runs from the storm except me: I go back for the stragglers. Tonight the storm drops down the middle of our road and tears the circle in 2, and my little sister Pip is alone in the small one, which is shrinking onto a lamp post, where there is no door.",
- "twist": "The circle never picked our house. It waits for the last one home, and that is always me: the line has been bending round my sneakers since the first frame, it slid with my heels when Mom dragged me and stretched after them when I ran, and Dad's 30 pencil strokes on our doorframe (IT PICKED US) were really 30 nights of me coming in last. So I do not go in: I haul the whole circle, family and neighbours inside it, out across the road until it touches Pip's. Then Pip says why she was out there: she went back for next door's cat. She is a last one home too, and the small circle has been hers all along: it stretched after her slippers, stopped against her shoe and hopped when she hopped. That is why the storm left 2 circles tonight: each one was waiting for its own last one home (the fact card: each with its own winner). One rule for both circles: each goes where its own person's feet go, and neither ever reacts to the other person. The last line is line 1 with one word changed: 'Except us.' Closed ending: no sting, no part 2.",
- "caption_hook": "a storm shrinks the safe circle every night. tonight it split in 2. my little sister is in the other one.",
- "vibe": "cosy-eerie that turns warm (sleepy storm, family, a street in pyjamas)",
+ "logline": "In this town a pale storm rolls in every dusk and whatever it touches falls asleep, so the whole street runs inside through one glowing safe circle that always shrinks to a front door: ours, 30 nights in a row. Everyone runs inside except me: I am always the last one in, because I always wait for my little sister Pip. Tonight the storm drops down the middle of our road and tears the circle in 2. Pip is alone in the small one, screaming 'wait for me', and it is shrinking onto a lamp post, where there is no door.",
+ "twist": "The circle never picked our house. It waits for the last one home, and that is always me, because I always wait for Pip: the line has been bending round my sneakers since H1, it slid with my heels when Mom dragged me and stretched after them when I ran, and Dad's 30 pencil strokes on our doorframe (IT PICKED US) were really 30 nights of me coming in last. The real reason has been on the same doorframe since 0:10, just under his tally, in yellow crayon: WAIT FOR PIP. So I do not go in: I haul the whole circle, family and neighbours inside it, out across the road until it touches Pip's, hold my hand out through the last ribbon of storm until my arm falls asleep, and keep it there until she lets go of the lamp post and jumps. 'You waited,' she whispers. 'I always do': the twist is said as a feeling before it is said as a rule. Then Pip says why she was out there: she was waiting for next door's cat. She is a last one home too, and the small circle has been hers all along: it stretched after her slipper, stopped against her shoe and hopped when she hopped. That is why the storm left 2 circles tonight: each one was waiting for its own last one home (the fact card: each with its own winner). One chain, which a 12-year-old can say back: the circle waits for me, I wait for Pip, Pip waits for the cat. One rule for both circles: each goes where its own person's feet go, and neither ever reacts to the other person. The last line is line 1 with one word changed: 'Except us.' Closed ending: no sting, no part 2.",
+ "caption_hook": "a storm shrinks the safe circle every night. tonight it split in 2. my little sister is in the other one, screaming wait for me.",
+ "vibe": "cosy-eerie that turns warm (sleepy storm, a big brother who always waits, a street in pyjamas)",
  "structure": {
-  "HOOK": "b01-b03 (Pip in frame 0; two closed circles on screen from marker tear, about 1.6 s; H1 = b02, by 0:05; Pip named by 0:08)",
-  "THE HIT": "b04, straight after her face, at about 0:09 to 0:13 (stake: no door; clock: the hopscotch 5, 4, 3). The first draft reached this at 0:14 to 0:19.",
-  "RULE PROOF": "b05 (ONE proof, tonight, no time jump: the postman asleep in the road, Dad awake on the step; the limit is said once: quick means you wake, too long means sunrise)",
-  "FIXES": "b06-b08 (fix 1 = the first throw lands short; H2 = b07; fix 2 backfires on Pip in b08: the road is too wide, her leg stays in too long, she will not let go of the post)",
+  "HOOK": "b01-b03 (frame 0 = SETUP R, the reach: Pip crying at the far end of a corridor of storm that is closing, her bubble WAIT FOR ME!, my arm out to her; two closed circles on screen from marker tear, about 1.6 s; H1 = b02, by 0:05; Pip named by 0:08 and her three words spoken by 0:09)",
+  "PROMISE + THE HIT": "b04 (the one true line, 'I always wait for Pip', over my sneakers planted at the kerb, then her crayon note WAIT FOR PIP on our doorframe; then the stake: no door; the clock: the hopscotch 5, 4, 3; all of it by about 0:14)",
+  "RULE PROOF": "b05 (ONE proof, tonight, no time jump: the postman asleep in the road, Dad awake on the step; the limit is said once: quick means you wake, too long means sunrise; 'Ask the postman' is cut)",
+  "FIXES": "b06-b08 (one idea per line: I throw her the washing line, she ties it on, I pull; H2 = b07; the fix backfires on Pip in three plain steps in b08: she is too scared to let go of the lamp post, one foot slides into the storm and falls asleep, my fault)",
   "MIDPOINT": "b09-b10 (the line 'They're waiting', the street lamps and the music all flip on the first word of b10)",
-  "ESCALATION": "b11-b15 (everyone turns on me; H3 = b13, it fails, and the line stretching after my heels is a clue)",
-  "CLIMAX": "b16-b19 (low line b16, silence after it, H4 = b17, long hold b18, payoff and cost b19)",
-  "TWIST": "b20-b21 (three flash-cuts, then Pip's line; one rule for both circles: each follows its own last one home)",
-  "BUTTON": "b22-b24 (sunrise from the first word of b22; the red fact card sits over b22 and the first half of b23; last words 'Except us.'; H5 = b24, Pip)"
+  "ESCALATION": "b11-b15 (everyone turns on me; H3 = b13, it fails, and the line stretching after my heels is a clue; b15 is the choice, with her crayon note in frame)",
+  "CLIMAX": "b16-b19 (low line b16, silence after it, H4 = b17, long hold b18; b19: I hold my hand out through the storm, my arm falls asleep, I keep it there, and Pip lets go and jumps)",
+  "TWIST": "b20-b21 (the hug first: 'You waited.' 'I always do.'; then three flash-cuts and the reframe; then Pip's line: she was waiting for the cat. One chain: the circle waits for me, I wait for Pip, Pip waits for the cat)",
+  "BUTTON": "b22-b24 (sunrise from the first word of b22; the red fact card sits over b22 and the first half of b23; last words 'Except us.' on the bookend of frame 0; H5 = b24, Pip hauls me home by my sleeping arm)"
  },
- "huss_plan": "5 beats, 7 hits: H1 b02 double (everyone runs from the storm; I am at its edge dragging sleeping Dad OUT of it and over the line, so I am the last one in), H2 b07 single (I haul the washing line to pull Pip through quick; the road is too wide, she hooks the lamp post and her leg stays in too long), H3 b13 single (I ram the storm behind a mattress at a sprint; it fails, I fall asleep on my face, and the line that tried to follow me arrives too late), H4 b17 double (I refuse to go in and haul the whole circle OUT along the same washing line at a walk, towing my family by my hood: the flip of H1, and the H2 prop now saves her), H5 b24 single (Pip's pitched-up real sample: she drags the sleeping cat over the line the way I dragged Dad). Every HUSS is the real sample; no other meme sound anywhere. No HUSS is staged on a wide.",
+ "huss_plan": "5 beats, 7 hits: H1 b02 double (everyone runs inside; I am at the storm's edge dragging sleeping Dad OUT of it and over the line, so I am the last one in, and it costs me the two seconds in which the gap to Pip closed), H2 b07 single (I haul the washing line to pull Pip through quick; she is too scared to let go of the lamp post and my pull drags one foot into the storm: my fault), H3 b13 single (I ram the storm behind a mattress at a sprint; it fails, I fall asleep on my face, and the line that tried to follow me arrives too late), H4 b17 double (I refuse to go in and haul the whole circle OUT along the same washing line at a walk, towing my family by my hood: the flip of H1, and the H2 prop now saves her), H5 b24 single (Pip's pitched-up real sample: she hauls ME toward our front door by my sleeping arm, in my own H2 pose: the answer to 'wait for me'). Every HUSS is the real sample; no other meme sound anywhere. No HUSS is staged on a wide, and none is near the hug or the reveal.",
  "rule": {
-  "one_sentence": "A sleep storm shrinks the safe circle every night, and everyone runs from it.",
+  "one_sentence": "A sleep storm shrinks the safe circle every night, and everyone runs inside.",
   "viewer_holds": [
+   "The promise, which is the heart: Pip shouts 'wait for me' (bubble at frame 0, spoken in b03) and I always wait for Pip (b04; her crayon note WAIT FOR PIP is on our doorframe in the next shot). It is said about me and never about the circle until b20, where 'You waited' / 'I always do' turns it into the twist.",
    "Storm: whatever it touches falls asleep (b05, said once). Time is the only variable, and it is said aloud in the same beat: pulled out quick, you wake up (Dad at H1, me in S35); in too long, you sleep till sunrise, even once you are back inside a circle (the postman, Pip's left leg, my right arm). There is no separate rule for limbs.",
-   "Circle: a gold line on the ground. Inside it you are awake. Ours always shrinks to our front door and we all go in behind that door (b04 says both halves in words).",
+   "Circle: a gold line on the ground. Inside it you are awake. Ours always shrinks to our front door and everyone runs inside through it (b01 says 'everyone runs inside', b04 says 'our circle shrinks to our front door', and S03 and S10 show both).",
    "Tonight: the storm tears the circle in 2. Ours is heading for our front door. Pip's is shrinking onto a lamp post, where there is no door and nothing to go into. From b06 the mist between us is the whole width of the road, about 7 m: too wide to be pulled through quick (H2), and far too wide to run (H3).",
-   "The secret (twist): each circle waits for its own last one home and goes where that person's feet go. The big one is mine, the small one is Pip's. A circle keeps up with a walk (S29, H4, S42) and cannot keep up with a run or a yank: the line stretches after the heels like elastic and arrives late (Pip in S20, me in S31 to S33). That is why both stop at the midpoint (ours because everyone but me is at the door, hers because it has reached her shoe), why ours slides when Mom drags me toward the door, and why the whole circle comes along when I walk away from the door."
+   "The secret (twist): each circle waits for its own last one home and goes where that person's feet go. The big one is mine, the small one is Pip's. A circle keeps up with a walk (S29, H4, S42) and cannot keep up with a run or a yank: the line stretches after the heels like elastic and arrives late (Pip's foot in S22, me in S31 to S33). That is why both stop at the midpoint (ours because everyone but me is at the door, hers because it has reached her shoe), why ours slides when Mom drags me toward the door, and why the whole circle comes along when I walk away from the door."
   ],
-  "never_say": "Nobody in the episode says 'it waits for the last one home' or 'it follows me' before b20. Until then the idea is carried by pictures only (the line bending round my sneakers, sliding with them, stretching after them). b15 says only the consequence I can see from my side: if I go in, our circle shuts behind me. Nobody ever says that the small circle follows Pip; S50 shows it and the last word ('us') confirms it."
+  "never_say": "Nobody in the episode says 'it waits for the last one home' or 'it follows me' before b20. Until then the idea is carried by pictures only (the line bending round my sneakers, sliding with them, stretching after them) and by two lines that do not connect yet: 'I always wait for Pip' (b04, about me) and 'They're waiting' (b10, about the circles, with no object). b15 says only the consequence I can see from my side: if I go in, our circle shuts. Nobody ever says that the small circle follows Pip; S50 shows it and the last word ('us') confirms it."
  },
  "ring_states": [
   {
    "where": "hook, dusk (b01-b02)",
    "rings": "1, then 2 from marker tear (about 1.6 s)",
-   "note": "S01: one blobby gold loop about 11 m wide and 20 m long, from our porch steps to the pavement behind the street lamp, pinched to a neck where it crosses the road. S02: the storm curtain drops along the road and the loop tears at the neck like dough at marker tear; both halves have closed and settled by 2.0 s. OURS: oval x -5.2 to +5.2, z 10.2 to 20.6. HERS: oval about 6 m across round the street lamp (anchor street.lamp, z 26.9). The road between them is full of mist. My sneakers are on the east edge of ours, and the line bulges outward round them (clue 1)."
+   "note": "S01: the last of the one big loop, seen along its neck: two gold lines about 1.2 m apart crossing the road from our kerb to Pip's pavement, with the mist closing on them from both sides (the whole loop is about 11 m wide and 20 m long, from our porch steps to the pavement behind the street lamp). S02: the storm curtain drops along the road and the loop tears at the neck like dough at marker tear; both halves have closed and settled by 2.0 s. OURS: oval x -5.2 to +5.2, z 10.2 to 20.6. HERS: oval about 6 m across round the street lamp (anchor street.lamp, z 26.9). The road between them is full of mist. My sneakers are at the root of the neck on our kerb (x about +1.2, z 18.6), and from S05 the line bulges outward round them (clue 1)."
   },
   {
    "where": "hook to fixes (b03-b08)",
    "rings": 2,
-   "note": "Both shrink slowly and continuously. Ours pulls in toward our front door behind the last neighbour's heels (S09), but its street-side edge stays exactly under my heels wherever I stand, with a small bulge. From b06 I stand at the near kerb (z 18.5), so the mist between the two rings is the full width of the road, about 7 m. Hers pulls in round the lamp post and Pip: 6 m across in S07, 3 m in S11 (the hopscotch), 1.6 m in S20. In S20 she is yanked faster than her line can follow: it stretches after her slippers and arrives late, which is how her leg ends up outside it."
+   "note": "Both shrink slowly and continuously. Ours pulls in toward our front door behind the last neighbour's heels (S09), but its street-side edge stays exactly under my heels wherever I stand, with a small bulge. From b06 I stand at the near kerb (z 18.5), so the mist between the two rings is the full width of the road, about 7 m. Hers pulls in round the lamp post and Pip: 6 m across in S07, 3 m in S11 (the hopscotch), 1.6 m in S20. In S22 her foot is dragged out faster than her line can follow: it stretches after her slipper and arrives late, which is how her leg ends up outside it."
   },
   {
    "where": "midpoint (b09-b10)",
@@ -88,47 +89,49 @@
   {
    "where": "sunrise (b22-b24)",
    "rings": "2, linked, fading",
-   "note": "The two linked loops are still on the road at first light, paling as the sun reaches them (S51). S52: where they join, the big loop's line is curled round my sneakers and the small loop's line round Pip's slippers. S53 and S54: Pip's line bends round her heels as she drags the cat over it, the way mine did in S01."
+   "note": "The two linked loops are still on the road at first light, paling as the sun reaches them (S51). S52: where they join, the big loop's line is curled round my sneakers and the small loop's line round Pip's slippers. S53 and S54: both pale lines lie still on the tarmac, then come one step with our feet as Pip hauls me toward the door."
   }
  ],
  "clue_list": [
-  "TWIST 1 (the circle waits for me). b01 (S01, frame 0): the gold line does not run straight under me. It bulges outward round my two sneakers to keep them inside. On a first watch it reads as a wobble in a chalk line.",
-  "b01 (S03) and b04 (S09): everyone runs for our door. My sneakers are the only feet pointing at the road, and the line draws in behind everyone else's heels and stops at mine.",
-  "b04 (S10), seen again in S28 and S37: Dad's pencil tally on our front doorframe, IT PICKED US, 30 strokes. He calls it luck (bubble 1). A readable clue inside the first 12 s.",
+  "THE PROMISE (why I am always last; planted three times before it pays off). b01 (S01, frame 0): Pip's bubble, WAIT FOR ME!, and my arm out to her. b03 (S08): the same three words, spoken, on her crying face. b04: 'I always wait for Pip' over my sneakers planted at the kerb while everyone else runs in (S09), and straight after it her yellow crayon note on our doorframe, WAIT FOR PIP (S10); the note is in frame again at the moment of the choice (S37) and in the first flash of the twist (S46). Payoff, b20 (S45b): 'You waited.' 'I always do.' Echo, b21: 'I was waiting for the cat.'",
+  "TWIST 1 (the circle waits for me). b02 (S05, 0:04): the gold line does not run straight under me. It bulges outward round my two sneakers to keep them inside. On a first watch it reads as a wobble in a chalk line.",
+  "b01 (S03) and b04 (S09): everyone runs for our door. From the doormat I am one small black figure at the far end of the path, not coming; at slipper height my sneakers are the only feet pointing at the road, and the line draws in behind everyone else's heels and stops at mine.",
+  "b04 (S10), seen again in S28 and flashed in S46: Dad's pencil tally on our front doorframe, IT PICKED US, 30 strokes, on the same piece of wood as Pip's crayon note. A readable clue inside the first 12 s.",
   "b06 (S18): when I dig in at the kerb, our line is bulged round my heels again.",
   "b09 (S26): our line lies still, and it lies still exactly under my heels.",
   "b11 (S29): picture only, nobody says it: Mom drags me toward the door and the line slides along with my sneakers.",
   "b12 to b14 (S31, S32, S33, S35): I sprint and the line stretches after my heels like elastic and cannot keep up; when I fall it catches up and curls round my sneakers 2 m out in the road. This makes H3 a clue and not a contradiction, and it is why H4 works: the circle can follow a walk, not a run.",
-  "TWIST 2 (the small circle is Pip's). b03 onward: the grey cat is in Pip's arms in every shot of her, and from S09 the cat lady's basket is empty. Nobody mentions either until b21.",
-  "b08 (S20): Pip's line stretches after her slippers when she is yanked, exactly as mine does when I sprint.",
+  "TWIST 2 (the small circle is Pip's). b01 onward: the grey cat is in Pip's arms in every shot of her, and from S09 the cat lady's basket is empty. Nobody mentions either until b21; the cat is back in the basket in S51.",
+  "b08 (S22): Pip's line stretches after her slipper when her foot is dragged out, exactly as mine does when I sprint.",
   "b09 (S25): her line has stopped against her planted slipper and is bent round the toe.",
   "b11 (S29): her ring hops with her when she hops.",
   "b21 (S50), the reveal: the small loop's line is curled round Pip's slippers as the big one's is round my sneakers.",
-  "THE LIMIT (quick means you wake, too long means sunrise). b05 (S13 to S15): the postman, caught in the road tonight, too far out to reach. b18 (S42): the circle slides over him and he does not wake. b22 (S51): still asleep on his feet at sunrise, frost on his cap."
+  "THE LIMIT (quick means you wake, too long means sunrise). b05 (S13 to S15): the postman, caught in the road tonight, too far out to reach. b08 (S22): Pip's leg. b18 (S42): the circle slides over the postman and he does not wake. b19 (S44, S44b): my arm, left in on purpose. b22 (S51): the postman still asleep on his feet at sunrise, frost on his cap."
  ],
  "sets": [
-  "OUR STREET (the main set: the home kit exterior, buildHome with exterior on and options outdoors true). In order from the house: porch deck and steps (z 10.2 to 12.5), front path, lawn, picket fence and gate (z 16.5), near pavement (z 16.5 to 18.5), road (z 18.5 to 25.5), far pavement and the street lamp straight across from our door (anchor street.lamp, z 26.9), the houses opposite, next door at x +12.5. New dressing: a mailbox on a post at our gate; a washing line on two posts on the verge just east of our gate (x about +3 to +5.5, z 17.6) with one white sheet, a tipped wicker basket and a striped peg bag; a white centre line on the road, where the postman stands asleep from S02 to the last shot; a chalk hopscotch on the far pavement beside the lamp post; a drain cover; a few dry leaves. Lighting states: golden dusk (hook to fixes), dusk_to_night (midpoint), lamp-only night (escalation, the darkest), night with the gold line and the lamp (climax and twist), sunrise (the button only). Everything before the dip to white in b22 happens tonight, in order: no sunrise cut, no 'earlier this evening'.",
-  "OUR FRONT DOOR AND HALL, seen from outside (home kit: frontDoorOpen 1, hall lamp on, kitchenLight 0.6). A view up the straight front path to the open door, backlit by the warm hall and packed with neighbours in pyjamas. The white doorframe on the right of the door carries Dad's pencil tally at adult eye height: IT PICKED US in capitals and 30 strokes in bundles of 5 (canvas texture; read in the macro S10, seen in S03, S28 and S37, flashed in S46). We never go into the hall in this episode; it is the place I refuse to enter. There is no kitchen shot any more.",
-  "SETUP L (the motif framing, used twice: S01 and S53; S54 is a cut in on the same axis and S48 re-stages S01 as a flash). REWORKED NUMBERS. The engine camera is a THREE.PerspectiveCamera with a 9:16 aspect, so fov is the VERTICAL angle. Camera on the gold line, 0.28 m above the ground, 2.8 m from the subject, fov 58, pitched up 10 degrees, looking south along the line and yawed toward the street lamp until the lamp post sits at about 80 percent of the frame width. At the subject the frame is then 3.1 m tall and 1.75 m wide (the first draft's fov 40 at 1.6 m from 0.12 m up gave 1.16 m by 0.65 m: shins and tarmac). The horizon sits at about 66 percent of the frame height measured from the top, and the ground is in frame from 0.8 m in front of the lens. For a bent-over adult at 2.8 m: face at about 41 percent, sneakers and the line at about 75 percent, so the caption band (50 to 62 percent) falls on the black hoodie. A child under the lamp about 12 m away is about 170 px tall at 1080 by 1920 and sits at 58 to 68 percent of the height at the right-hand edge, clear of a centred one-word caption. The sleeper lies on a diagonal toward the lens (about 50 degrees off the frame plane), head at the subject's shins, legs leaving the bottom-left corner into the mist, so the pair is under 1.5 m across and the drag reads in depth. The gold line runs away from the lens up the middle of the frame: storm wall on the left, safe street on the right. Gate: render S01 and S53 stills first and check that (a) my face, both sneakers, Dad's face and the bulge in the line are all in frame and outside the caption band, (b) the line is at least 10 px wide at 1080 and visibly bends round both shoes (bulge about 0.35 m deep and 0.7 m wide), (c) the storm side has a luminance of about 0.6 to 0.7 and the hoodie stays under 0.12, (d) the figure under the lamp reads as a child in yellow. If (a) fails, widen to fov 60 or pull back to 3 m before changing the staging.",
+  "OUR STREET (the main set: the home kit exterior, buildHome with exterior on and options outdoors true). In order from the house: porch deck and steps (z 10.2 to 12.5), front path, lawn, picket fence and gate (z 16.5), near pavement (z 16.5 to 18.5), road (z 18.5 to 25.5), far pavement and the street lamp straight across from our door (anchor street.lamp, z 26.9), the houses opposite, next door at x +12.5. New dressing: a mailbox on a post at our gate; a washing line on two posts on the verge just east of our gate (x about +3 to +5.5, z 17.6) with one white sheet, a tipped wicker basket and a striped peg bag; a white centre line on the road, where the postman stands asleep from S02 to S51; a chalk hopscotch on the far pavement beside the lamp post; a drain cover; a few dry leaves. Lighting states: golden dusk (hook to fixes), dusk_to_night (midpoint), lamp-only night (escalation, the darkest), night with the gold line and the lamp (climax and twist), sunrise (the button only). Everything before the dip to white in b22 happens tonight, in order: no sunrise cut, no 'earlier this evening'.",
+  "OUR FRONT DOOR AND HALL, seen from outside (home kit: frontDoorOpen 1, hall lamp on, kitchenLight 0.6). A view up the straight front path to the open door, backlit by the warm hall and packed with neighbours in pyjamas. The white doorframe on the right of the door (a flat white board about 0.18 m wide) carries two pieces of writing, one directly above the other (one canvas texture). At chest height (about 1.3 m), Dad's pencil tally: IT PICKED US in capitals and 30 strokes in bundles of 5. Directly under it, as high as Pip can reach (about 1.0 m), in fat yellow crayon in a child's capitals with a wobbly star: WAIT FOR PIP. A macro frame 0.6 m tall holds both. Both are read in the macro S10, seen in S28, the crayon note is read again from the doorstep in S37, and both are flashed in S46. S03 looks out of this door from the doormat. We never go into the hall in this episode; it is the place I refuse to enter. There is no kitchen shot any more.",
+  "SETUP R ('the reach', the motif framing, used twice: S01 and S53). NEW in this draft: frame 0 used to be the low shot on the line (SETUP L) with Pip 170 px tall in the distance; it is now a long-lens over-the-shoulder that puts a close narrator and a readable little sister in one 9:16 frame. The engine camera is a THREE.PerspectiveCamera with a 9:16 aspect, so fov is the VERTICAL angle. Camera 5 m behind my left shoulder, 1.25 m above the ground, fov 20, pitched down 6 degrees, aimed along the line from me to the subject at the far end (S01: Pip under the street lamp, about 8 m beyond me; S53: our front door). At my distance the frame is about 1.76 m tall and 1.0 m wide; at 13 m it is about 4.6 m tall and 2.6 m wide. Layout targets: the back of my hood and headphones fill the left 45 percent of the width from the top edge down to about 30 percent of the height, and my hoodie back runs from there to the bottom edge, so the caption band (50 to 62 percent) falls on black hoodie and tarmac; my right arm leaves my shoulder toward the upper centre with the open hand at about 50 percent of the width and 28 percent of the height; the far subject stands at about 68 percent of the width between 22 and 48 percent of the height (Pip is about 450 px tall at 1080 by 1920 and her head about 120 px), with room for a chat bubble above her at 8 to 20 percent. Depth of field: focus on the far subject, the hood soft. Gate: render S01 stills at 0.0 s, 0.6 s and 1.1 s, and S53, before building anything else, and check that (a) Pip's crying face and her outstretched arm read at phone size at 0.0 s, (b) my hood, headphones and open hand are all in frame and the hoodie luminance stays under 0.12 against the pale mist, (c) both gold lines and both mist walls are visible at 0.0 s and the walls have met by 1.1 s, (d) the bubble WAIT FOR ME! clears her head and the caption word, (e) in S53 our front door and Pip's two hands on mine both read. If (a) fails, go to fov 17 from 6 m before changing the staging.",
+  "SETUP L (the low shot on the line, used once: S05, H1; S48 re-stages its last frame as a flash). It was frame 0 in the second draft; its reworked numbers are kept. Camera on the gold line where it runs along our kerb, 0.28 m above the ground, 2.8 m from the subject, fov 58 (vertical), pitched up 10 degrees, looking east along the line: storm wall on the right where the road was, our fence, gate and washing line on the left and behind me. At the subject the frame is 3.1 m tall and 1.75 m wide. The horizon sits at about 66 percent of the frame height measured from the top, and the ground is in frame from 0.8 m in front of the lens. For a bent-over adult at 2.8 m: face at about 41 percent, sneakers and the line at about 75 percent, so the caption band (50 to 62 percent) falls on the black hoodie. The sleeper lies on a diagonal toward the lens (about 50 degrees off the frame plane), head at the subject's shins, legs leaving the bottom corner into the mist, so the pair is under 1.5 m across and the drag reads in depth. Gate: render the last frame of S05 first and check that (a) my face, both sneakers, Dad's face and the bulge in the line are all in frame and outside the caption band, (b) the line is at least 10 px wide at 1080 and visibly bends round both shoes (bulge about 0.35 m deep and 0.7 m wide), (c) the storm side has a luminance of about 0.6 to 0.7 and the hoodie stays under 0.12. If (a) fails, widen to fov 60 or pull back to 3 m before changing the staging.",
   "SETUP C (the crane from Pip's side, used twice: S02 and S51; it replaces the straight-down shot at 0:02): camera 12 m above the far pavement and 9 m behind the lamp post (x 0, y 12, z about 36), looking north up the street at our house, tilted down 44 degrees, fov 46 (vertical). The 9:16 frame then holds the ground from the pavement behind the lamp post at the bottom edge to our porch and front door at the top, and is about 8 m wide at the lamp post and 12.5 m wide at our lawn, so both loops fit. Pip is about 15 m from the lens and about 115 px tall at 1080 by 1920 (a 30 m straight-down shot made her a 35 px dot), at about 68 percent of the frame height, just under the caption band; the mist on the road crosses the frame at 37 to 49 percent; our loop fills the top third. Gate: render S02 at 2.0 s and check that two separate closed gold loops are readable with the sound off, that the figure in the near one reads as a small girl holding something, and that there are figures at the edge of the far one.",
   "SETUP G (the god shot, used once: S27, the midpoint): camera 30 m straight above the point x 0, z 19, looking down, fov 40. The 9:16 frame then covers about 12.3 m by 21.8 m: our porch roof at the top, the lamp post in the lower quarter, the mist across the middle. Here the dots are the point: two still loops, one small black figure, one small yellow one."
  ],
  "cast": {
-  "me": "MAIN_V2.me unchanged: black hoodie, white knight emblem, headphones on the head in every shot, white sneakers. My right arm hangs asleep from S44 to the end.",
-  "pip": "FAMILY_NIGHT.pip without the blanket: child scale 0.7, two puff buns, pale-yellow star pyjamas, pink slippers. She holds next door's grey cat against her chest in every shot until S45. Her left leg is asleep from S22 (it hangs; she hops and holds the lamp post). She keeps both arms round the lamp post from S23 until she lets go in S45.",
+  "me": "MAIN_V2.me unchanged: black hoodie, white knight emblem, headphones on the head in every shot, white sneakers. My right arm is the one that reaches: thrown out to Pip in S01, put through the ribbon in S44, asleep from S44 to the end, and the rope Pip tows me home by in S54.",
+  "pip": "FAMILY_NIGHT.pip without the blanket: child scale 0.7, two puff buns, pale-yellow star pyjamas, pink slippers. She must read as small and scared from frame 0. Face: 'crying' with the mouth wide in S01 and S08 (big face 1), 'heartbroken' in S12, 'scared' in S20, 'terrified' in S34, 'relieved' with wet cheeks in S45b, 'smile' in S50. Gesture: one arm squeezes next door's grey cat under her chin in every shot until S50, the other is stretched out to me with the fingers spread whenever it is free (S01, S07, S08). Line: all three chat bubbles are hers: WAIT FOR ME! (S01), You waited. (S45b), I was waiting for the cat. (S50). Both arms go round the lamp post in S20 and stay there until she lets go in S45. Her left leg is asleep from S22 (it hangs; she hops).",
   "dad": "FAMILY_NIGHT.dad in every shot: broad, beard, glasses, blue striped pyjamas, slippers (one is lost in the mist in S06). Asleep in S01 to S05 (lie pose), awake from S06, a pencil stub behind his ear from S10. Nothing of his falls asleep again (no dead forearms).",
   "mom": "FAMILY_NIGHT.mom: tall bun, long coral robe, slippers.",
-  "grandma": "Grandma June (new spec in src/cast.js, id 'grandma'): scale 0.86, round build, white 'bun' hair, round glasses, lavender quilted dressing gown with a cord (top style 'robe'), slippers, a red hot-water bottle under one arm. Bubble 2 is hers.",
+  "grandma": "Grandma June (new spec in src/cast.js, id 'grandma'): scale 0.86, round build, white 'bun' hair, round glasses, lavender quilted dressing gown with a cord (top style 'robe'), slippers, a red hot-water bottle under one arm.",
   "postman": "new extra (id 'postman'): navy jumper with red piping, peaked cap (accessory 'cap'), brown satchel, a letter in his right hand. He is caught on the white centre line of the road when the storm drops in S02 and stands there, asleep on his feet in one mid-stride pose, in every later shot of the road, through the night and into the sunrise shot S51. He never joins the people in our doorway or in the moving circle.",
-  "neighbours": "two extras from extraSpecs in night outfits, with distinct silhouettes: the cat lady from next door (NEIGHBOUR_MOM recoloured, tall bun, long mint nightgown), who carries an EMPTY wicker cat basket from S09 on, and a tall thin man in green pyjamas who carries a rolled blue-striped mattress on his head. With Mom, Dad and Grandma June that makes 5 people in our circle, plus me. In the moving-circle shot S42 that is 6 moving figures and the sleeping postman: never more than 7 figures.",
-  "cat": "makeCreature('cat'): grey with white socks, next door's. 'stare' face when awake, 'sleepy' in S53 and S54. Held by Pip (root locked to her chest, 'loaf' pose).",
-  "pigeon": "makeCreature('pigeon'): lands on the postman's cap in S15, goes to sleep ('sit', eyes closed) and is still there in S17, S33, S42 and S51. A background prop, not a gag beat."
+  "neighbours": "two extras from extraSpecs in night outfits, with distinct silhouettes: the cat lady from next door (NEIGHBOUR_MOM recoloured, tall bun, long mint nightgown), who carries an EMPTY wicker cat basket from S09 on (the cat is asleep in it again in S51), and a tall thin man in green pyjamas who carries a rolled blue-striped mattress on his head. With Mom, Dad and Grandma June that makes 5 people in our circle, plus me. In the moving-circle shot S42 that is 6 moving figures and the sleeping postman: never more than 7 figures.",
+  "cat": "makeCreature('cat'): grey with white socks, next door's. 'stare' face when awake, ears flat in S08 and S20, 'sleepy' in S45b and asleep in the cat lady's basket in S51. Held by Pip (root locked to her chest, 'loaf' pose) until S50.",
+  "pigeon": "makeCreature('pigeon'): lands on the postman's cap in S15, goes to sleep ('sit', eyes closed) and is still there in S21, S33, S42 and S51. A background prop, not a gag beat."
  },
  "newProps": [
   "Safe-circle line (the ring): a flat emissive ribbon 0.07 m wide on the ground, drawn as a closed loop of about 96 points. Our own look: warm lantern gold, like chalk that glows (#ffcf5a, bloom just over threshold), slightly uneven like a hand-drawn line. It can shrink, slide, pinch, tear into two loops, bulge round a world point (my sneakers, Pip's slippers), stretch after a moving point as a thin tongue and snap back, freeze, and link to a second loop at one point. A very faint warm tint on the ground inside it. Never blue, never white, no beam, no wall, no HUD ring.",
   "The storm: a wall of pale lilac-grey mist (#cfc8dc, low saturation) that stands just outside the line and rises about 5 m, soft at the top, with slow motes drifting down in it like dandelion seeds; a ground-mist layer outside the rings so high shots read as pale mist with clear holes. No swirl, no lightning, no purple or blue, no glow of its own. It can freeze (motes hang), and thin to a ribbon a hand wide.",
-  "Washing line: 12 m of white cord with coloured pegs, a striped peg bag tied on one end as the throwing weight; two posts; one white sheet; a wicker laundry basket (tipped, socks spilling).",
-  "Doorframe tally (canvas texture on the white frame of our front door, readable in half a second at fov 24): IT PICKED US in pencilled capitals, and under it 30 tally strokes in bundles of 5 (stroke 30 is drawn on in S10); a pencil stub on a string.",
+  "Washing line: 12 m of white cord with coloured pegs, a striped peg bag tied on one end as the throwing weight (one throw in S16, one catch in S17); two posts; one white sheet; a wicker laundry basket (tipped, socks spilling).",
+  "Doorframe writing (one canvas texture on the white frame of our front door, each line readable in half a second at fov 24): at chest height IT PICKED US in pencilled capitals with 30 tally strokes in bundles of 5 under it (stroke 30 is drawn on in S10) and a pencil stub on a string; directly under it, as high as Pip can reach, in fat yellow crayon in a child's capitals with a wobbly star, WAIT FOR PIP.",
   "Chalk hopscotch on the far pavement beside the lamp post, squares numbered 1 to 5, legible from 7 m above (the clock in S11).",
   "Mailbox on a post at our gate, door open; the postman's letter (it lands on the centre line in S15). Frost dressing for S51 (white speckle on his cap and shoulders, three dry leaves). A steaming mug of tea (S51).",
   "Sleepover kit: 5 rolled sleeping bags, pillows, a red hot-water bottle, one rolled single mattress with blue ticking stripes (carried on a head, then my shield in H3, then Dad's bed in the road). An empty wicker cat basket (the cat lady).",
@@ -138,12 +141,12 @@
  "look": "Toy-cinema, warm, every frame through src/lib/look.js with the series preset (style bible section 8). The storm is OUR look and must not drift toward the game's: pale lilac-grey mist, soft and sleepy, lit only by the sky and the lamps; the circle is a warm gold line on the road. Do not build any of these: a purple or blue swirling wall, lightning, a blue or white circle edge, a minimap or any HUD, a storm timer, 'storm shrinking' text, damage numbers, gliders, loot, chests, weapons, pickaxes, building pieces, emotes, the Battle Bus, skins or lookalike outfits, the game's logo or font. Fans should recognise the shape and the behaviour (it shrinks, it splits); the colours and materials are ours. The mist is kept pale and low in saturation and I am rimmed with cool sky light, so the hoodie reads black against it in every shot (hoodie luminance check in the look gate, as in ep30). Gold line light on me is kept low in saturation. Depth of field on every close-up and insert; one focus pull, on the reveal (S50). The two whips (S01, S31) are a fast yaw plus shake; the one time jump (b22) is a dip through white with fx.overlay.",
  "lighting_script": [
   "Hook, hit, rule proof, fixes (b01-b08): golden dusk, one continuous evening. Low warm sun from the south-west as the key (shadows on), long shadows down the road, warm sky. The mist catches the sun as pale cream with lilac in the shade. Our front door is open and warm. No other time of day appears before the button.",
-  "Midpoint (b09-b10): 'dusk_to_night'. nightMix runs 0 to 0.6 across 'and so has ours.' (from marker dusk0) and reaches 0.6 exactly on the first word of b10 (marker flip), which is where the kit switches the street lamps on; it runs on to 1.0 over the next 0.5 s. The music section changes and the wind cuts at the same marker.",
+  "Midpoint (b09-b10): 'dusk_to_night'. nightMix runs 0 to 0.6 across 'have stopped shrinking.' (from marker dusk0) and reaches 0.6 exactly on the first word of b10 (marker flip), which is where the kit switches the street lamps on; it runs on to 1.0 over the next 0.5 s. The music section changes and the wind cuts at the same marker.",
   "Escalation (b11-b15): the darkest look. Blue night, lit by the one street lamp across the road (streetLights 1, windowGlow 0.2) and the warm slot of our open front door far behind. The gold lines glow. Dutch 6 to 8 degrees, shake 0.08.",
   "Climax and twist (b16-b21): the same night, but from H4 the gold line under us is allowed to light faces from below (unshadowed, low saturation) and the lamp pools on the far pavement. Warmest where the rings touch.",
   "Button (b22-b24): a dip through white on the first word of b22 into sunrise on the 'morning' preset: low sun down the road, long shadows, the storm thinned to pink-gold wisps, the neighbours waking up in pyjamas in the middle of the road round the frosted postman. The card sits over this bright shot and the next insert."
  ],
- "overlays": "Captions, the HUSS! stamp, three chat bubbles (b04, b11, b21; see the bubble field on those beats: 'at' and 'until' are marker names) and ONE red title card (card field on b22: from marker card_in, 0.15 s into b22, to marker card_out, the cut to the bookend shot S53 inside b23; about 3.7 s, starting at about 93 percent of the runtime). The card is the only place the game is named in the video: a red rounded panel in the top third, white caps, three lines, with a low impact under it. Its text is exactly: 'Fortnite Infinite's storm can split the map into safe zones, each with its own winner.' (ONE sentence, 15 words). Captions keep running under it. It is off before the bookend S53 and the last HUSS. No stickers, no other text overlays, no logo.",
+ "overlays": "Captions, the HUSS! stamp, three chat bubbles, all of them Pip's (b01: WAIT FOR ME!, b20: You waited., b21: I was waiting for the cat.; see the bubble field on those beats: 'at' and 'until' are marker names; read in a row they are her whole story with the sound off) and ONE red title card (card field on b22: from marker card_in, 0.15 s into b22, to marker card_out, the cut to the bookend shot S53 inside b23; about 3.7 s, starting at about 93 percent of the runtime). The card is the only place the game is named in the video: a red rounded panel in the top third, white caps, three lines, with a low impact under it. Its text is exactly: 'Fortnite Infinite's storm can split the map into safe zones, each with its own winner.' (ONE sentence, 15 words). Captions keep running under it. It is off before the bookend S53 and the last HUSS. No stickers, no other text overlays, no logo.",
  "captions": "One word at a time, caps, numbers as numerals (they are written as digits in the beat text). 'red' on a beat lists the words to draw in #ff2d2d, at most one per sentence, matched case-insensitively and without punctuation against the caption word (already built for ep30).",
  "trend": {
   "season": "Fortnite Infinite: Season 1 (launched 5 December 2026). Never called Chapter 8 on screen, in the card, in the caption or in the hashtags.",
@@ -161,13 +164,13 @@
    "#fortniteinfinite"
   ]
  },
- "timing_dry_run": "Dry-run build on 6 Dec 2026 of this second draft (after the script-doctor pass) with audio/build_episode.py (narr speed 1.22; run with --out into a scratch folder, so the episode folder holds only this script and factcheck.md): 67.4 s; 274 narrated words plus 7 HUSS hits; 4.59 words/s inside speech, 4.07 words/s overall. All markers resolve and every sfx type exists. Line 1 ends at 4.32 s. Two closed circles are on screen from 1.57 s (marker tear, 0.3 s earlier than in the first draft, so they have 0.43 s to settle before the 0:02 pause test), and three shots are up by 2.80 s. H1 4.36-4.83 s. Pip named at 7.16 s. THE HIT 8.18-12.92 s (first draft: 14.4-18.8 s). The one rule proof 13.17-18.73 s, all of it tonight. H2 22.18 s. Midpoint: 'That's when I notice' 28.27 s; the line 'They're waiting', the street lamps, the music change and the cut to the god shot all at 31.36 s (marker flip = start of b10; inside the 0:28 to 0:33 gate). H3 37.19 s. Silence 45.76-46.32 s (0.57 s; music out from the start of b16; the next largest narration gaps are 0.33 s after 'waiting', 0.29 s after 'postman' and 0.27 s after 'No door', all under the 0.35 s limit). H4 46.32-46.79 s. Long hold S42 46.89-50.51 s (3.62 s). Twist 56.72-62.51 s ('that's always me' ends 60.73 s). Dip to sunrise 62.63 s; red card 62.80-66.47 s (3.67 s for one sentence of 15 words, from 93 percent of the runtime; the first draft showed 16 words for 2.4 s); it goes off on the cut to the bookend S53. Last word 'us' ends 66.98 s; H5 67.04 s; hard cut 67.39 s. Master -16.0 LUFS, true peak -1.8 dB. 54 shots, 1.25 s average; nothing over 3 s except S42 (S15 is next at 2.7 s); the shortest are the HUSS shots S19, S32 and S54 and the insert S40 (0.35 to 0.47 s). Whisper small.en, one greedy decode per beat: voice stem 97.1 percent of the words (266 of 274), full mix 96.0 percent (263 of 274). Misses in the mix: an unstressed 'and' five times, the first 'In' of b22, 'notice' heard as 'noticed', 'circle's' as 'circle', and 'lamp post' written by Whisper as one word in b08 (counted as 2 misses, heard correctly). Every clip whose first word changed in this pass was re-checked: 'Everyone runs from it', 'Except us', 'Ours always shrinks' (heard as 'Ours', not 'hours', now that it opens a clip with words after it), 'Pull them out quick', 'Too long', 'Ask the postman', 'But it's too wide', 'her leg stays', 'our circle shuts', 'alone' and 'and Pip finally lets go' all come back. Wording chosen because of the check: 'So I throw' came back as 'Though I throw', so b06 starts 'I throw'; 'Out quick' came back as 'How quick', so b05 says 'Pull them out quick'; 'Pip lets go' came back as one word, so b19 says 'Pip finally lets go'. The pigeon coo after b05 masked the 'I' of b06 in the mix, so b05 has a 0.26 s gap after it. Rules kept from the first dry run: at this speed the voice swallows a quiet consonant at the start of a clip ('Pip's', 'She', 'Tonight', 'Dad', 'Grandma', 'It', 'a'), so no clip starts with one of those words: 'But tonight', 'Then she', 'My dad', 'Mom and Dad and Grandma', 'And Pip says', a colon in b08 and b20 so the sentence is one clip, and no comma after 'In this town'. Do not reword the start of any clip without re-running this check.",
+ "timing_dry_run": "Dry-run build on 6 Dec 2026 of this third draft (the emotion, clarity and hook pass) with audio/build_episode.py (narr speed 1.22; run with --out into a scratch folder, so the episode folder holds only this script and factcheck.md): 67.4 s; 268 narrated words plus 7 HUSS hits; 4.56 words/s inside speech, 3.98 words/s overall (the second draft: 67.4 s, 274 words, 4.07 overall; this draft spends the difference on short sentences with air round them in the promise, the reach and the hug). All markers resolve and every sfx type exists. HOOK: Pip's bubble WAIT FOR ME! is up from 0.25 s to the first cut at 1.16 s; two closed circles are on screen from 1.57 s (marker tear) and three shots are up by 2.80 s; line 1 ends at 4.38 s; H1 4.42-4.89 s. Pip named at 7.22 s; 'wait for me!' 8.3-9.18 s; 'I always wait for Pip' 9.29-10.22 s; her crayon note on screen from 10.41 s; THE HIT 10.41-14.37 s ('No door' ends 14.37 s). The one rule proof 14.58-19.24 s. The washing line 19.40-27.43 s: throw 19.40, catch 19.89, she ties it on 20.62, H2 22.05 s, 'too scared to let go' 22.45-24.4, the foot 24.54-26.7, 'My fault' 26.87-27.43 s. Midpoint: 'That's when I see it' 27.58 s; the line 'They're waiting', the street lamps, the music change and the cut to the god shot all at 29.87 s (marker flip = start of b10; inside the 0:28 to 0:33 gate). H3 35.08 s. The choice 39.10-42.17 s. Low line 42.29-43.13 s; silence 43.13-43.69 s (0.56 s; music out from the start of b16; the next largest narration gaps are 0.33 s after 'waiting', 0.33 s after 'jumps' and 0.31 s after 'I always do', all under the 0.35 s limit). H4 43.69-44.16 s. Long hold S42 44.30-47.88 s (3.58 s). The reach 48.85-52.31 s ('I keep it there' 51.5-52.2 s); she jumps 52.31-54.01 s. The hug S45b 54.32-56.72 s ('you waited' 55.15-55.48 s, 'I always do' ends 56.41 s; the score drops to its soft version at 54.24 s). Twist 56.72-60.72 s. Pip's line 60.85-62.48 s. Dip to sunrise 62.59 s; red card 62.76-66.49 s (3.73 s for one sentence of 15 words, from 93 percent of the runtime); it goes off on the cut to the bookend S53. Last word 'us' ends 67.01 s; H5 67.06 s; hard cut 67.41 s. Master -16.0 LUFS, true peak -1.8 dB. 56 shots, 1.20 s average; nothing over 3 s except S42 (S51 is next at 2.72 s, then S44 at 2.66 s and the hug S45b at 2.40 s); the shortest are the HUSS shots S54, S32 and S19 and the inserts S40 and S16 (0.35 to 0.49 s). Whisper small.en, one greedy decode per beat (the method of tools/asr_beats.py, scored as script words recovered): voice stem 99.3 percent (266 of 268), full mix 98.9 percent (265 of 268; 98.1 percent if 'lamppost', written by Whisper as one word in b08, is counted as two misses). The three misses in the mix: the unstressed 'and' before 'Pip finally lets go', 'Then' heard as 'And' at the start of b20, and the first 'In' of b22. Wording chosen because of the check, in this pass: 'she screams' and 'she cries' as their own clip came back as 'he screams' and 'he cries', so b03 says 'Pip is in the other one, screaming: wait for me!'; 'Hers is shrinking' at the start of a clip came back from the mix as 'There's a shrinking', so b04 says 'But hers is shrinking'; 'The storm thins' lost its 'The' and that sentence was cut; 'And Pip lets go' came back as one word again, so b19 keeps 'finally'; 'You waited, she whispers' came back from the mix as 'Wait, he whispers', so b20 puts the attribution first and the two key words in the middle of one clip: 'Then she whispers: you waited.' Effects moved because of the check: the rope creak under 'and I pull' (the mix gave 'Nai Poon') now sits under 'ties it on'; the creak on 'Mom grabs my hood' is 0.5 s so it no longer covers the 'I' of b12, and the mattress whoosh sits on 'mattress'; the landing thump of b19 is on the last syllable of 'jumps', 0.36 s before 'Then'; the pigeon coo after b05 is gone. Rules kept from the earlier dry runs: at this speed the voice swallows a quiet consonant at the start of a clip ('Pip's', 'She', 'Hers', 'Tonight', 'Dad', 'Grandma', 'It', 'a', 'The'), so no clip that matters starts with one of those words: 'But tonight', 'But hers', 'Then she', 'My dad', 'Mom and Dad and Grandma', 'And Pip says', a colon in b03 and b20 so the phrase is one clip, and no comma after 'In this town'. Marker note: 'w:' matches the first word that STARTS with the text, so b20 uses 'we:The' and 'we:it' (exact) because the beat now opens with 'Then'. Do not reword the start of any clip, or move an effect onto the first or last word of a clip, without re-running this check.",
  "beats": [
   {
    "id": "b01",
    "kind": "line",
    "speaker": "narr",
-   "text": "In this town a storm shrinks the safe circle every night. Everyone runs from it. Except me.",
+   "text": "In this town a storm shrinks the safe circle every night. Everyone runs inside. Except me.",
    "pauses": [
     0.05,
     0.05
@@ -184,6 +187,7 @@
     "Except"
    ],
    "markers": {
+    "bub1": "start+0.15",
     "s02": "w:shrinks",
     "tear": "w:circle-0.35",
     "s03": "w:Everyone",
@@ -215,7 +219,13 @@
      "gain": 0.3
     }
    ],
-   "visual": "HOOK. Set: our street at golden dusk, tonight. Four shots; the second starts at about 1.2 s and the third at about 2.8 s, so the first 3 s hold three shots, and from marker tear (about 1.6 s) the frame shows 2 circles. Line 1 is now true in every frame: 'except me' is about what I do (I do not run from the storm), not about where I stand. S01 (frame 0 to 'shrinks', 1.2 s): frame 0 is a whip-in (fast yaw plus shake) with a whoosh, narration already running. SETUP L, the episode's motif framing, with its reworked numbers (see sets): the camera sits on the gold line, 0.28 m above the pavement, fov 58, pitched up 10 degrees, 2.8 m from me, looking SOUTH along the line toward the road. The line runs away from the lens up the middle of the frame and splits it in two. Left of the line: the storm, a wall of pale lilac-grey mist rising out of frame, motes drifting down in it. Right of the line: the warm dusk street. Far down the line, at about 80 percent of the frame width and just under the caption band: the street lamp on the far pavement and, under it, a small figure in yellow star pyjamas holding something grey. That is Pip, in frame 0 with me, before anyone names her. I am bent double on the line 2.8 m from the lens, three-quarters toward camera, walking backward ('drag' cycle), hauling Dad OUT of the storm by the armpits: Dad lies on his back ('lie', arms 'up', 'sleepy' face, glasses crooked) on a diagonal that comes toward the lens, head at my shins, legs running out of the bottom-left corner of the frame into the mist, so the drag reads in depth and fits the narrow frame. My face ('determined') is at about 41 percent of the frame height, above the captions; my sneakers and the line are at about 75 percent, below them; my black hoodie and headphones cut out against the pale wall. The strangest thing in the frame is on the ground: the gold line does not pass under me, it BENDS outward round my two white sneakers to keep them inside (clue 1). Behind me on the right: a tipped wicker basket, a white sheet half off a washing line, a striped peg bag (plants for H2 and H4). Slow push-in, handheld 0.06. A dry scrape as the line creeps. S02 ('shrinks the safe circle every night.', about 1.6 s): SETUP C, the crane from Pip's side (see sets): 12 m up and 9 m behind the lamp post, looking back up the street at our house, tilted down 44 degrees, fov 46. Pip is the nearest figure, about 15 m from the lens in the lower third: a child in star pyjamas looking up over her shoulder, a grey cat in her arms, about 115 px tall. One blobby gold loop runs from her pavement to our porch steps, pale mist all round it, already pinched at the road when the shot starts. The mist drops down the length of the road like a curtain and at marker tear the loop tears in two like dough; by 2.0 s both halves have closed and settled: a small loop round Pip and the lamp post at the bottom of the frame, a big one round our house at the top, with me and Dad as a black shape and a blue striped one on its edge, and the road between them full of mist. In that mist, on the white centre line, one man did not run in time: the postman, letter held out toward our mailbox, stopped mid-step (he is the rule proof in b05). Paused at 0:02 with the sound off, the frame shows 2 closed gold loops, a storm between them and a little girl alone in the near one. Low whoosh and a soft thump on the tear. S03 ('Everyone runs from it.', about 1.0 s): over-the-shoulder past my headphones, up our front path: neighbours in pyjamas RUN away from us up the path, sleeping bags under their arms, one slipper left behind on the paving; Grandma June (lavender dressing gown, hot-water bottle) is fastest. Mom (coral robe, tall bun) stands in the open front door waving me in with both arms. The white doorframe beside her is covered in pencil strokes (too small to read here; S10 reads them). S04 ('Except me.', 0.6 s): extreme close-up of my face as I look back over my shoulder at the road, Dad's sleeping face lolling at the bottom of the frame, the pale wall behind my headphones. I am the one person on the street not running. The cut to H1 lands on the HUSS."
+   "visual": "HOOK. Set: our street at golden dusk, tonight. Four shots; the second starts at about 1.2 s and the third at about 2.8 s, so the first 3 s hold three shots, and from marker tear (about 1.6 s) the frame shows 2 circles. Frame 0 is now the most emotional picture of the episode, not the cleverest: my little sister at the far end of a corridor of storm that is closing, her arm out to me and mine out to her. S01 (frame 0 to 'shrinks', about 1.2 s): frame 0 is a whip-in (fast yaw plus shake) with a whoosh, narration already running. SETUP R, 'the reach', the episode's motif framing (see sets): a long lens (fov 20) from 5 m behind my left shoulder, 1.25 m up, pitched down 6 degrees, looking south across the road at the street lamp. Left foreground, big and soft: the back of my black hood and headphones, cut out against pale mist. I have twisted round from the sleeper I was dragging and thrown my right arm straight out at the road, hand open (this gesture comes back at the climax and in the last shot); my left fist is still locked on Dad's limp wrist, a blue striped cuff in the bottom-left corner. Sharp, at about 68 percent of the frame width and above the caption band: Pip, 8 m away on the far pavement under the street lamp, small, in yellow star pyjamas, next door's grey cat squeezed under one arm, her other arm stretched out to me with the fingers spread, 'crying' face, mouth wide. Between us lies what is left of the one big circle: two gold lines about 1.2 m apart running across the tarmac from my feet to her slippers, and on either side of them a wall of pale lilac-grey mist, motes drifting down in it. During the shot the two walls slide in like curtains and meet: the corridor closes from my end to hers and the mist veils her. Chat bubble 1 over Pip from marker bub1 (0.25 s) to the cut: WAIT FOR ME! Nobody has said a word about her yet; the picture and the bubble say it, and a viewer with the sound off has the whole problem in the first second. Slow push-in, handheld 0.06. A dry scrape as the lines creep. S02 ('shrinks the safe circle every night.', about 1.6 s): SETUP C, the crane from Pip's side (see sets): 12 m up and 9 m behind the lamp post, looking back up the street at our house, tilted down 44 degrees, fov 46. Pip is the nearest figure, about 15 m from the lens in the lower third: a child in star pyjamas looking up over her shoulder, a grey cat in her arms, about 115 px tall. One blobby gold loop runs from her pavement to our porch steps, pale mist all round it, pinched at the road to the neck that S01 was looking along, and the mist is already across it. The mist drops down the length of the road like a curtain and at marker tear the loop tears in two like dough; by 2.0 s both halves have closed and settled: a small loop round Pip and the lamp post at the bottom of the frame, a big one round our house at the top, with me and Dad as a black shape and a blue striped one on its edge, and the road between them full of mist. In that mist, on the white centre line, one man did not run in time: the postman, letter held out toward our mailbox, stopped mid-step (he is the rule proof in b05). Paused at 0:02 with the sound off, the frame shows 2 closed gold loops, a storm between them and a little girl alone in the near one. Low whoosh and a soft thump on the tear. S03 ('Everyone runs inside.', about 1.0 s): low, from our own doormat, looking out of the open front door and down the path to the gate: neighbours in pyjamas RUN straight at the lens and past it into the hall, sleeping bags under their arms, Grandma June (lavender dressing gown, hot-water bottle) fastest, one slipper left behind on the paving. Mom (coral robe, tall bun) is at the edge of the doorway, waving both arms at the road. Framed between the running legs, small, at the far end of the path: my black hoodie at the kerb with its back to the house, the one figure not coming. S04 ('Except me.', 0.6 s): extreme close-up of my face as I look back over my shoulder at the road, 'scared' turning 'determined', Dad's sleeping face lolling at the bottom of the frame, the pale wall behind my headphones. Line 1 is true in every frame: everyone runs inside and I do not, from here to the last shot. The cut to H1 lands on the HUSS.",
+   "bubble": {
+    "who": "pip",
+    "text": "WAIT FOR ME!",
+    "at": "bub1",
+    "until": "s02"
+   }
   },
   {
    "id": "b02",
@@ -232,25 +242,26 @@
      "gain": 0.8
     }
    ],
-   "visual": "H1, the brand sting, by 0:05. S05: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). Seen from Dad's side, low, looking back at me across the gold line: I heave him backward by the armpits. On the second HUSS his slippers clear the line and he drops flat inside it with a thud; a puff of mist rolls off his pyjamas. Meaning of this HUSS: everyone runs from the storm, and I am at its edge dragging the last sleeper out of it, so I am the last one in (H4 flips it: I refuse to go in and haul the circle OUT). The reaction is the first shot of the next beat."
+   "visual": "H1, the brand sting, by 0:05. S05: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). SETUP L, the low shot on the line (see sets; its only use, and the frame the flash S48 re-stages): the camera sits on our gold line where it now runs along the kerb, 0.28 m above the pavement, fov 58, pitched up 10 degrees, 2.8 m from me, looking east along the line: the storm wall on the right where the road was, our fence and gate on the left. I am bent double on the line, three-quarters toward camera, walking backward ('drag' cycle), hauling Dad OUT of the storm by the armpits: Dad lies on his back ('lie', arms 'up', 'sleepy' face, glasses crooked) on a diagonal that comes toward the lens, head at my shins, legs running out of the bottom corner of the frame into the mist. On the second HUSS his slippers clear the line and he drops flat inside it with a thud; a puff of mist rolls off his pyjamas. My face is at about 41 percent of the frame height, above the captions; my sneakers and the line are at about 75 percent, below them; my black hoodie and headphones cut out against the pale wall. The strange thing is on the ground: the gold line does not pass under me, it BENDS outward round my two white sneakers to keep them inside (clue 1). Behind me: a tipped wicker basket, a white sheet half off a washing line, a striped peg bag (plants for H2 and H4). Meaning of this HUSS: everyone runs inside, and I am at the storm's edge dragging the last sleeper out of it, so I am the last one in; and it costs me the two seconds in which the gap to Pip closed (H4 flips it: I refuse to go in and haul the circle OUT). The reaction is the first shot of the next beat."
   },
   {
    "id": "b03",
    "kind": "line",
    "speaker": "narr",
-   "text": "But tonight it splits in 2, and my little sister Pip is in the other one.",
+   "text": "But tonight it splits in 2, and my little sister Pip is in the other one, screaming: wait for me!",
    "pauses": [
-    0.06
+    0.06,
+    0.08
    ],
-   "gapAfter": 0.08,
-   "slot": "HOOK (personal problem, loved one named by 0:08)",
+   "gapAfter": 0.1,
+   "slot": "HOOK (personal problem; loved one named by 0:08; her three words by 0:09)",
    "red": [
     "splits",
-    "other"
+    "wait"
    ],
    "markers": {
     "s07": "w:and",
-    "s08": "w:Pip"
+    "s08": "w:screaming-0.04"
    },
    "sfx": [
     {
@@ -266,41 +277,35 @@
      "gain": 0.4
     }
    ],
-   "visual": "Our street, dusk. Three shots; the hook ends on Pip's face, and the next beat is the stake, not an example. S06 ('But tonight it splits in 2,', 1.3 s): H1 reaction and the split from the ground in one. Low at the kerb: in the foreground Dad's eyes pop open the moment he is inside the line ('shocked', glasses crooked): pulled out quick, you wake (b05 says it in words; this is the picture). He is up and running for the house before the shot ends, one slipper left behind in the mist. Behind him I have already spun toward the road, where the mist is still coming down like a theatre curtain and the torn end of our gold line is curling shut along the kerb. S07 ('and my little sister', 0.85 s): over-the-shoulder past my headphones, long lens across the mist: Pip, small, star pyjamas, under the street lamp on the far pavement, in a gold ring 6 m across with mist all round it. In the mist between us, soft: the postman's cap and satchel on the centre line. S08 ('Pip is in the other one.', 1.0 s): extreme close-up of Pip through drifting motes, 'scared' face, a grey cat with white socks held tight under her chin ('stare' face). Nobody mentions the cat. One lub-dub in the gap after the line."
+   "visual": "Our street, dusk. Three shots; the hook ends on Pip's face and her three words, and the next beat opens with my answer. S06 ('But tonight it splits in 2,', 1.3 s): H1 reaction and the split from the ground in one. Low at the kerb: in the foreground Dad's eyes pop open the moment he is inside the line ('shocked', glasses crooked): pulled out quick, you wake (b05 says it in words; this is the picture). He is up and running for the house before the shot ends, one slipper left behind in the mist. Behind him I have already spun back to the road, where the last of the mist is settling like a theatre curtain and the torn end of our gold line curls shut along the kerb. S07 ('and my little sister Pip is in the other one,', about 1.9 s): from behind Pip at her own height, low and close (0.6 m up, 1.5 m behind her): her small back in star pyjamas, two puff buns, the cat's tail hanging under her arm, pink slippers on tiptoe at the very edge of her gold ring. In front of her the mist wall goes up out of frame; through it, far and soft, the one warm slot of our front door and my black shape at the kerb, no bigger than the hand she keeps stretched out toward it. The camera rises half a metre during the shot until her whole ring is in frame: 6 m of pavement, a lamp post, a chalk hopscotch, mist all the way round, and in the mist on the centre line, soft, the postman's cap and satchel. S08 ('screaming: wait for me!' and the gap, about 1.2 s): extreme close-up of Pip through drifting motes, big face 1: 'crying', mouth wide open, tears, the grey cat with white socks squashed under her chin ('stare' face, ears flat), her free hand open and reaching at the lens, soft in the foreground. This is the face and the line the viewer keeps: three words every little sister has shouted at a big brother. The narrator performs them a little higher and faster. Nobody mentions the cat. One lub-dub in the gap after the line."
   },
   {
    "id": "b04",
    "kind": "line",
    "speaker": "narr",
-   "text": "Ours always shrinks to our front door, and we all go in. And hers is shrinking onto a lamp post. No door.",
+   "text": "I always wait for Pip. Our circle shrinks to our front door. But hers is shrinking onto a lamp post. No door.",
    "pauses": [
-    0.05,
+    0.16,
     0.1,
     0.16
    ],
-   "gapAfter": 0.24,
-   "slot": "THE HIT (stake and clock, moved up to about 0:09)",
+   "gapAfter": 0.2,
+   "slot": "PROMISE (the one true line) + THE HIT (stake and clock, by about 0:14)",
    "red": [
+    "wait",
     "shrinking",
     "No"
    ],
-   "bubble": {
-    "who": "dad",
-    "text": "Lucky us!",
-    "at": "bub1",
-    "until": "s11"
-   },
    "markers": {
-    "s10": "w:to",
-    "bub1": "w:door",
-    "s11": "w:hers-0.16",
+    "s10": "w:Our",
+    "s11": "w:But",
     "s12": "w:No-0.08"
    },
    "sfx": [
     {
      "type": "knock",
-     "at": "w:door+0.3",
-     "gain": 0.22
+     "at": "w:front",
+     "gain": 0.2
     },
     {
      "type": "wood_creak",
@@ -315,21 +320,20 @@
      "gain": 0.4
     }
    ],
-   "visual": "THE HIT at about 0:09, kept in tonight: the stake and the clock come straight after her face. One verb for both circles (shrinks) and the safety said in words (we all go in), so 'No door' is a threat on first hearing. Four shots. S09 ('Ours always shrinks', about 0.8 s): low at slipper height at the kerb end of our front path, looking up it through the gate at the house, tracking forward: pyjama legs and slippers run away from the lens to the open front door, and the gold line draws in up the path behind the last heel. Among them: the mattress man, a rolled blue-striped mattress on his head (plant for H3), and the cat lady from next door, an EMPTY cat basket under her arm, looking back at the road (plant for b21). In the near corner of the frame, sharp: my two white sneakers, planted at the kerb, toes toward the lens. They are the only feet on the street pointing at the road, and the line has stopped at them (clue). S10 ('to our front door, and we all go in.', about 1.7 s): macro insert (fov 24) on the white frame of our front door: pencilled in Dad's capitals, IT PICKED US, and under it tally strokes in bundles of 5: five full bundles and 4 strokes. Dad's hand (blue striped cuff, a pencil stub on a string) draws stroke 30 across the last bundle; the camera tilts up to his face beside the frame (beard, glasses crooked, still panting from his run, big 'grin', thumb up). Chat bubble 1 over Dad: Lucky us! Behind him, out of focus, the hall fills with sleeping bags as the neighbours go in. The doorframe is seen again in S28 and S37 and flashed in S46. S11 ('And hers is shrinking onto a lamp post.', about 1.8 s): top-down from 7 m straight above the lamp post: Pip and the cat in a gold ring 3 m across, and the line is visibly creeping inward over the paving slabs toward the post, the mist following it and swallowing a chalk hopscotch one square at a time: 5, 4, 3 (the clock, drawn on the pavement, no timer on screen). Pip looks straight up at the lens. The same dry scrape as S01, longer. S12 ('No door.' and the gap, about 0.9 s): tight three-quarter close-up of Pip from the lamp-post side, big face 1: 'heartbroken' (welling eyes), chin on the cat's head, the cold lamp post against her shoulder. Past her cheek, across the mist and out of focus: the one warm slot of our open front door, and my small black shape at the near kerb waving both arms. Round her there is a post, a kerb and nothing to go into. One lub-dub in the gap after 'door'."
+   "visual": "MY ANSWER, then THE HIT, kept in tonight. The first sentence is the heart of the episode and the reason for everything I do after it: I always wait for Pip. It is a habit, said plainly, and nobody connects it to the circle until b20. One verb for both circles (shrinks), ours onto a door and hers onto a post, so 'No door' is a threat on first hearing. Four shots. S09 ('I always wait for Pip.', about 1.1 s): what waiting looks like. Low at slipper height at the kerb end of our front path, looking up it through the gate at the house, tracking forward: pyjama legs and slippers run away from the lens to the open front door, and the gold line draws in up the path behind the last heel. Among them: the mattress man, a rolled blue-striped mattress on his head (plant for H3), and the cat lady from next door, an EMPTY cat basket under her arm, looking back at the road (plant for b21). In the near corner of the frame, sharp: my two white sneakers, planted at the kerb, toes toward the lens. They are the only feet on the street pointing at the road, and the line has stopped at them (clue). S10 ('Our circle shrinks to our front door.', about 1.65 s): macro insert (fov 24) on the white frame of our front door, one static frame, 0.6 m tall, that holds two pieces of writing. In the lower half, as high as Pip can reach, in fat yellow crayon in a child's capitals with a wobbly star: WAIT FOR PIP. It is the sentence the viewer has just heard, in her handwriting, and it is read first. In the upper half, in Dad's pencilled capitals: IT PICKED US, and under that tally strokes in bundles of 5, five full bundles and 4 strokes; Dad's hand (blue striped cuff, a pencil stub on a string, still shaking from his run) comes in and draws stroke 30 across the last bundle with a tick. His theory of why the circle comes to our door and the real reason are on one piece of wood from here on. Each is readable in half a second. Behind the frame, out of focus, the hall fills with sleeping bags. The doorframe is seen again in S28 and S37 and flashed in S46. S11 ('But hers is shrinking onto a lamp post.', about 1.7 s): top-down from 7 m straight above the lamp post: Pip and the cat in a gold ring 3 m across, and the line is visibly creeping inward over the paving slabs toward the post, the mist following it and swallowing a chalk hopscotch one square at a time: 5, 4, 3 (the clock, drawn on the pavement, no timer on screen). Pip looks straight up at the lens. The same dry scrape as S01, longer. S12 ('No door.' and the gap, about 0.9 s): tight three-quarter close-up of Pip from the lamp-post side, 'heartbroken' (welling eyes: the quiet version of the big face in S08), chin on the cat's head, the cold lamp post against her shoulder. Past her cheek, across the mist and out of focus: the one warm slot of our open front door, and my small black shape at the near kerb waving both arms. Round her there is a post, a kerb and nothing to go into. One lub-dub in the gap after 'door'."
   },
   {
    "id": "b05",
    "kind": "line",
    "speaker": "narr",
-   "text": "Whatever the storm touches falls asleep. Pull them out quick, they wake up. Too long, they sleep till sunrise. Ask the postman.",
+   "text": "Whatever the storm touches falls asleep. Pull them out quick, they wake up. Too long, they sleep till sunrise.",
    "pauses": [
     0.08,
     0.04,
     0.08,
-    0.04,
-    0.1
+    0.04
    ],
-   "gapAfter": 0.26,
+   "gapAfter": 0.14,
    "slot": "RULE PROOF (one proof, tonight; the limit said once)",
    "red": [
     "asleep",
@@ -348,35 +352,30 @@
     },
     {
      "type": "knock",
-     "at": "w:sunrise+0.42",
+     "at": "end+0.02",
      "gain": 0.2
-    },
-    {
-     "type": "coo",
-     "at": "end",
-     "gain": 0.26
     }
    ],
-   "visual": "RULE PROOF: one proof, in front of us, tonight, with the limit said once in words. No time jump: everything in this beat is happening now. Three shots. S13 ('Whatever the storm touches falls asleep.', about 1.7 s): from kid height at our near kerb, my hood and one headphone cup in the edge of the frame, looking into the mist that fills the road: the postman (navy jumper, peaked cap, satchel) stands on the white centre line where the storm dropped on him, mid-stride, one arm out with a letter for our mailbox, eyes shut ('sleepy' face), asleep on his feet, motes drifting past him. I cup my hands and shout; nothing. He is 3 m out: too far to reach from the line. S14 ('Pull them out quick, they wake up.', about 1.3 s): medium on our top step: Dad, the one I pulled out in time, wide awake, pencil behind his ear, hopping on his one slippered foot and slapping his own cheeks; a last mote drifts off his beard. S15 ('Too long, they sleep till sunrise. Ask the postman.' and the gap, about 2.7 s): macro (fov 24) at the postman's shoulder, inside the mist: his fingers go slack and the letter slides out and lands on the centre line (a soft tap); a pigeon lands on his cap, tucks its head under its wing and goes to sleep too (it stays there until the last shot). Far behind him, small and sharp at the kerb, I lower my hands. He will stand there all night: the sunrise shot S51 pays him off with frost and a mug of tea. A pigeon coo in the gap (0.26 s, so the coo does not sit on the first word of the next line). What the viewer now holds: quick means you wake, too long means sunrise. Fix 2, the cost of the climax and the postman's ending all hang on it."
+   "visual": "RULE PROOF: one proof, in front of us, tonight, with the limit said once in words. No time jump: everything in this beat is happening now. Three shots. S13 ('Whatever the storm touches falls asleep.', about 1.7 s): from kid height at our near kerb, my hood and one headphone cup in the edge of the frame, looking into the mist that fills the road: the postman (navy jumper, peaked cap, satchel) stands on the white centre line where the storm dropped on him, mid-stride, one arm out with a letter for our mailbox, eyes shut ('sleepy' face), asleep on his feet, motes drifting past him. I cup my hands and shout; nothing. He is 3 m out: too far to reach from the line. S14 ('Pull them out quick, they wake up.', about 1.4 s): medium on our top step: Dad, the one I pulled out in time, wide awake, pencil behind his ear, hopping on his one slippered foot and slapping his own cheeks; a last mote drifts off his beard. S15 ('Too long, they sleep till sunrise.' and the gap, about 1.7 s): macro (fov 24) at the postman's shoulder, inside the mist: his fingers go slack and the letter slides out and lands on the centre line (a soft tap in the gap) as a pigeon lands on his cap, tucks its head under its wing and goes to sleep too (it stays there until the last shot of the road). Far behind him, small and sharp at the kerb, I lower my hands. He will stand there all night: the sunrise shot S51 pays him off with frost and a mug of tea. What the viewer now holds: quick means you wake, too long means sunrise. The washing-line plan, what it costs Pip, what the climax costs me and the postman's ending all hang on it. ('Ask the postman' and the pigeon coo are cut: the picture carries him, and the second went to 'I always wait for Pip'.)"
   },
   {
    "id": "b06",
    "kind": "line",
    "speaker": "narr",
-   "text": "I throw her the washing line twice. Then she ties it on, I dig in and",
+   "text": "I throw her the washing line. Then she ties it on, and I pull",
    "pauses": [
     0.08,
     0.04
    ],
    "gapAfter": 0.04,
-   "slot": "FIXES (fix 1 fails)",
+   "slot": "FIXES (the plan: one idea per line)",
    "red": [
-    "twice",
-    "dig"
+    "throw",
+    "pull"
    ],
    "markers": {
-    "s17": "w:twice-0.12",
-    "s18": "w:Then+0.12"
+    "s17": "we:the",
+    "s18": "w:Then"
    },
    "sfx": [
     {
@@ -386,22 +385,17 @@
     },
     {
      "type": "knock",
-     "at": "w:twice+0.3",
-     "gain": 0.3
-    },
-    {
-     "type": "whoosh",
-     "at": "w:Then+0.05",
+     "at": "w:line",
      "gain": 0.25
     },
     {
      "type": "wood_creak",
-     "at": "w:dig",
-     "dur": 0.5,
-     "gain": 0.22
+     "at": "w:ties",
+     "dur": 0.45,
+     "gain": 0.2
     }
    ],
-   "visual": "FIXES. Three shots; I always have a plan, and the plan comes straight from the rule: pull her through quick and she wakes up on our side. S16 ('I throw her the washing line', 1.1 s): low hero at the near kerb, toes on our gold line, the mist wall a hand from my face. I whirl the striped peg bag on the end of the washing line like a lasso and let go. S17 ('twice.', 0.6 s): ground-level macro in the middle of the road, inside the mist: the peg bag lands short on the white centre line and skids to a stop against the sleeping postman's boot, beside his dropped letter, pegs scattering. Fix 1 fails. S18 ('Then she ties it on, I dig in and', 1.5 s): POV with my hands in frame: the line pays out through my fingers on the second throw; across the mist Pip catches the peg bag one-handed (the cat under her other arm) and loops the line twice round her waist over the star pyjamas. My fists wrap the line and pull it taut; the POV tips down to my sneakers digging in at the kerb, heels on the gold line, which is bulged round them again (clue, in passing). A rope creak. 'and' runs straight into the HUSS (0.04 s gap)."
+   "visual": "FIXES. Three shots, one idea in each: I throw, she catches, she ties it on. I always have a plan, and the plan comes straight from the rule the viewer has just heard: pull her through quick and she wakes up on our side. The second draft's short throw, second throw and 'feet first' are gone. S16 ('I throw her', about 0.5 s): low hero at the near kerb, toes on our gold line, the mist wall a hand from my face. I whirl the striped peg bag on the end of the washing line once round my head like a lasso and let go; the white cord pays out across the road into the mist, past the sleeping postman. S17 ('the washing line.', about 0.7 s): insert on the far pavement, tight on Pip's hands: the peg bag drops out of the mist and she catches it against her chest with her one free hand, the cat squashed under the other arm, pegs rattling. S18 ('Then she ties it on, and I pull', about 1.4 s): POV with my hands in frame: across the mist Pip loops the line twice round her waist over the star pyjamas and holds up one shaking thumb; my fists wrap the cord and pull it taut; the POV tips down to my sneakers digging in at the kerb, heels on the gold line, which is bulged round them again (clue, in passing). A rope creak under 'ties it on', nothing under 'and I pull' (a creak there turned the words to mush in the mix). 'pull' runs straight into the HUSS (0.04 s gap)."
   },
   {
    "id": "b07",
@@ -418,72 +412,75 @@
      "gain": 0.6
     }
    ],
-   "visual": "H2, single, a bigger strain than H1. S19: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). Low hero from the road side, looking back at me through the edge of the mist: I lean back at 45 degrees and haul the washing line hand over hand ('haul' pose, grip in front), the line taut across the frame and vanishing into the storm. The reaction is the next shot."
+   "visual": "H2, single, a bigger strain than H1. S19: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). Low hero from the road side, looking back at me through the edge of the mist: I lean back at 45 degrees and haul the washing line hand over hand ('haul' pose, grip in front), the line taut across the frame and vanishing into the storm. I pull too hard, and the next beat is what it costs her. This pose comes back at child scale in the last shot (S54). The reaction is the next shot."
   },
   {
    "id": "b08",
    "kind": "line",
    "speaker": "narr",
-   "text": "drag her feet first into the storm. But it's too wide: she grabs the lamp post, her leg stays in too long, and now she won't let go.",
+   "text": "but Pip's too scared to let go of the lamp post. One foot slides into the storm and falls asleep. My fault.",
    "pauses": [
-    0.08,
-    0.05,
-    0.06
+    0.1,
+    0.18
    ],
-   "gapAfter": 0.1,
-   "slot": "FIXES (fix 2 backfires on Pip)",
+   "gapAfter": 0.14,
+   "slot": "FIXES (the fix backfires on Pip, in three plain steps; my fault)",
    "red": [
-    "storm",
-    "won't"
+    "scared",
+    "asleep",
+    "fault"
    ],
    "markers": {
-    "s21": "w:But",
-    "s22": "w:leg-0.14",
-    "s23": "w:now-0.14"
+    "s21": "we:to",
+    "s22": "w:One-0.06",
+    "s23": "w:My-0.08"
    },
    "sfx": [
     {
+     "type": "thump",
+     "at": "start+0.1",
+     "gain": 0.3
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:lamp",
+     "dur": 0.6,
+     "gain": 0.22
+    },
+    {
      "type": "whoosh_low",
-     "at": "w:storm",
+     "at": "w:slides",
      "dur": 1.0,
      "align": "peak",
      "gain": 0.3
     },
     {
-     "type": "thump",
-     "at": "w:grabs+0.12",
-     "gain": 0.3
-    },
-    {
-     "type": "wood_creak",
-     "at": "w:leg",
-     "dur": 0.6,
-     "gain": 0.22
+     "type": "heartbeat",
+     "at": "end",
+     "gain": 0.35
     }
    ],
-   "visual": "Fix 2 backfires on Pip, and this time the viewer can see why and what it costs: the mist is the whole width of the road, nobody gets through that quick enough, and the rule from b05 does the rest. The sentence carries on out of the HUSS ('I dig in and, HUSS!, drag her feet first into the storm'). Four shots. S20 ('drag her feet first into the storm.', 1.6 s): low side-on inside Pip's ring, now only 1.6 m across: the line round her waist snaps taut and she skids across the paving on her bottom, feet first, holding the cat up over her head. Her little gold line stretches after her slippers like elastic and cannot keep up with the yank (picture-only clue: her line goes where her feet go, as mine does), and her left leg slides through it into the mist to the knee. S21 ('But it's too wide: she grabs the lamp post,', about 1.9 s): high angle from 4 m up behind the lamp post, looking across the road at me: 7 m of mist between her slippers and my kerb, the washing line taut across all of it, past the sleeping postman. Her eyelids drop, then fly open ('scared'): she throws her free arm round the lamp post and hooks it in her elbow. The line twangs tight between the post and my fists and holds her there, stretched, with the leg still out in the mist, while I keep hauling a beat too long. S22 ('her leg stays in too long,', 1.2 s): macro insert: I let the line drop; she pulls the leg back inside her line and it hangs from the knee like a sock full of sand, the pink slipper dangling off her toes; she pokes it with one finger; nothing. In too long: it sleeps till sunrise. S23 ('and now she won't let go.', about 1.1 s): over-the-shoulder past my headphones from the near kerb, my hands flying to my head: across the mist Pip stands on one leg with both arms locked round the lamp post, the cat squashed in between, 'crying', shaking her head at me. The washing line still runs from her waist across the road to my feet, slack now (it stays tied on her until S45). What my fix cost her: the only way across is to be pulled, and she will not let go of that post again until b19."
+   "visual": "The fix backfires on Pip, in three plain steps that each have their own picture: she is too scared to let go, the pull drags one foot into the storm, and it is my fault. The sentence carries on out of the HUSS ('and I pull, HUSS!, but Pip's too scared to let go of the lamp post'). Four shots. S20 ('but Pip's too scared', about 0.8 s): low side-on inside Pip's ring, now only 1.6 m across: the line round her waist snaps taut and jerks her one step toward the mist; she drops to a crouch and throws both arms round the lamp post, the cat squashed in between with its ears flat, 'scared', eyes shut. S21 ('to let go of the lamp post.', about 1.3 s): high angle from 4 m up behind the lamp post, looking across the road at me: 7 m of mist between her slippers and my kerb, the washing line taut across all of it, past the sleeping postman and the pigeon on his cap. She is wrapped round the post like a koala; at the far end I lean back and haul again. The line twangs tight between the post and my fists and nothing moves but her hips. This is the picture of why: the whole road is storm, and she is 6. S22 ('One foot slides into the storm and falls asleep.', about 2.3 s): macro insert at the edge of her ring: the pull drags her legs out from under her and her left slipper skids over the gold line and into the mist to the knee. Her little line stretches after the slipper like elastic and cannot keep up with the yank (picture-only clue: her line goes where her feet go, as mine does). She will not let go to pull the leg back, so it stays out there while I haul a beat too long; when the cord goes slack and she drags it in, the leg hangs from the knee like a sock full of sand and the pink slipper dangles off limp toes. In too long: it sleeps till sunrise. S23 ('My fault.' and the gap, about 0.7 s): extreme close-up of my face at the kerb as the cord drops out of my fists: 'shocked', then 'sad', both hands going up to my headphones. The washing line still runs from her waist across the road to my feet, slack now (it stays tied on her until S45). What my fix cost her: she cannot hop far on one leg, and she will not let go of that post again until b19. One lub-dub in the gap."
   },
   {
    "id": "b09",
    "kind": "line",
    "speaker": "narr",
-   "text": "That's when I notice. Her circle's stopped shrinking, and so has ours.",
+   "text": "That's when I see it. Both circles have stopped shrinking.",
    "pauses": [
-    0.1,
-    0.06
+    0.1
    ],
    "gapAfter": 0.14,
    "slot": "MIDPOINT (set-up: the circles stop)",
    "red": [
-    "notice",
     "stopped"
    ],
    "markers": {
-    "s25": "w:Her",
-    "s26": "w:and",
-    "dusk0": "w:and"
+    "s25": "w:Both",
+    "s26": "w:stopped",
+    "dusk0": "w:have"
    },
-   "visual": "MIDPOINT set-up. Three shots, and the cut to the fourth (S27) is the midpoint itself. S24 ('That's when I notice.', 0.95 s): extreme close-up of my eyes, 'squint' then wide, a thin gold line reflected in each. S25 ('Her circle's stopped shrinking,', 1.2 s): macro insert at Pip's ring: the gold line has caught up with her and stopped dead against her one planted pink slipper, bent in a small bulge round the toe (clue for b21: the same bend as the one round my sneakers; on a first watch it reads as 'it stopped when it reached her'). A dry leaf it had been pushing along sits half across it, still; the motes in the mist behind have stopped falling and hang in the air. Her ring is 1.2 m across and stays that size to the end. S26 ('and so has ours.' and the gap, about 0.95 s): low from behind my heels at the near kerb, looking back at our house: our line lies dead still across the pavement (and exactly under my heels, bulged round them: clue), and beyond it everyone on our porch steps, Mom, Dad, Grandma June and two neighbours in pyjamas, stands frozen mid-shuffle, staring down at it (reverse shot of everyone staring). The light starts to fall here (marker dusk0: nightMix 0 rising to 0.6 by the start of the next beat). S27 (the whole of the next beat, about 0.9 s; the cut lands on marker flip): SETUP G, the god shot straight down from 30 m, its only use: two gold loops, a big one and a very small one, both perfectly still, in a storm that has stopped moving."
+   "visual": "MIDPOINT set-up. Three shots, and the cut to the fourth (S27) is the midpoint itself. S24 ('That's when I see it.', 0.85 s): extreme close-up of my eyes, 'squint' then wide, a thin gold line reflected in each. S25 ('Both circles have', about 0.7 s): macro insert at Pip's ring: the gold line has caught up with her and stopped dead against her one planted pink slipper, bent in a small bulge round the toe (clue for b21: the same bend as the one round my sneakers; on a first watch it reads as 'it stopped when it reached her'). A dry leaf it had been pushing along sits half across it, still; the motes in the mist behind have stopped falling and hang in the air. Her ring is 1.2 m across and stays that size to the end. S26 ('stopped shrinking.' and the gap, about 0.75 s): low from behind my heels at the near kerb, looking back at our house: our line lies dead still across the pavement (and exactly under my heels, bulged round them: clue), and beyond it everyone on our porch steps, Mom, Dad, Grandma June and two neighbours in pyjamas, stands frozen mid-shuffle, staring down at it (reverse shot of everyone staring). The light starts to fall from marker dusk0, on the word 'have' (nightMix 0 rising to 0.6 by the start of the next beat). S27 (the whole of the next beat, about 0.9 s; the cut lands on marker flip): SETUP G, the god shot straight down from 30 m, its only use: two gold loops, a big one and a very small one, both perfectly still, in a storm that has stopped moving."
   },
   {
    "id": "b10",
@@ -523,7 +520,7 @@
      "gain": 0.4
     }
    ],
-   "visual": "MIDPOINT TURN at about 0:31, inside the 0:28 to 0:33 window: the line, the lighting flip and the music section change all land on the first word of this beat (marker flip), and so does the cut to S27, the god shot: on 'They're' nightMix crosses 0.6 and the street lamps tick on one after another down the road, the last one over Pip; golden dusk has fallen to blue night by the end of the word 'waiting'. The wind stops dead (ambience out), the score changes section, and nothing in the frame moves except the lamps: two still circles, one small black figure on the edge of the big one, one small yellow figure in the little one, one navy figure asleep in the road between them. Three soft ticks for the lamps (the first on the word, two in the gap) and one lub-dub. The question changes here from 'how do I get her across' to 'what are they waiting for'. A 6 degree Dutch tilt starts on the next shot and stays through the escalation."
+   "visual": "MIDPOINT TURN at about 0:30, inside the 0:28 to 0:33 window: the line, the lighting flip and the music section change all land on the first word of this beat (marker flip), and so does the cut to S27, the god shot: on 'They're' nightMix crosses 0.6 and the street lamps tick on one after another down the road, the last one over Pip; golden dusk has fallen to blue night by the end of the word 'waiting'. The wind stops dead (ambience out), the score changes section, and nothing in the frame moves except the lamps: two still circles, one small black figure on the edge of the big one, one small yellow figure in the little one, one navy figure asleep in the road between them. Three soft ticks for the lamps (the first on the word, two in the gap) and one lub-dub. The question changes here from 'how do I get her across' to 'what are they waiting for'. A 6 degree Dutch tilt starts on the next shot and stays through the escalation."
   },
   {
    "id": "b11",
@@ -540,14 +537,7 @@
     "inside",
     "hood"
    ],
-   "bubble": {
-    "who": "grandma",
-    "text": "Get inside!",
-    "at": "bub2",
-    "until": "s29"
-   },
    "markers": {
-    "bub2": "w:get",
     "s29": "w:Mom"
    },
    "sfx": [
@@ -559,20 +549,19 @@
     {
      "type": "wood_creak",
      "at": "w:grabs",
-     "dur": 0.8,
+     "dur": 0.5,
      "pitch": 1.5,
      "gain": 0.24
     }
    ],
-   "visual": "ESCALATION, beat 1 of 3. The darkest look of the episode: blue night, lit by the one street lamp across the road and the warm slot of our front door. Dutch 6 degrees, shake 0.08. Two shots. S28 ('Everyone yells, get inside.', 1.5 s): one-point view from our gate straight up the front path to the open front door, backlit by the warm hall: Grandma June, the cat lady (empty cat basket) and the mattress man packed in the doorway, Dad on the top step, all shouting at me and pointing down at the doormat (reverse shot of everyone staring; everyone has turned against me). The hall light rakes across the white doorframe and its 30 pencil strokes beside Grandma June's head. Chat bubble 2 over Grandma June: Get inside! (it ends on the cut). My hood and headphones are in the bottom corner of the frame, back to camera. S29 ('Mom grabs my hood.', 1.0 s): the clue shot, picture only. Heel height on our path, looking back toward the road: Mom's slippers back toward the lens and, at the top of the frame, her two fists on my hood; my white sneakers scrape backward after her over the paving, and the gold line slides along with them, wrapped round my heels like a lasso. At a walk it keeps up exactly. Rack focus between my ankles to the far pavement: Pip hops on her good leg to keep her grip on the lamp post, and her little ring hops with her slipper. Each line goes where its own feet go, and neither moves for anyone else: her ring must NOT tighten or move when I am dragged. Nobody says what this means. The same dry scrape as S01 and S11, louder."
+   "visual": "ESCALATION, beat 1 of 3. The darkest look of the episode: blue night, lit by the one street lamp across the road and the warm slot of our front door. Dutch 6 degrees, shake 0.08. Two shots. S28 ('Everyone yells, get inside.', 1.5 s): one-point view from our gate straight up the front path to the open front door, backlit by the warm hall: Grandma June, the cat lady (empty cat basket) and the mattress man packed in the doorway, Dad on the top step, all shouting at me and pointing down at the doormat (reverse shot of everyone staring; everyone has turned against me). The hall light rakes across the white doorframe: Dad's 30 pencil strokes beside Grandma June's head and, down at the height of her hot-water bottle, Pip's yellow crayon note. No bubble: the narration says the words and every arm in the doorway says them again. My hood and headphones are in the bottom corner of the frame, back to camera. S29 ('Mom grabs my hood.', 1.0 s): the clue shot, picture only. Heel height on our path, looking back toward the road: Mom's slippers back toward the lens and, at the top of the frame, her two fists on my hood; my white sneakers scrape backward after her over the paving, and the gold line slides along with them, wrapped round my heels like a lasso. At a walk it keeps up exactly. Rack focus between my ankles to the far pavement: Pip hops on her good leg to keep her grip on the lamp post, and her little ring hops with her slipper; her mouth is making the same three words as at 0:01. Each line goes where its own feet go, and neither moves for anyone else: her ring must NOT tighten or move when I am dragged. Nobody says what this means. The same dry scrape as S01 and S11, louder."
   },
   {
    "id": "b12",
    "kind": "line",
    "speaker": "narr",
-   "text": "I twist free, grab a mattress, and charge the gap.",
+   "text": "I grab a mattress, and charge the storm.",
    "pauses": [
-    0.05,
     0.05
    ],
    "gapAfter": 0.04,
@@ -587,8 +576,8 @@
    "sfx": [
     {
      "type": "whoosh",
-     "at": "w:grab",
-     "gain": 0.3
+     "at": "w:mattress",
+     "gain": 0.25
     },
     {
      "type": "thump",
@@ -606,7 +595,7 @@
      "gain": 0.38
     }
    ],
-   "visual": "ESCALATION, beat 2 of 3. Two shots. S30 ('I twist free, grab a mattress,', 1.6 s): medium at the gate: I duck and spin and the hood slides out of Mom's fists; in the same move I snatch the rolled blue-striped mattress off the tall neighbour's head (he is left with his hands up, holding nothing) and it unrolls in front of me like a shield. Our line stops sliding the moment my feet stop going toward the door. S31 (whip, then 'and charge the gap.', 0.8 s): the one act-break whip from the gate to the road, then a low tracking shot beside my white sneakers as I run at the mist ('sprint' cycle) with the mattress held out in front in both fists. New clue, picture only, no narration change: the gold line comes off the kerb after my heels and stretches across the tarmac like elastic, a tongue of gold that gets thinner with every stride. It follows me, and it cannot keep up with a sprint. The sentence runs straight into the HUSS."
+   "visual": "ESCALATION, beat 2 of 3. Two shots. S30 ('I grab a mattress,', about 0.9 s): medium at the gate: I duck, the hood slides out of Mom's fists, and in the same move I snatch the rolled blue-striped mattress off the tall neighbour's head (he is left with his hands up, holding nothing) and it unrolls in front of me like a shield. Our line stops sliding the moment my feet stop going toward the door. S31 (whip, then 'and charge the storm.', about 0.9 s): the one act-break whip from the gate to the road, then a low tracking shot beside my white sneakers as I run at the mist ('sprint' cycle) with the mattress held out in front in both fists. New clue, picture only, no narration change: the gold line comes off the kerb after my heels and stretches across the tarmac like elastic, a tongue of gold that gets thinner with every stride. It follows me, and it cannot keep up with a sprint. The sentence runs straight into the HUSS."
   },
   {
    "id": "b13",
@@ -670,13 +659,13 @@
      "gain": 0.18
     }
    ],
-   "visual": "ESCALATION, beat 3 of 3. Three shots. S33 ('3 steps in, I'm asleep on my face.', 1.5 s): top-down from 5 m above the road, inside the storm: the frame is almost all pale mist, and in the middle of it I lie face down, asleep, on the mattress ('lieFront', arms 'out', 'sleepy' face turned to one side, headphones on), a black shape on blue stripes, three scuffed footprints behind me; the sleeping postman's boots and the peg bag are at the top edge of the frame. Now that I have stopped, the gold tongue catches up: it creeps the last stride across the tarmac and curls round my two white sneakers, the only part of me it reached in time (the frame 0 bend again, this time 2 m out from the kerb). Too late: the rest of me is asleep. Keep the hoodie black against the pale frame. S34 (0.65 s, across the pause and 'My dad'): extreme close-up of Pip across the road, big face 2: 'terrified', mouth wide, the cat's ears flat. S35 ('drags me out by the ankles.', 1.4 s): the mirror of H1 from the same low side, roles swapped: Dad (blue striped pyjamas) has tightrope-walked out along the gold tongue, one foot in front of the other; he takes my ankles at its tip, leans back in his 'drag' cycle and hauls me home, my cheek squashed along the tarmac, the mattress left behind in the mist. The tongue shortens under his feet with every step and snaps flat into the kerb line as my head clears the mist; my eyes open (out quick: I wake, as he did). His hands never go into the mist, so nothing of his falls asleep. A heartbeat starts under the score and climbs through the next beat."
+   "visual": "ESCALATION, beat 3 of 3. Three shots. S33 ('3 steps in, I'm asleep on my face.', 1.5 s): top-down from 5 m above the road, inside the storm: the frame is almost all pale mist, and in the middle of it I lie face down, asleep, on the mattress ('lieFront', arms 'out', 'sleepy' face turned to one side, headphones on), a black shape on blue stripes, three scuffed footprints behind me; the sleeping postman's boots and the slack washing line are at the top edge of the frame. Now that I have stopped, the gold tongue catches up: it creeps the last stride across the tarmac and curls round my two white sneakers, the only part of me it reached in time (the bend from H1 again, this time 2 m out from the kerb). Too late: the rest of me is asleep. Keep the hoodie black against the pale frame. S34 (0.65 s, across the pause and 'My dad'): extreme close-up of Pip across the road, big face 2: 'terrified', mouth wide, the cat's ears flat. S35 ('drags me out by the ankles.', 1.4 s): the mirror of H1 from the same low side, roles swapped: Dad (blue striped pyjamas) has tightrope-walked out along the gold tongue, one foot in front of the other; he takes my ankles at its tip, leans back in his 'drag' cycle and hauls me home, my cheek squashed along the tarmac, the mattress left behind in the mist. The tongue shortens under his feet with every step and snaps flat into the kerb line as my head clears the mist; my eyes open (out quick: I wake, as he did). His hands never go into the mist, so nothing of his falls asleep. A heartbeat starts under the score and climbs through the next beat."
   },
   {
    "id": "b15",
    "kind": "line",
    "speaker": "narr",
-   "text": "If I go in, our circle shuts behind me, and she's out there all night, alone.",
+   "text": "If I go in, our circle shuts, and she's out there all night, alone.",
    "pauses": [
     0.05,
     0.08,
@@ -691,7 +680,7 @@
     "s37": "w:our",
     "s38": "w:and"
    },
-   "visual": "CLIMAX, the choice. Still Dutch, still the darkest look; the swell is near its top. Three shots, each noun on screen as it is said. The line says only what I can see from my side: our circle closes when I go in, and she is left outside. It no longer claims that both circles shut on my step, so it stays true when b21 shows her circle is hers. S36 ('If I go in,', about 0.7 s): low two-shot at the kerb: I sit up groggy in the foreground ('sleepy' turning 'determined'); behind me Mom takes my hood again and Grandma June my sleeve and they get me one step toward the door, Dad pointing at it with both hands. My eyes go down to the line at my feet as it starts to slide again. S37 ('our circle shuts behind me,', about 1.4 s): macro insert at our doorstep: the far side of our gold line is drawing in over the top step toward the warm doormat and its row of shoes, under the white doorframe and its 30 pencil strokes: one more step from me and it closes here, on a door, with everyone inside. S38 ('and she's out there all night, alone.', about 1.6 s): long lens across the mist: Pip on one leg with both arms round the bare lamp post, in a ring barely wider than a doormat: tarmac, a kerb, a drain cover, the cat's tail hanging. The swell peaks on 'alone'."
+   "visual": "CLIMAX, the choice. Still Dutch, still the darkest look; the swell is near its top. Three shots, each noun on screen as it is said. The line says only what I can see from my side: our circle shuts when I go in, and she is left outside. It no longer claims that both circles shut on my step, so it stays true when b21 shows her circle is hers. S36 ('If I go in,', about 0.7 s): low two-shot at the kerb: I sit up groggy in the foreground ('sleepy' turning 'determined'); behind me Mom takes my hood again and Grandma June my sleeve and they get me one step toward the door, Dad pointing at it with both hands. My eyes go down to the line at my feet as it starts to slide again. S37 ('our circle shuts,', about 0.9 s): insert from our doormat, looking up the white doorframe: in the foreground the far side of our gold line is drawing in over the top step toward the mat and its row of shoes; above it on the frame, sharp, Pip's yellow crayon note: WAIT FOR PIP (Dad's 30 strokes are soft at the top of the frame). One more step from me and the line closes here, on a door, with everyone inside and the note on the wrong side of it. The viewer reads the note at the moment I have to choose; nobody points at it. S38 ('and she's out there all night, alone.', about 1.6 s): long lens across the mist: Pip on one leg with both arms round the bare lamp post, in a ring barely wider than a doormat: tarmac, a kerb, a drain cover, the cat's tail hanging. The swell peaks on 'alone'."
   },
   {
    "id": "b16",
@@ -787,22 +776,25 @@
    "id": "b19",
    "kind": "line",
    "speaker": "narr",
-   "text": "Both circles touch, and the storm thins to a ribbon. I reach through, my arm falls asleep, and Pip finally lets go and hops across.",
+   "text": "Our circles touch. I hold my hand out through the storm. My arm falls asleep. I keep it there. And Pip finally lets go, and jumps.",
    "pauses": [
-    0.05,
-    0.08,
-    0.05,
+    0.1,
+    0.1,
+    0.14,
+    0.12,
     0.05
    ],
-   "gapAfter": 0.1,
+   "gapAfter": 0.3,
    "slot": "CLIMAX (payoff and cost)",
    "red": [
-    "ribbon",
-    "asleep"
+    "asleep",
+    "keep",
+    "jumps"
    ],
    "markers": {
     "s44": "we:I",
-    "s45": "w:Pip-0.2"
+    "s44b": "w:keep-0.14",
+    "s45": "w:Pip-0.17"
    },
    "sfx": [
     {
@@ -813,56 +805,62 @@
     },
     {
      "type": "whoosh_low",
-     "at": "w:ribbon+0.42",
+     "at": "w:storm",
      "dur": 0.9,
      "align": "peak",
      "gain": 0.2
     },
     {
      "type": "whoosh",
-     "at": "w:asleep+0.2",
-     "gain": 0.2
-    },
-    {
-     "type": "whoosh",
-     "at": "w:hops",
-     "gain": 0.32
+     "at": "w:go",
+     "gain": 0.28
     },
     {
      "type": "thump",
-     "at": "end+0.03",
-     "gain": 0.5
+     "at": "end-0.06",
+     "gain": 0.45
     }
    ],
-   "visual": "The payoff, and what it costs. It is the thing that was missing at H2, not H2 again: there the mist was 7 m wide and she had to be dragged; here it is a hand wide and she crosses by herself in one hop. Three shots. S43 ('Both circles touch, and the storm thins to a ribbon.', 2.4 s): high crane, 6 m up, looking down the road at 55 degrees: our big ring slides the last metre and its edge kisses Pip's little one at the far kerb with a soft gold flare; the mist between them is squeezed thinner and thinner until it is a ribbon a hand wide, standing from the road up into the dark, motes still drifting in it. S44 ('I reach through, my arm falls asleep,', 1.8 s): side-on two-shot at kid height, the ribbon dead centre between us, my face and Pip's a metre apart on either side of it, both lit gold from below. I put my right arm straight through the ribbon, hand open, for her to take. She shakes her head and holds the post tighter. I do not take the arm back: the fingers go limp, then the whole arm hangs in the ribbon like a sock full of sand ('sad' then 'determined'). The cost, by the rule everyone has heard: I leave it in too long, so it sleeps till sunrise. S45 ('and Pip finally lets go and hops across.', about 2.1 s): low medium: Pip looks at my dead hand still held out to her, lets go of the lamp post, and comes through the ribbon in one hop on her good leg, the cat held over her head, yawning as it passes through, and lands with both arms round my neck ('hugNeck', I am on one knee). One hop is quick enough: nothing of hers falls asleep. A thump as she lands, and the two rings click together like magnets: two loops, joined at one point, not one. The washing line that backfired at H2 is the line that brought the circle to her. No carry or lift: she hops, then hugs."
+   "visual": "The payoff, and what it costs. It is the thing that was missing at H2, not H2 again: there the storm was 7 m wide and I pulled her; here it is a hand wide, I only hold out my hand, and she comes by herself. Four shots. S43 ('Our circles touch.', about 1.0 s): high crane, 6 m up, looking down the road at 55 degrees: our big ring slides the last metre and its edge kisses Pip's little one at the far kerb with a soft gold flare; the mist between them is squeezed to a ribbon a hand wide, standing from the road up into the dark, motes still drifting in it. S44 ('I hold my hand out through the storm. My arm falls asleep.', about 2.6 s): side-on two-shot at kid height, the ribbon dead centre between us, my face and Pip's a metre apart on either side of it, both lit gold from below. I go down on one knee and put my right arm straight through the ribbon, hand open, palm up: the reach from frame 0, and this time it gets there. She shakes her head, cheek pressed to the lamp post, eyes shut. The fingers go limp, then the whole arm sags like a sock full of sand. S44b ('I keep it there.', about 0.8 s): tight on the hand, Pip's face soft behind it, completely steady frame: I prop the sleeping arm up under the elbow with my other hand so the open palm stays exactly where it was. One of her eyes opens and looks at it. The cost, by the rule everyone has heard: I leave it in too long, so it sleeps till sunrise. It is also the kindest picture in the episode, and the reason she moves. S45 ('And Pip finally lets go, and jumps.' and the gap, about 2.0 s): low medium: her arms slide off the lamp post, she takes one hop on her good leg through the ribbon, the cat held over her head and yawning as it passes through, and lands with both arms round my neck ('hugNeck'; I am on one knee and catch her with my one good arm). One hop is quick enough: nothing of hers falls asleep. A thump as she lands, and the two rings click together like magnets: two loops, joined at one point, not one. The washing line that hurt her at H2 is the line that brought the circle to her. No carry or lift: she hops, then hugs."
   },
   {
    "id": "b20",
    "kind": "line",
    "speaker": "narr",
-   "text": "The circle never picked our house: it waits for the last one home. And that's always me.",
+   "text": "Then she whispers: you waited. I always do. The circle never picked our house: it waits for the last one home. And that's always me.",
    "pauses": [
+    0.2,
+    0.28,
     0.12
    ],
    "gapAfter": 0.12,
    "music": "lofi",
-   "slot": "TWIST (reframe, three flash-cuts)",
+   "slot": "HUG + TWIST (the payoff of 'wait for me', then the reframe in three flash-cuts)",
    "red": [
+    "waited",
     "never",
     "me"
    ],
    "markers": {
+    "bub2": "w:you-0.05",
+    "s46": "we:The",
     "s47": "w:picked",
-    "s48": "w:it",
+    "s48": "we:it",
     "s49": "w:last"
    },
-   "visual": "TWIST, the reframe: three flash-cuts of clues that were on screen, then my face. No HUSS anywhere near this beat; the score drops to its soft version. Four shots. S46 (flash, 'The circle never', 0.75 s): our doorframe from S10, full frame: IT PICKED US and 30 pencil strokes. S47 (flash, 'picked our house:', 0.75 s): the front path from S09, but the focus is now on the near corner: my two white sneakers pointing at the road with the gold line stopped at their heels, while every other pair of feet runs for the door. S48 (flash, 'it waits for the', 0.8 s): frame 0 again, S01: the gold line bending out round my two sneakers at the edge of the storm. S49 ('last one home. And that's always me.', 1.8 s): extreme close-up, present: my face over Pip's shoulder, her arms round my neck, big face 3: 'relieved', then my eyes drop to the ground. The line of our ring is curled round my sneakers. The episode's theory of luck is answered in one sentence: it was never the house. A re-watch holds up: the line bent round my shoes (S01, S18, S26), slid with them (S29), stretched after them (S31 to S33) and walked with them (S41, S42). The sentence is written with a colon so the voice says it in one breath (as a separate clip the word 'It' is swallowed at this speed)."
+   "visual": "THE HUG, then the TWIST. The score drops to its soft version on the first word of this beat, and there is no HUSS anywhere near it. Five shots. S45b ('Then she whispers: you waited. I always do.', about 2.4 s, the longest shot after the hold S42): extreme close-up two-shot of the hug at Pip's eye height, completely steady frame: her face pressed into my hood beside the headphone cup, eyes squeezed shut, wet cheeks, big face 3: 'relieved'; the cat squashed between us with its eyes closing ('sleepy'); my good arm round her back, the sleeping one hanging. Chat bubble 2 over Pip from the word 'you' to the cut: You waited. On 'I always do' my eyes close too (big face 4: 'relieved', the breath going out of me). This is the line from 0:09 coming back as the answer to the bubble at 0:01, and it is the twist said as a feeling before it is said as a rule. Then the reframe: three flash-cuts of clues that were on screen, and my face. S46 (flash, 'The circle never', 0.75 s): our doorframe from S10, full frame: IT PICKED US and 30 pencil strokes, and under them the yellow crayon note, WAIT FOR PIP. Dad's answer and the real one have been on the same piece of wood since 0:10. S47 (flash, 'picked our house:', 0.75 s): the front path from S09, but the focus is now on the near corner: my two white sneakers pointing at the road with the gold line stopped at their heels, while every other pair of feet runs for the door. S48 (flash, 'it waits for the', 0.8 s): H1 again, the last frame of S05: the gold line bending out round my two sneakers at the edge of the storm. S49 ('last one home. And that's always me.', about 1.8 s): present, still in the hug, a looser two-shot from the side: my eyes open over Pip's shoulder and drop to the ground, and the camera tilts down with them to the line of our ring, curled round my sneakers, her pink slippers dangling above it. The episode's theory of luck is answered in two sentences: it was never the house, it was the one who waits. A re-watch holds up: the line bent round my shoes (S05, S18, S26), slid with them (S29), stretched after them (S31 to S33) and walked with them (S41, S42). 'Then she whispers: you waited.' is written attribution first and with a colon, so that the two words that matter sit in the middle of one clip: as 'You waited, she whispers' the mix gave back 'Wait, he whispers'. 'The circle ... home.' has a colon so the voice says it in one breath (as a separate clip the word 'It' is swallowed at this speed).",
+   "bubble": {
+    "who": "pip",
+    "text": "You waited.",
+    "at": "bub2",
+    "until": "s46"
+   }
   },
   {
    "id": "b21",
    "kind": "line",
    "speaker": "narr",
-   "text": "And Pip says, I went back for the cat.",
+   "text": "And Pip says, I was waiting for the cat.",
    "pauses": [
     0.06
    ],
@@ -873,13 +871,13 @@
    ],
    "bubble": {
     "who": "pip",
-    "text": "I went back for the cat.",
+    "text": "I was waiting for the cat.",
     "at": "bub3"
    },
    "markers": {
     "bub3": "we:I"
    },
-   "visual": "One shot, with the one focus pull of the episode. S50 (1.8 s): two-shot at Pip's eye height, warm gold light from the lines below: Pip, still hanging round my neck, holds the grey cat up between our faces with both hands ('smile'); the cat stares at me. Chat bubble 3 over Pip: I went back for the cat. On 'cat' the focus pulls from her face down past the dangling washing line to the ground: the line of HER ring is curled round her two pink slippers exactly as mine is curled round my sneakers. The viewer has seen her line do this three times without being told (it stretched after her slippers in S20, stopped against her toe in S25, hopped with her in S29), and the cat lady's basket has been empty since S09. She went back for a straggler too, so the small circle was hers: it was waiting for its own last one home. Nobody says so; the last word of the episode does. Hold on the slippers to the cut."
+   "visual": "One shot, with the one focus pull of the episode. S50 (1.8 s): two-shot at Pip's eye height, warm gold light from the lines below: Pip leans back in my good arm and holds the grey cat up between our faces with both hands ('smile', cheeks still wet); the cat stares at me. Chat bubble 3 over Pip: I was waiting for the cat. On 'cat' the focus pulls from her face down past the dangling washing line to the ground: the line of HER ring is curled round her two pink slippers exactly as mine is curled round my sneakers. The viewer has seen her line do this three times without being told (it stretched after her slipper in S22, stopped against her toe in S25, hopped with her in S29), and the cat lady's basket has been empty since S09. She was the last one home on her side of the road for the same reason I am on mine, so the small circle was hers: it was waiting for her while she waited for the cat. Nobody says so; the last word of the episode does. The chain is complete, and a 12-year-old can say it back: the circle waits for me, I wait for Pip, Pip waits for the cat. Hold on the slippers to the cut."
   },
   {
    "id": "b22",
@@ -922,13 +920,13 @@
      "gain": 0.2
     }
    ],
-   "visual": "BUTTON. Line 1 comes back, and the one red title card sits over it. A dip through white (fx.overlay, the only one, centred on marker dip) takes the night into SUNRISE, the 'morning' preset: low sun straight down the road, long shadows, the storm thinned to pink-gold wisps. This is the only time jump in the episode. S51 (the whole line, about 2.7 s): SETUP C again, the crane from the lamp-post side (second and last use; at 0:02 the same frame showed the loop tearing in 2): the two gold loops, linked, a big one on the tarmac and a small one round the lamp post, an 8 drawn on the street, paling in the sun. Inside them, in the middle of the road, the sleepover is waking up: neighbours in pyjamas sitting up in sleeping bags and stretching, Grandma June hugging her hot-water bottle, Dad on the mattress looking round at the tarmac ('shocked'). Standing in the middle of them, exactly where the storm caught him: the postman, still asleep on his feet, frost on his cap and shoulders, three dry leaves stuck to him, the pigeon asleep on his cap. Mom presses a steaming mug of tea into his frozen hand and one of his eyes opens (the payoff of 'they sleep till sunrise', moved here from 0:12). Pip and I sit back to back exactly where the two loops join, the only two who did not sleep. Our house is at the top of the frame, its front door still open. RED TITLE CARD from marker card_in (0.15 s into this beat) to marker card_out (the cut to S53 in the next beat), about 3.7 s, top third of the frame, white caps on a red rounded panel, three lines, ONE sentence of 15 words: FORTNITE INFINITE'S STORM CAN SPLIT THE MAP INTO SAFE ZONES, EACH WITH ITS OWN WINNER. A low impact under it. The captions keep running in their usual band; the spoken words are line 1 again, which the viewer already knows, so the card can be read. This is the only place the game is named in the video."
+   "visual": "BUTTON. Line 1 comes back, and the one red title card sits over it. A dip through white (fx.overlay, the only one, centred on marker dip) takes the night into SUNRISE, the 'morning' preset: low sun straight down the road, long shadows, the storm thinned to pink-gold wisps. This is the only time jump in the episode. S51 (the whole line, about 2.7 s): SETUP C again, the crane from the lamp-post side (second and last use; at 0:02 the same frame showed the loop tearing in 2): the two gold loops, linked, a big one on the tarmac and a small one round the lamp post, an 8 drawn on the street, paling in the sun. Inside them, in the middle of the road, the sleepover is waking up: neighbours in pyjamas sitting up in sleeping bags and stretching, Grandma June hugging her hot-water bottle, Dad on the mattress looking round at the tarmac ('shocked'). Standing in the middle of them, exactly where the storm caught him: the postman, still asleep on his feet, frost on his cap and shoulders, three dry leaves stuck to him, the pigeon asleep on his cap. Mom presses a steaming mug of tea into his frozen hand and one of his eyes opens (the payoff of 'they sleep till sunrise'). The cat lady's basket is full again: the grey cat asleep in it. Pip and I stand exactly where the two loops join, the only two who did not sleep, my right arm hanging and her hand in its sleeve. Our house is at the top of the frame, its front door still open. RED TITLE CARD from marker card_in (0.15 s into this beat) to marker card_out (the cut to S53 in the next beat), about 3.7 s, top third of the frame, white caps on a red rounded panel, three lines, ONE sentence of 15 words: FORTNITE INFINITE'S STORM CAN SPLIT THE MAP INTO SAFE ZONES, EACH WITH ITS OWN WINNER. A low impact under it. The captions keep running in their usual band; the spoken words are line 1 again, which the viewer already knows, so the card can be read. This is the only place the game is named in the video."
   },
   {
    "id": "b23",
    "kind": "line",
    "speaker": "narr",
-   "text": "Everyone runs from it. Except us.",
+   "text": "Everyone runs inside. Except us.",
    "pauses": [
     0.14
    ],
@@ -942,7 +940,7 @@
     "s53": "w:Except",
     "card_out": "w:Except"
    },
-   "visual": "Last line: with b22 this is line 1 word for word, with one word changed: 'me' is now 'us'. Sunrise. Two shots; the card stays up over the first and goes off on the cut to the second. S52 ('Everyone runs from it.', about 1.1 s): macro insert on the tarmac at the point where the two loops join: on the left my two white sneakers with the line of the big loop curled round them, on the right Pip's two pink slippers with the line of the small loop curled round them. Two lines, two pairs of feet, neither pair running anywhere. My right arm hangs dead between us; Pip lifts it by the sleeve and lets go, and it flops (the cost, played for a smile). S53 ('Except us.', about 0.6 s): the bookend. SETUP L, second and last use, with the same numbers as S01 (0.28 m up, fov 58, pitched up 10 degrees, 2.8 m back, looking along the gold line with the lamp post at about 80 percent of the frame width): the frame 0 composition with the two of us swapped. The last wisp of mist on the left, the warm street on the right. Where my white sneakers were, Pip's pink slippers; where Dad lay, next door's grey cat, fast asleep just outside the line ('loaf', 'sleepy'), on the same diagonal toward the lens. Pip, standing on her good leg, takes its two front paws. The gold line bends out round HER heels to keep them inside. And where Pip stood under the lamp in frame 0, small, at 80 percent of the frame width: me, sitting on the far kerb, one arm dead, 'smile', soft through depth of field."
+   "visual": "Last line: with b22 this is line 1 word for word, with one word changed: 'me' is now 'us'. Sunrise. Two shots; the card stays up over the first and goes off on the cut to the second. S52 ('Everyone runs inside.', about 1.1 s): macro insert on the tarmac at the point where the two loops join: on the left my two white sneakers with the line of the big loop curled round them, on the right Pip's two pink slippers with the line of the small loop curled round them. Two lines, two pairs of feet, neither pair running anywhere. My right hand hangs dead between us at the top of the frame, and Pip's two hands take hold of it. S53 ('Except us.', about 0.6 s): the bookend. SETUP R, second and last use, with the same numbers as frame 0 (fov 20, 5 m behind my left shoulder, 1.25 m up, pitched down 6 degrees), turned to look the other way across the same road: from the far kerb to our house. It is the frame 0 composition with one thing changed. Left foreground: the back of my black hood and headphones again. My right arm is out again, but it is not reaching for anyone: Pip stands at my elbow, puff buns at the height of my ribs, holding the limp hand in both of hers. And at about 68 percent of the frame width, where she stood crying under the lamp at frame 0: our own front door, open, small and warm in the low sun at the end of a clear road and a straight path, no mist anywhere. The two gold lines that were a closing corridor at 0:01 are two pale loops lying still on the tarmac. No bubble: the viewer can supply one."
   },
   {
    "id": "b24",
@@ -960,22 +958,22 @@
      "gain": 0.5
     }
    ],
-   "visual": "H5, the callback, and the last sound of the video: Pip's HUSS (the real HUSS sample pitched up, never a TTS voice). S54 (0.35 s): the HUSS ritual, on Pip this time (hussBeat who 'pip'): the cut lands on the HUSS, a cut in on S53's axis to a medium-close low hero; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s. She heaves the sleeping cat in over the line by its paws exactly as I heaved Dad in S05 ('drag' cycle at child scale, the cat's root locked to hers). HARD CUT TO BLACK on the sound. No outro, no end card, no 'part 2'. The question left for the comments: so the circle follows whoever goes back for someone?"
+   "visual": "H5, the callback, and the last sound of the video: Pip's HUSS (the real HUSS sample pitched up, never a TTS voice). S54 (0.35 s): the HUSS ritual, on Pip this time (hussBeat who 'pip'): the cut lands on the HUSS, a cut in on S53's axis to a medium-close low hero on her; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s. She leans back at 45 degrees with my sleeping arm over her shoulder like a tow rope and hauls her big brother toward our front door ('haul' pose at child scale: my own pose from H2 in S19, when I pulled her too hard; her pull is the right size). I tip one step after her, 'shocked' turning into 'smile', and both pale gold lines come one step with our feet. At 0:01 she was shouting wait for me; in the last frame she is the one pulling, and nobody is left behind. HARD CUT TO BLACK on the sound. No outro, no end card, no 'part 2'. The question left for the comments: the circle waits for him, he waits for Pip, Pip waits for the cat, so what was the cat waiting for?"
   }
  ],
  "engine_features": [
-  "1. Ring line (new, src/kits/props_street.js or props_home.js): makeRingLine({ points 96, width 0.07, color '#ffcf5a' }) returns a flat emissive ribbon on the ground that follows a closed loop. Per frame, as a pure function of t: setShape(points), or the helpers oval(cx, cz, rx, rz), blend(a, b, u), bulge(worldPoint, depth 0.35, width 0.7) to bend the line out round a pair of shoes, pinch(z, u) and split(z) to tear one loop into two instances, slide(dx, dz), stretch(worldPoint, lag) to pull a tongue about 0.3 m wide out of the loop toward a point that is moving too fast for it (the tongue thins as it lengthens, its tip lags the target by 'lag' metres, then catches up and bulges round the shoes; recoil(u) shortens it back into the loop), and link(other) so two loops share one point. Each of the two loops has its own target: ours goes where my sneakers go, hers where Pip's slippers go. At walking or hauling pace a loop moves with its target with no lag (S29, S41, S42); only a sprint or a yank makes it stretch (S20, S31 to S33). A faint warm ground tint inside the loop. The line must sit on porch steps, kerbs and the road camber without z-fighting.",
-  "2. Storm (new, built on makeFogCards in src/real/weather.js): makeStorm({ color '#cfc8dc' }) = (a) a vertical curtain of fog cards about 5 m tall that follows the outside of one or two ring loops (and of a stretched tongue), with a noise-eroded soft top edge, (b) a horizontal ground-mist layer outside the loops (alpha from the distance to the loops, so high shots show pale mist with clear holes), (c) slow falling motes inside the mist. Controls: freeze (motes and drift stop: the midpoint), thin(u) (the mist between two loops narrows from the full road width, about 7 m, to a ribbon 0.15 m wide), sunrise(u) (fades to pink-gold wisps). Pale and low in saturation in every lighting state; no emissive of its own; no lightning; fadeNear so a camera inside it still sees (S15, S17, S32, S33).",
+  "1. Ring line (new, src/kits/props_street.js or props_home.js): makeRingLine({ points 96, width 0.07, color '#ffcf5a' }) returns a flat emissive ribbon on the ground that follows a closed loop. Per frame, as a pure function of t: setShape(points), or the helpers oval(cx, cz, rx, rz), blend(a, b, u), bulge(worldPoint, depth 0.35, width 0.7) to bend the line out round a pair of shoes, pinch(z, u) and split(z) to tear one loop into two instances, slide(dx, dz), stretch(worldPoint, lag) to pull a tongue about 0.3 m wide out of the loop toward a point that is moving too fast for it (the tongue thins as it lengthens, its tip lags the target by 'lag' metres, then catches up and bulges round the shoes; recoil(u) shortens it back into the loop), and link(other) so two loops share one point. Each of the two loops has its own target: ours goes where my sneakers go, hers where Pip's slippers go. At walking or hauling pace a loop moves with its target with no lag (S29, S41, S42); only a sprint or a yank makes it stretch (S22, S31 to S33). A faint warm ground tint inside the loop. The line must sit on porch steps, kerbs and the road camber without z-fighting.",
+  "2. Storm (new, built on makeFogCards in src/real/weather.js): makeStorm({ color '#cfc8dc' }) = (a) a vertical curtain of fog cards about 5 m tall that follows the outside of one or two ring loops (and of a stretched tongue), with a noise-eroded soft top edge, (b) a horizontal ground-mist layer outside the loops (alpha from the distance to the loops, so high shots show pale mist with clear holes), (c) slow falling motes inside the mist. Controls: freeze (motes and drift stop: the midpoint), close(u) (two walls slide in over the neck of the loop and meet: S01), thin(u) (the mist between two loops narrows from the full road width, about 7 m, to a ribbon 0.15 m wide), sunrise(u) (fades to pink-gold wisps). Pale and low in saturation in every lighting state; no emissive of its own; no lightning; fadeNear so a camera inside it still sees (S15, S19, S32, S33).",
   "3. Street lighting for exterior shots on the home kit: confirm 'dusk', 'dusk_to_night' and 'morning' with options outdoors true and a raking sunDir down the road; add a lamp-only night state for the escalation (streetLights 1, windowGlow 0.2, hall lamp on behind the open door, moon low) and an unshadowed warm up-light that follows the ring line for the climax (low saturation on the hoodie). nightMix must switch the street lamps on at 0.6, and the lamps should come on one after another over about 0.3 s. 'morning' is used once, for the button; there is no sunrise insert in the first act any more.",
   "4. Sleep acting (no new cycles): asleep-on-the-spot = hold any pose at a frozen pose time with the 'sleepy' face and a slow breathing scale (the postman holds one mid-stride pose from S02 to S51); a per-limb 'limp' override (armL, armR, legL, legR hang from the joint with a damped swing) for Pip's left leg from S22 and my right arm from S44 (Dad needs none now); frost and leaf dressing for the postman at sunrise (S51).",
-  "5. Two-character locks instead of carry or lift clips (the engine has none and this script needs none): dragLock(dragger, sleeper, grip) = the dragger's 'drag' cycle plus the sleeper in 'lie' (arms 'up', grip 'armpits': S01, S05) or 'lieFront' (grip 'ankles': S35, where Dad's feet stay on the gold tongue) with the sleeper's root locked to the dragger's and the dragger's reachL/reachR on the grip points; the same lock at child scale for Pip and the cat (S54). Chain hold for H4 and S42: reachL/reachR world points on my hood (Mom), Mom's belt (Grandma June) and Grandma June's dressing-gown cord (Dad). Pip's landing in S45 is a hop along a path plus the existing 'hugNeck'. Pip holding the cat: the cat's root locked to her chest with reachL/reachR 'chest'. Pip hugging the lamp post: reachL/reachR on the post.",
+  "5. Two-character locks instead of carry or lift clips (the engine has none and this script needs none): dragLock(dragger, sleeper, grip) = the dragger's 'drag' cycle plus the sleeper in 'lie' (arms 'up', grip 'armpits': S05; in S01 only my left fist on Dad's wrist is in frame) or 'lieFront' (grip 'ankles': S35, where Dad's feet stay on the gold tongue) with the sleeper's root locked to the dragger's and the dragger's reachL/reachR on the grip points. Chain hold for H4 and S42: reachL/reachR world points on my hood (Mom), Mom's belt (Grandma June) and Grandma June's dressing-gown cord (Dad). The reach: my right arm on a world target toward Pip (S01, S44), then the limp override with my left hand as a prop under the elbow (S44b). Pip's landing in S45 is a hop along a path plus the existing 'hugNeck', held through S45b, S49 and S50. The tow for S52 to S54: Pip's reachL/reachR on my limp right wrist, the arm following her hands, and her 'haul' pose at child scale. Pip holding the cat: the cat's root locked to her chest with reachL/reachR 'chest'. Pip hugging the lamp post: reachL/reachR on the post.",
   "6. Washing line prop: a cord drawn between world points (my fists, the kerb, the road, Pip's waist) as a catenary with a slack parameter (0 taut to 1 lying on the ground), a peg bag on the free end that can be swung on a radius and thrown along an arc, and pegs along the cord.",
   "7. Cast (src/cast.js): Grandma June ('grandma'), the postman, the cat lady (with an empty cat basket) and the mattress man in night outfits; Pip's night outfit without the blanket; a grey cat creature with a 'sleepy' face; a pigeon that lands on the postman's cap in S15 and sleeps there. Sleepover props: rolled sleeping bags, pillows, hot-water bottle, a rolled single mattress that can sit on a head, unroll into a shield and lie flat.",
   "8. Red title card overlay (new; the style bible lists it as upgrade 14): the engine reads beat.card { style, text, at, until, y } from the timeline and draws a red rounded panel with white caps text, wrapped to three lines, from marker 'at' to marker 'until', with a 0.12 s fade; captions stay on. Marker names are global in the timeline, so 'until' may name a marker set in a later beat (card_out is set in b23). One card in the episode, one sentence.",
-  "9. Canvas props: the doorframe tally (IT PICKED US and 30 strokes, readable at fov 24; stroke 30 is drawn on during S10), the chalk hopscotch (squares 1 to 5), the mailbox and the letter, the laundry basket and sheet, the empty cat basket. The fridge chart is no longer needed.",
-  "10. Already built for ep30 and reused as they are: red caption words, chat bubbles (three here: dad, grandma, pip), the HUSS music dip (\"dip\": false on b17), hussBeat (who 'pip' on b24), ots / pov / insert / lowHero / topDown / dutch / pushIn / whipIn, dipWhite, bookend (S53 replays S01's camera, S51 replays S02's), per-shot depth of field and focusPull (S50).",
-  "11. Flash-cuts (S46 to S48): re-stage the earlier shot's scene state at a fixed time of that shot (the doorframe of S10, the path of S09 with the focus moved to my sneakers, frame 0 of S01) rather than re-rendering video.",
-  "12. Linter numbers for this script: 54 shots, three shots in the first 3 s, two closed circles readable at 2.0 s, HUSS at b02, b07, b13, b17, b24 only, one card, three bubbles, SETUP L exactly twice (S01, S53), SETUP C exactly twice (S02, S51), SETUP G once (S27), S42 the only shot over 3 s, and one lighting time jump only (the dip to sunrise at b22)."
+  "9. Canvas props: the doorframe writing (IT PICKED US and 30 strokes at chest height, stroke 30 drawn on during S10; WAIT FOR PIP in yellow crayon directly under it; both readable at fov 24), the chalk hopscotch (squares 1 to 5), the mailbox and the letter, the laundry basket and sheet, the empty cat basket. The fridge chart is no longer needed.",
+  "10. Already built for ep30 and reused as they are: red caption words, chat bubbles (three here, all on pip: b01, b20, b21; the first one is up from 0.25 s, so the bubble must not need a warm-up), the HUSS music dip (\"dip\": false on b17), hussBeat (who 'pip' on b24), ots / pov / insert / lowHero / topDown / dutch / pushIn / whipIn, dipWhite, bookend (S53 replays S01's camera turned to face our house, S51 replays S02's), per-shot depth of field and focusPull (S50).",
+  "11. Flash-cuts (S46 to S48): re-stage the earlier shot's scene state at a fixed time of that shot (the doorframe of S10, the path of S09 with the focus moved to my sneakers, the last frame of S05) rather than re-rendering video.",
+  "12. Linter numbers for this script: 56 shots (S01 to S54 plus S44b and S45b), three shots in the first 3 s, two closed circles readable at 2.0 s, HUSS at b02, b07, b13, b17, b24 only, one card, three bubbles, SETUP R exactly twice (S01, S53), SETUP C exactly twice (S02, S51), SETUP L once (S05), SETUP G once (S27), S42 the only shot over 3 s, and one lighting time jump only (the dip to sunrise at b22)."
  ],
- "shot_changes": "Second draft, after the script-doctor pass on the first critic round (8 issues, all applied, none rejected). 54 shots, S01 to S54, renumbered in order; nothing has been built yet, so no ids are retired. Beats are renumbered b01 to b24 (the first draft had 25: its two proof beats and the hit are now b04 and b05). Changed shots: S01 (SETUP L reworked and turned south, Pip in frame 0), S02 (crane from Pip's side in place of the 30 m god shot; tear 0.3 s earlier), S03 (everyone runs), S09 to S12 (the hit, moved up; doorframe tally in place of the kitchen chart), S13 to S15 (one present-tense proof, the postman asleep in the road), S20 to S23 (fix 2: too wide, in too long, won't let go), S25 (her line bent round her slipper), S27 (now the only use of SETUP G), S29 (her ring hops with her and no longer tightens with my steps), S31 to S33 and S35 (the line stretches after my heels and cannot keep up; Dad walks the tongue; no dead forearms), S36 to S38 (b15 reworded), S41 and S42 (Dad in the chain, the postman stays asleep in the road), S44 and S45 (she lets go and hops), S46 and S47 (flashes of the doorframe and the path), S51 (SETUP C again; the frosted postman, pigeon and mug of tea), S52 and S53 (last line 'Except us'; the card ends on the cut to S53). Camera setups used twice on purpose: SETUP L (S01, S53) and SETUP C (S02, S51). Prop inserts: S10, S15, S17, S22, S25, S37, S40, S52 (8), plus the heel-height clue shot S29."
+ "shot_changes": "Third draft: the emotion, clarity and hook pass (script doctor, 6 Dec 2026). 24 beats, same ids. 56 shots: S01 to S54 keep their numbers and two are added, S44b (my hand held up in the ribbon) and S45b (the hug); nothing has been built yet, so no ids are retired. What changed and why. HOOK: frame 0 is now SETUP R, the reach (Pip crying at the far end of a closing corridor of storm, bubble WAIT FOR ME!, my arm out to her); the old frame 0 (SETUP L, me dragging Dad on the line, clue 1) is now the H1 shot S05; S03 looks out of our front door; S07 is behind Pip; S08 is her crying close-up on her three words. EMOTION: one promise is planted three ways in the first 10 s (her bubble, her spoken line, and my answer 'I always wait for Pip' over my waiting sneakers in S09 with her crayon note WAIT FOR PIP on our doorframe in S10), is in frame again at the choice (S37) and pays off in the hug (S45b: 'You waited.' 'I always do.'), which now comes before the reframe; Pip's reveal is 'I was waiting for the cat'; the last shot S53 is frame 0 again with her hand in mine and our front door where she stood, and H5 (S54) is Pip towing me home by my sleeping arm instead of dragging the cat. CLARITY: the washing-line rescue is one idea per line and per shot: S16 I throw, S17 she catches, S18 she ties it on and I pull, S19 HUSS, S20 and S21 she is too scared to let go of the lamp post, S22 one foot slides into the storm and falls asleep, S23 my fault (the short throw, the second throw, 'feet first' and 'too wide' are gone); the climax is one short sentence per shot (S43 to S45); 'charge the gap' is 'charge the storm'; 'Her circle's stopped shrinking, and so has ours' is 'Both circles have stopped shrinking'. Cut to pay for it: 'Ask the postman' and its pigeon coo, 'I twist free', 'behind me', 'and the storm thins to a ribbon' (the picture shows it), Dad's bubble 'Lucky us!' and Grandma June's bubble 'Get inside!' (all three bubbles are now Pip's). Camera setups used twice on purpose: SETUP R (S01, S53) and SETUP C (S02, S51). Prop inserts: S10, S15, S17, S22, S25, S37, S40, S44b, S52 (9), plus the heel-height clue shot S29."
 }
