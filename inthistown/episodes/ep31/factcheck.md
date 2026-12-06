@@ -468,3 +468,17 @@
   - https://www.theclick.gg/fortnite-infinite-battle-pass/ (says Epic hasn't given a Season 1 end date)
 - **Notes:** These dates come from dataminers and leaked schedules. None are announced by Epic.
 - **Date checked:** 2026-12-06
+
+---
+
+## Card and wording used in ep31 "Two Circles" (episodes/ep31/script.json)
+
+- **Red title card (card field on beat b22, on screen 62.8 to 66.5 s of 67.4 s), exact text, one sentence, 15 words:** "Fortnite Infinite's storm can split the map into safe zones, each with its own winner."
+- **Earlier wording (first draft, replaced after the script critic):** "Fortnite Infinite's storm can split the map into separate safe zones. Each one gets a winner." It was two sentences and 16 words on screen for 2.4 s. The new card says the same thing in one sentence and stays up for about 3.7 s.
+- **Claim it rests on:** claim 14 above (CONFIRMED): the Storm can randomly split the map into separate safe zones, each with its own winner.
+- **Two independent sources for the card:** Epic's launch post (https://www.fortnite.com/news/fortnite-infinite-victory-is-only-the-beginning, read through search excerpts) and GameSpot (https://www.gamespot.com/articles/everything-new-in-fortnite-infinite-chapter-8/). Also esports.gg, Sportskeeda and Fortnite Tracker, listed under claim 14.
+- **Why this wording is safe:** it says "can split", gives no number of zones and does not say how often it happens (not published). It does not say "Chapter 8".
+- **What the narration says:** only in-world lines: "But tonight it splits in 2" (b03) and the last line "Everyone runs from it. Except us." (b23). The game is not named in the narration.
+- **Nothing else from the season is used in the episode:** no first person, Runs, vaults, the wall, weapons, skins, place names or dates.
+- **Post caption:** must name "Fortnite Infinite" and carry #fortnite and #fortniteinfinite. No "Chapter 8" in the caption or the hashtags.
+- **Date logged:** 2026-12-06
