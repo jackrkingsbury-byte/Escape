@@ -73,3 +73,8 @@ falling into a black hole). No guns/shooters.
 | 30 | Five Lanterns | mystery → warm twist (v2) | Buffer post 6b0bfd9ed3271b9fa20e0ed6, Sun 29 Nov 12:30 SAST |
 - ep30: 67.9 s, 58 shots, -16 LUFS, video videos/ep30_five_lanterns.mp4. Caption: "Episode 30 🏮 every house lights one
   lantern for every heart inside. ours says 5. there are 4 of us. HUSS! #animation #robloxanimation #storytime #huss #fyp"
+| 31 | Two Circles | Fortnite Infinite trend, emotional (v2) | Buffer post 6b159e21b623788d98c2a6e8, shared now Sun 6 Dec ~19:40 SAST |
+- ep31: 67.4 s, 59 shots, -16 LUFS, video videos/ep31_two_circles.mp4. Facts: episodes/ep31/factcheck.md (only confirmed
+  claims used: Fortnite Infinite's storm can split the map into separate safe zones). Caption: "Episode 31 🌀 the storm split
+  in 2… and my little sister is in the other one. HUSS! #fortnite #fortniteinfinite #animation #storytime #huss"
+- ep30 result after 6 days: 39,938 views, 11,062 likes, 55 shares, 27.9% engagement, 12.5 s average watch (prev best 1,433 views).
