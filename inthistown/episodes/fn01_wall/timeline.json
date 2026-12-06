@@ -1,0 +1,3469 @@
+{
+ "fps": 30,
+ "duration": 57.42,
+ "audio": "episodes/fn01_wall/mix.wav",
+ "beats": [
+  {
+   "id": "b01",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Fortnite Infinite is hiding something behind this wall.",
+   "start": 0.05,
+   "end": 2.603,
+   "words": [
+    {
+     "text": "Fortnite",
+     "start": 0.065,
+     "end": 0.526
+    },
+    {
+     "text": "Infinite",
+     "start": 0.526,
+     "end": 0.935
+    },
+    {
+     "text": "is",
+     "start": 0.935,
+     "end": 1.082
+    },
+    {
+     "text": "hiding",
+     "start": 1.082,
+     "end": 1.439
+    },
+    {
+     "text": "something",
+     "start": 1.439,
+     "end": 1.795
+    },
+    {
+     "text": "behind",
+     "start": 1.795,
+     "end": 2.204
+    },
+    {
+     "text": "this",
+     "start": 2.204,
+     "end": 2.404
+    },
+    {
+     "text": "wall",
+     "start": 2.404,
+     "end": 2.603
+    }
+   ],
+   "line": "L01",
+   "red": [
+    "hiding"
+   ],
+   "slot": "HOOK",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.16
+   },
+   "chip": "FACT",
+   "visual": "Frame 0 is a motion-blur whip into a low angle at the foot of the wall, looking straight up. The wall fills 80% of the frame and its top is lost in haze. Wallside Watch's tiny lit houses sit at the bottom edge for scale. The camera immediately rockets straight up the wall face, getting faster, buttress ribs streaking past. From frame 0 the top third carries the title \"WHAT'S BEHIND THE WALL?\" in yellow Luckiest Guy, so the hook reads with the sound off. On the word \"behind\", a \"?\" glows through the haze above the top edge.",
+   "sound": "whoosh on frame 0, rising riser under the fly-up."
+  },
+  {
+   "id": "b02",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 2.678,
+   "end": 2.938,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 2.678,
+     "end": 2.938
+    }
+   ],
+   "line": "H1",
+   "gate": false,
+   "knock": false,
+   "slot": "HOOK",
+   "visual": "The camera clears the top edge and stops dead. Punch-in. A ring of dust kicks off the parapet. First look over the top: nothing but fog and drifting \"?\" glyphs. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The title text drops away.",
+   "sound": "the HUSS sample, a stone thud, the riser cuts."
+  },
+  {
+   "id": "b03",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Barrier Bay is not an island.",
+   "start": 3.318,
+   "end": 4.517,
+   "words": [
+    {
+     "text": "Barrier",
+     "start": 3.333,
+     "end": 3.599
+    },
+    {
+     "text": "Bay",
+     "start": 3.599,
+     "end": 3.774
+    },
+    {
+     "text": "is",
+     "start": 3.774,
+     "end": 3.902
+    },
+    {
+     "text": "not",
+     "start": 3.902,
+     "end": 4.076
+    },
+    {
+     "text": "an",
+     "start": 4.076,
+     "end": 4.205
+    },
+    {
+     "text": "island",
+     "start": 4.205,
+     "end": 4.517
+    }
+   ],
+   "line": "L02",
+   "red": [
+    "island"
+   ],
+   "slot": "HOOK",
+   "chip": "FACT",
+   "visual": "Hard cut to a top-down view of the whole diorama. The label BARRIER BAY glows in over the middle. A dotted outline draws all the way round the map, as if it were an island, then a red strike line slashes through the dotted outline on the word \"island\".",
+   "sound": "label ping, a pencil-scratch for the strike."
+  },
+  {
+   "id": "b04",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's the walled-off edge of a huge continent.",
+   "start": 4.652,
+   "end": 6.588,
+   "words": [
+    {
+     "text": "It's",
+     "start": 4.667,
+     "end": 4.857
+    },
+    {
+     "text": "the",
+     "start": 4.857,
+     "end": 4.997
+    },
+    {
+     "text": "walled-off",
+     "start": 4.997,
+     "end": 5.337
+    },
+    {
+     "text": "edge",
+     "start": 5.337,
+     "end": 5.527
+    },
+    {
+     "text": "of",
+     "start": 5.527,
+     "end": 5.667
+    },
+    {
+     "text": "a",
+     "start": 5.667,
+     "end": 5.807
+    },
+    {
+     "text": "huge",
+     "start": 5.807,
+     "end": 6.097
+    },
+    {
+     "text": "continent",
+     "start": 6.097,
+     "end": 6.588
+    }
+   ],
+   "line": "L03",
+   "red": [
+    "continent"
+   ],
+   "ph": "\u026ats \u00f0\u0259 w\u02c8\u0254\u02d0ld \u02c8\u0254f \u02c8\u025bd\u0292 \u0259v\u0259 hj\u02c8u\u02d0d\u0292 k\u02c8\u0251\u02d0nt\u026an\u0259nt.",
+   "slot": "HOOK",
+   "chip": "FACT",
+   "visual": "The camera pulls back and tilts toward the east. The diorama turns out to be one corner piece: the ground carries on past the wall as a huge flat plane under fog, with the dotted survey grid fading out. The wall lights up as a bright line with the label THE WALL. The dotted label UNCHARTED CONTINENT fades in over the fog. A pin label WALLSIDE WATCH pops up at the foot of the wall.",
+   "sound": "low boom as the scale is revealed, wind."
+  },
+  {
+   "id": "b05",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Epic's own words: what lies beyond it is a mystery. For now.",
+   "start": 6.743,
+   "end": 10.092,
+   "words": [
+    {
+     "text": "Epic's",
+     "start": 6.758,
+     "end": 7.07
+    },
+    {
+     "text": "own",
+     "start": 7.07,
+     "end": 7.274
+    },
+    {
+     "text": "words",
+     "start": 7.274,
+     "end": 7.532
+    },
+    {
+     "text": "what",
+     "start": 7.532,
+     "end": 7.736
+    },
+    {
+     "text": "lies",
+     "start": 7.736,
+     "end": 7.994
+    },
+    {
+     "text": "beyond",
+     "start": 7.994,
+     "end": 8.36
+    },
+    {
+     "text": "it",
+     "start": 8.36,
+     "end": 8.511
+    },
+    {
+     "text": "is",
+     "start": 8.511,
+     "end": 8.661
+    },
+    {
+     "text": "a",
+     "start": 8.661,
+     "end": 8.812
+    },
+    {
+     "text": "mystery",
+     "start": 8.812,
+     "end": 9.231
+    },
+    {
+     "text": "For",
+     "start": 9.681,
+     "end": 9.887
+    },
+    {
+     "text": "now",
+     "start": 9.887,
+     "end": 10.092
+    }
+   ],
+   "line": "L04",
+   "red": [
+    "mystery"
+   ],
+   "slot": "HOOK",
+   "chip": "FACT",
+   "visual": "Slow push-in over the top of the wall toward the fog. Quote card with the strip \"EPIC, LAUNCH POST\": \"What lies beyond it is a mystery. For now\u2026\" There is a short pause before \"For now\". On those 2 words the rest of the quote dims, \"For now\u2026\" scales up and pulses yellow, and the fog parts a little and closes again.",
+   "sound": "music drops out for the pause, a single low note on \"For now\"."
+  },
+  {
+   "id": "b06",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Nobody has got over it yet.",
+   "start": 10.267,
+   "end": 11.496,
+   "words": [
+    {
+     "text": "Nobody",
+     "start": 10.282,
+     "end": 10.636
+    },
+    {
+     "text": "has",
+     "start": 10.636,
+     "end": 10.808
+    },
+    {
+     "text": "got",
+     "start": 10.808,
+     "end": 10.98
+    },
+    {
+     "text": "over",
+     "start": 10.98,
+     "end": 11.197
+    },
+    {
+     "text": "it",
+     "start": 11.197,
+     "end": 11.324
+    },
+    {
+     "text": "yet",
+     "start": 11.324,
+     "end": 11.496
+    }
+   ],
+   "line": "L05",
+   "red": [
+    "nobody"
+   ],
+   "slot": "HOOK",
+   "chip": "FACT",
+   "visual": "Cut to a flat-on view of the wall face. A big flip counter is stamped on the stone: \"PLAYERS PAST THE WALL: 0\". Small text under it: \"no crossing reported, 6 Dec 2026\". The 0 flickers as if about to change, then stays 0. Do not show anyone climbing, gliding or hitting a barrier: we only know that nobody has reported a crossing.",
+   "sound": "counter clack."
+  },
+  {
+   "id": "b07",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "4 theories. Number 4 is creepy.",
+   "start": 11.631,
+   "end": 13.504,
+   "words": [
+    {
+     "text": "4",
+     "start": 11.646,
+     "end": 11.86
+    },
+    {
+     "text": "theories",
+     "start": 11.86,
+     "end": 12.345
+    },
+    {
+     "text": "Number",
+     "start": 12.535,
+     "end": 12.858
+    },
+    {
+     "text": "4",
+     "start": 12.858,
+     "end": 13.025
+    },
+    {
+     "text": "is",
+     "start": 13.025,
+     "end": 13.181
+    },
+    {
+     "text": "creepy",
+     "start": 13.181,
+     "end": 13.504
+    }
+   ],
+   "line": "L06",
+   "red": [
+    "creepy"
+   ],
+   "slot": "HOOK",
+   "chip": "THEORY",
+   "visual": "4 face-down cards numbered 1 to 4 fan out across the wall face, each landing on a beat. On \"Number 4\", card 4 shakes, its edges glow red and 2 dim lights blink on behind it. The mind-blown meter appears empty under the cards.",
+   "sound": "4 card snaps, a short horror sting on card 4."
+  },
+  {
+   "id": "b08",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Theory 1.",
+   "start": 13.799,
+   "end": 14.371,
+   "words": [
+    {
+     "text": "Theory",
+     "start": 13.814,
+     "end": 14.181
+    },
+    {
+     "text": "1",
+     "start": 14.181,
+     "end": 14.371
+    }
+   ],
+   "line": "L07",
+   "red": [],
+   "slot": "THEORY 1",
+   "chip": "THEORY",
+   "visual": "Theory card slams down: \"THEORY 1\" / \"IT'S JUST A DAM\". Meter: 1 pip of 4. Card 1 flips face-up behind it.",
+   "sound": "card slam whoosh."
+  },
+  {
+   "id": "b09",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's just a dam.",
+   "start": 14.466,
+   "end": 15.217,
+   "words": [
+    {
+     "text": "It's",
+     "start": 14.481,
+     "end": 14.654
+    },
+    {
+     "text": "just",
+     "start": 14.654,
+     "end": 14.917
+    },
+    {
+     "text": "a",
+     "start": 14.917,
+     "end": 15.045
+    },
+    {
+     "text": "dam",
+     "start": 15.045,
+     "end": 15.217
+    }
+   ],
+   "line": "L08",
+   "red": [
+    "dam"
+   ],
+   "slot": "THEORY 1",
+   "chip": "THEORY",
+   "visual": "Cut to a side-on cross-section of the wall, like a school diagram. Illustration: a flat blue cut-out of water rises behind the wall until it is nearly at the top, with a wavy top line and 2 plain fish shapes. On the bay side, the land stays dry.",
+   "sound": "water rush."
+  },
+  {
+   "id": "b10",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Some gaming sites already call it that.",
+   "start": 15.372,
+   "end": 17.121,
+   "words": [
+    {
+     "text": "Some",
+     "start": 15.387,
+     "end": 15.583
+    },
+    {
+     "text": "gaming",
+     "start": 15.583,
+     "end": 15.934
+    },
+    {
+     "text": "sites",
+     "start": 15.934,
+     "end": 16.234
+    },
+    {
+     "text": "already",
+     "start": 16.234,
+     "end": 16.584
+    },
+    {
+     "text": "call",
+     "start": 16.584,
+     "end": 16.781
+    },
+    {
+     "text": "it",
+     "start": 16.781,
+     "end": 16.925
+    },
+    {
+     "text": "that",
+     "start": 16.925,
+     "end": 17.121
+    }
+   ],
+   "line": "L09",
+   "red": [
+    "already"
+   ],
+   "slot": "THEORY 1",
+   "chip": "THEORY",
+   "visual": "Same cross-section. 2 press-clipping chips pop up over the water: \"a giant dam\" with the source Radio Times, and \"a giant dam\" with the source Game Rant. Plain text chips, no site logos.",
+   "sound": "2 paper pops."
+  },
+  {
+   "id": "b11",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "But a dam does not need 2 bosses called Wall Wardens.",
+   "start": 17.276,
+   "end": 19.936,
+   "words": [
+    {
+     "text": "But",
+     "start": 17.291,
+     "end": 17.505
+    },
+    {
+     "text": "a",
+     "start": 17.505,
+     "end": 17.663
+    },
+    {
+     "text": "dam",
+     "start": 17.663,
+     "end": 17.877
+    },
+    {
+     "text": "does",
+     "start": 17.877,
+     "end": 18.09
+    },
+    {
+     "text": "not",
+     "start": 18.09,
+     "end": 18.304
+    },
+    {
+     "text": "need",
+     "start": 18.304,
+     "end": 18.518
+    },
+    {
+     "text": "2",
+     "start": 18.518,
+     "end": 18.687
+    },
+    {
+     "text": "bosses",
+     "start": 18.687,
+     "end": 19.013
+    },
+    {
+     "text": "called",
+     "start": 19.013,
+     "end": 19.284
+    },
+    {
+     "text": "Wall",
+     "start": 19.284,
+     "end": 19.497
+    },
+    {
+     "text": "Wardens",
+     "start": 19.497,
+     "end": 19.936
+    }
+   ],
+   "line": "L10",
+   "red": [
+    "wardens"
+   ],
+   "slot": "THEORY 1",
+   "chip": "FACT",
+   "visual": "The camera drops to the foot of the wall on the bay side. 2 guard silhouettes pop up as stand-up cards, one each side of the frame: chess-rook shapes with a plain shield and spear, nothing like any character from the game. Label over them: \"2 BOSSES NAMED 'WALL WARDEN'\". The blue water cut-out behind the wall gets a big \"?\" stamped on it and drains away.",
+   "sound": "2 heavy footfalls, a \"hmm\" down-note."
+  },
+  {
+   "id": "b12",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Theory 2.",
+   "start": 20.251,
+   "end": 20.836,
+   "words": [
+    {
+     "text": "Theory",
+     "start": 20.266,
+     "end": 20.642
+    },
+    {
+     "text": "2",
+     "start": 20.642,
+     "end": 20.836
+    }
+   ],
+   "line": "L11",
+   "red": [],
+   "slot": "THEORY 2",
+   "chip": "THEORY",
+   "visual": "Theory card: \"THEORY 2\" / \"THE WALL COMES DOWN\". Meter: 2 pips.",
+   "sound": "card slam whoosh."
+  },
+  {
+   "id": "b13",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Some players think the wall comes down, and the map just keeps growing.",
+   "start": 20.931,
+   "end": 23.852,
+   "words": [
+    {
+     "text": "Some",
+     "start": 20.946,
+     "end": 21.136
+    },
+    {
+     "text": "players",
+     "start": 21.136,
+     "end": 21.476
+    },
+    {
+     "text": "think",
+     "start": 21.476,
+     "end": 21.716
+    },
+    {
+     "text": "the",
+     "start": 21.716,
+     "end": 21.856
+    },
+    {
+     "text": "wall",
+     "start": 21.856,
+     "end": 22.046
+    },
+    {
+     "text": "comes",
+     "start": 22.046,
+     "end": 22.286
+    },
+    {
+     "text": "down",
+     "start": 22.286,
+     "end": 22.526
+    },
+    {
+     "text": "and",
+     "start": 22.656,
+     "end": 22.82
+    },
+    {
+     "text": "the",
+     "start": 22.82,
+     "end": 22.94
+    },
+    {
+     "text": "map",
+     "start": 22.94,
+     "end": 23.103
+    },
+    {
+     "text": "just",
+     "start": 23.103,
+     "end": 23.353
+    },
+    {
+     "text": "keeps",
+     "start": 23.353,
+     "end": 23.559
+    },
+    {
+     "text": "growing",
+     "start": 23.559,
+     "end": 23.852
+    }
+   ],
+   "line": "L12",
+   "red": [
+    "down"
+   ],
+   "slot": "THEORY 2",
+   "chip": "THEORY",
+   "visual": "Wide aerial from the bay side, three-quarter angle. A glowing crack zips up the wall. One section tips outward and falls away in chunky slow blocks. Then the camera flies forward through the gap and low over the fog (fly-over): blank map tiles flip up out of the fog one after another like dominoes, each with a plain pictogram (trees, dunes, snow, rooftops) and the word \"NEW?\". The THEORY chip must stay clearly visible for the whole shot, because Epic has never shown the wall breaking.",
+   "sound": "crack, falling stone, a rising run of tile flips.",
+   "extraLine": "\"Infinite = one map that never resets?\""
+  },
+  {
+   "id": "b14",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "An official teaser says: walls were made to be broken.",
+   "start": 24.007,
+   "end": 26.701,
+   "words": [
+    {
+     "text": "An",
+     "start": 24.022,
+     "end": 24.192
+    },
+    {
+     "text": "official",
+     "start": 24.192,
+     "end": 24.606
+    },
+    {
+     "text": "teaser",
+     "start": 24.606,
+     "end": 24.899
+    },
+    {
+     "text": "says",
+     "start": 24.899,
+     "end": 25.13
+    },
+    {
+     "text": "walls",
+     "start": 25.13,
+     "end": 25.422
+    },
+    {
+     "text": "were",
+     "start": 25.422,
+     "end": 25.593
+    },
+    {
+     "text": "made",
+     "start": 25.593,
+     "end": 25.885
+    },
+    {
+     "text": "to",
+     "start": 25.885,
+     "end": 26.056
+    },
+    {
+     "text": "be",
+     "start": 26.056,
+     "end": 26.226
+    },
+    {
+     "text": "broken",
+     "start": 26.226,
+     "end": 26.701
+    }
+   ],
+   "line": "L13",
+   "red": [
+    "broken"
+   ],
+   "ph": "\u02c8\u00e6n \u0259f\u02c8\u026a\u0283\u0259l t\u02c8i\u02d0z\u025a s\u02c8\u025bz: w\u02c8\u0254\u02d0lz w\u025c\u02d0 m\u02cce\u026ad t\u0259bi b\u0279\u02c8o\u028ak\u0259n.",
+   "slot": "THEORY 2",
+   "chip": "EPIC TEASER",
+   "visual": "The camera rises to top-down over the new tiles. Quote card with the strip \"EPIC TEASER CAPTION\": \"Walls were made to be broken.\" Under the card, a stamp lands at an angle: \"THEORY. NOT CONFIRMED BY EPIC.\" Behind the card the crack in the wall keeps glowing. Do not show or imitate Epic's teaser artwork, only the caption text.",
+   "sound": "stamp thud."
+  },
+  {
+   "id": "b15",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Theory 3.",
+   "start": 27.016,
+   "end": 27.658,
+   "words": [
+    {
+     "text": "Theory",
+     "start": 27.031,
+     "end": 27.444
+    },
+    {
+     "text": "3",
+     "start": 27.444,
+     "end": 27.658
+    }
+   ],
+   "line": "L14",
+   "red": [],
+   "slot": "THEORY 3",
+   "chip": "THEORY",
+   "visual": "Theory card: \"THEORY 3\" / \"IT KEEPS SOMETHING OUT\". Meter: 3 pips. The wall is whole again. The light turns to cold dusk.",
+   "sound": "card slam whoosh, music goes darker."
+  },
+  {
+   "id": "b16",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Some players think the wall keeps something dangerous out.",
+   "start": 27.753,
+   "end": 30.244,
+   "words": [
+    {
+     "text": "Some",
+     "start": 27.768,
+     "end": 27.963
+    },
+    {
+     "text": "players",
+     "start": 27.963,
+     "end": 28.312
+    },
+    {
+     "text": "think",
+     "start": 28.312,
+     "end": 28.559
+    },
+    {
+     "text": "the",
+     "start": 28.559,
+     "end": 28.703
+    },
+    {
+     "text": "wall",
+     "start": 28.703,
+     "end": 28.898
+    },
+    {
+     "text": "keeps",
+     "start": 28.898,
+     "end": 29.145
+    },
+    {
+     "text": "something",
+     "start": 29.145,
+     "end": 29.494
+    },
+    {
+     "text": "dangerous",
+     "start": 29.494,
+     "end": 30.049
+    },
+    {
+     "text": "out",
+     "start": 30.049,
+     "end": 30.244
+    }
+   ],
+   "line": "L15",
+   "red": [
+    "dangerous"
+   ],
+   "slot": "THEORY 3",
+   "chip": "THEORY",
+   "visual": "Low camera on the bay side, looking up at the wall with Wallside Watch in the foreground. Beyond the top of the wall, a huge soft dark mass slides slowly through the fog. 3 pairs of dim red lights blink at different heights inside it. No outline, no creature design: just a shape and lights. The wall trembles, dust sifts down, the town's window lights flicker.",
+   "sound": "a deep groan, rattling stone."
+  },
+  {
+   "id": "b17",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "An official teaser says: dangers lie beyond that wall.",
+   "start": 30.399,
+   "end": 33.146,
+   "words": [
+    {
+     "text": "An",
+     "start": 30.414,
+     "end": 30.584
+    },
+    {
+     "text": "official",
+     "start": 30.584,
+     "end": 30.995
+    },
+    {
+     "text": "teaser",
+     "start": 30.995,
+     "end": 31.285
+    },
+    {
+     "text": "says",
+     "start": 31.285,
+     "end": 31.514
+    },
+    {
+     "text": "dangers",
+     "start": 31.514,
+     "end": 32.046
+    },
+    {
+     "text": "lie",
+     "start": 32.046,
+     "end": 32.276
+    },
+    {
+     "text": "beyond",
+     "start": 32.276,
+     "end": 32.687
+    },
+    {
+     "text": "that",
+     "start": 32.687,
+     "end": 32.917
+    },
+    {
+     "text": "wall",
+     "start": 32.917,
+     "end": 33.146
+    }
+   ],
+   "line": "L16",
+   "red": [
+    "dangers"
+   ],
+   "ph": "\u02c8\u00e6n \u0259f\u02c8\u026a\u0283\u0259l t\u02c8i\u02d0z\u025a s\u02c8\u025bz: d\u02c8e\u026and\u0292\u025az l\u02c8a\u026a b\u1d7bj\u02cc\u0254nd \u00f0\u00e6t w\u02c8\u0254\u02d0l.",
+   "slot": "THEORY 3",
+   "chip": "EPIC TEASER",
+   "visual": "The camera cranes slowly up the wall face. Quote card with the strip \"EPIC TEASER CAPTION\": \"Dangers lie beyond that Wall.\" The red lights in the fog go out one by one.",
+   "sound": "low pulse."
+  },
+  {
+   "id": "b18",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Another shows a glowing beam rising behind it.",
+   "start": 33.301,
+   "end": 35.395,
+   "words": [
+    {
+     "text": "Another",
+     "start": 33.316,
+     "end": 33.607
+    },
+    {
+     "text": "shows",
+     "start": 33.607,
+     "end": 33.848
+    },
+    {
+     "text": "a",
+     "start": 33.848,
+     "end": 33.989
+    },
+    {
+     "text": "glowing",
+     "start": 33.989,
+     "end": 34.33
+    },
+    {
+     "text": "beam",
+     "start": 34.33,
+     "end": 34.521
+    },
+    {
+     "text": "rising",
+     "start": 34.521,
+     "end": 34.862
+    },
+    {
+     "text": "behind",
+     "start": 34.862,
+     "end": 35.254
+    },
+    {
+     "text": "it",
+     "start": 35.254,
+     "end": 35.395
+    }
+   ],
+   "line": "L17",
+   "red": [
+    "beam"
+   ],
+   "slot": "THEORY 3",
+   "chip": "EPIC TEASER",
+   "visual": "The camera reaches the top of the wall. Deep in the fog a point of light appears, then a beam fires straight up into the clouds. Colour: white-gold. Do not make it pink or blue, the sources disagree on the colour. Small quote chip under the theory tab: \"The Wall has a few secrets.\"",
+   "sound": "charging hum that climbs with the beam."
+  },
+  {
+   "id": "b19",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 35.47,
+   "end": 35.73,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 35.47,
+     "end": 35.73
+    }
+   ],
+   "line": "H2",
+   "gate": false,
+   "knock": false,
+   "slot": "THEORY 3",
+   "visual": "The beam punches through the cloud layer. A shock ring races outward and pushes the fog back for 0.3 s, then the fog rolls in again before anything can be seen. Punch-in on the beam. Yellow \"HUSS!\" stamp. 0.3 s slow motion.",
+   "sound": "the HUSS sample, a bright impact, the hum cuts."
+  },
+  {
+   "id": "b20",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Theory 4.",
+   "start": 36.11,
+   "end": 36.697,
+   "words": [
+    {
+     "text": "Theory",
+     "start": 36.125,
+     "end": 36.502
+    },
+    {
+     "text": "4",
+     "start": 36.502,
+     "end": 36.697
+    }
+   ],
+   "line": "L18",
+   "red": [],
+   "slot": "THEORY 4",
+   "chip": "THEORY",
+   "visual": "Theory card: \"THEORY 4\" / \"IT'S WATCHING US\". Meter: all 4 pips, the last one overshoots and shakes. The card glitches as it lands. Night.",
+   "sound": "card slam, then the music drops to a low drone."
+  },
+  {
+   "id": "b21",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Some lore fans think the wall is watching us.",
+   "start": 36.792,
+   "end": 38.696,
+   "words": [
+    {
+     "text": "Some",
+     "start": 36.807,
+     "end": 37.005
+    },
+    {
+     "text": "lore",
+     "start": 37.005,
+     "end": 37.204
+    },
+    {
+     "text": "fans",
+     "start": 37.204,
+     "end": 37.454
+    },
+    {
+     "text": "think",
+     "start": 37.454,
+     "end": 37.705
+    },
+    {
+     "text": "the",
+     "start": 37.705,
+     "end": 37.851
+    },
+    {
+     "text": "wall",
+     "start": 37.851,
+     "end": 38.049
+    },
+    {
+     "text": "is",
+     "start": 38.049,
+     "end": 38.195
+    },
+    {
+     "text": "watching",
+     "start": 38.195,
+     "end": 38.55
+    },
+    {
+     "text": "us",
+     "start": 38.55,
+     "end": 38.696
+    }
+   ],
+   "line": "L19",
+   "red": [
+    "watching"
+   ],
+   "slot": "THEORY 4",
+   "chip": "THEORY",
+   "visual": "Straight-on view of the wall from the bay. The amber lights along the top switch off one by one, left to right. Then a horizontal slit of light opens across the wall face like an eyelid, and a plain eye shape (an ellipse and a circle, nothing more) looks left, then right. A pale scan cone sweeps across the toy towns.",
+   "sound": "lights clicking off, a slow mechanical whirr."
+  },
+  {
+   "id": "b22",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Leakers claim a quest line asks: why can't we leave Barrier Bay?",
+   "start": 38.851,
+   "end": 41.879,
+   "words": [
+    {
+     "text": "Leakers",
+     "start": 38.866,
+     "end": 39.186
+    },
+    {
+     "text": "claim",
+     "start": 39.186,
+     "end": 39.507
+    },
+    {
+     "text": "a",
+     "start": 39.507,
+     "end": 39.661
+    },
+    {
+     "text": "quest",
+     "start": 39.661,
+     "end": 39.981
+    },
+    {
+     "text": "line",
+     "start": 39.981,
+     "end": 40.246
+    },
+    {
+     "text": "asks",
+     "start": 40.246,
+     "end": 40.511
+    },
+    {
+     "text": "why",
+     "start": 40.511,
+     "end": 40.72
+    },
+    {
+     "text": "can't",
+     "start": 40.72,
+     "end": 40.985
+    },
+    {
+     "text": "we",
+     "start": 40.985,
+     "end": 41.14
+    },
+    {
+     "text": "leave",
+     "start": 41.14,
+     "end": 41.35
+    },
+    {
+     "text": "Barrier",
+     "start": 41.35,
+     "end": 41.67
+    },
+    {
+     "text": "Bay?",
+     "start": 41.67,
+     "end": 41.879
+    }
+   ],
+   "line": "L20",
+   "red": [
+    "leave"
+   ],
+   "slot": "THEORY 4",
+   "chip": "LEAK",
+   "visual": "Top-down view of the map with the eye still glowing on the wall line. Quote card with the orange strip \"LEAKED QUEST LINE\": \"What IS this Wall, and why can't we leave Barrier Bay?\" Small text under it: \"posted by dataminers, not confirmed by Epic\". On the map, dotted arrows head from the towns toward the wall, touch it and curl back.",
+   "sound": "typewriter ticks as the quote appears."
+  },
+  {
+   "id": "b23",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And dataminers found a character who swears it's definitely not an alien intelligence watching us.",
+   "start": 42.034,
+   "end": 47.187,
+   "words": [
+    {
+     "text": "And",
+     "start": 42.049,
+     "end": 42.269
+    },
+    {
+     "text": "dataminers",
+     "start": 42.269,
+     "end": 42.95
+    },
+    {
+     "text": "found",
+     "start": 42.95,
+     "end": 43.285
+    },
+    {
+     "text": "a",
+     "start": 43.285,
+     "end": 43.446
+    },
+    {
+     "text": "character",
+     "start": 43.446,
+     "end": 43.897
+    },
+    {
+     "text": "who",
+     "start": 43.897,
+     "end": 44.058
+    },
+    {
+     "text": "swears",
+     "start": 44.058,
+     "end": 44.393
+    },
+    {
+     "text": "it's",
+     "start": 44.393,
+     "end": 44.612
+    },
+    {
+     "text": "definitely",
+     "start": 44.612,
+     "end": 45.178
+    },
+    {
+     "text": "not",
+     "start": 45.178,
+     "end": 45.397
+    },
+    {
+     "text": "an",
+     "start": 45.397,
+     "end": 45.559
+    },
+    {
+     "text": "alien",
+     "start": 45.559,
+     "end": 45.952
+    },
+    {
+     "text": "intelligence",
+     "start": 45.952,
+     "end": 46.633
+    },
+    {
+     "text": "watching",
+     "start": 46.633,
+     "end": 47.025
+    },
+    {
+     "text": "us",
+     "start": 47.025,
+     "end": 47.187
+    }
+   ],
+   "line": "L21",
+   "red": [
+    "alien"
+   ],
+   "slot": "THEORY 4",
+   "chip": "LEAK",
+   "visual": "A plain pictogram person (a circle head and shoulders, no face, no costume) stands at the foot of the wall with a speech bubble. The bubble types out, with the orange strip \"LEAKED CHARACTER LINE\": \"It's definitely not an alien intelligence watchin' us for its faraway masters. No siree.\" While it types, the eye on the wall above slowly turns down to look at the pictogram.",
+   "sound": "typewriter ticks, the whirr of the eye turning."
+  },
+  {
+   "id": "b24",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Very convincing.",
+   "start": 47.462,
+   "end": 48.268,
+   "words": [
+    {
+     "text": "Very",
+     "start": 47.477,
+     "end": 47.737
+    },
+    {
+     "text": "convincing",
+     "start": 47.737,
+     "end": 48.268
+    }
+   ],
+   "line": "L22",
+   "red": [
+    "convincing"
+   ],
+   "slot": "THEORY 4",
+   "amb": "none",
+   "ambFade": 0.3,
+   "chip": "LEAK",
+   "visual": "Hard cut to an extreme close-up of the wall's eye. It blinks once. Cut back for 6 frames: one sweat drop on the pictogram's head.",
+   "sound": "silence except one dry click on the blink."
+  },
+  {
+   "id": "b25",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "So maybe the wall is not keeping something out.",
+   "start": 48.483,
+   "end": 50.444,
+   "words": [
+    {
+     "text": "So",
+     "start": 48.498,
+     "end": 48.686
+    },
+    {
+     "text": "maybe",
+     "start": 48.686,
+     "end": 48.974
+    },
+    {
+     "text": "the",
+     "start": 48.974,
+     "end": 49.113
+    },
+    {
+     "text": "wall",
+     "start": 49.113,
+     "end": 49.302
+    },
+    {
+     "text": "is",
+     "start": 49.302,
+     "end": 49.441
+    },
+    {
+     "text": "not",
+     "start": 49.441,
+     "end": 49.63
+    },
+    {
+     "text": "keeping",
+     "start": 49.63,
+     "end": 49.918
+    },
+    {
+     "text": "something",
+     "start": 49.918,
+     "end": 50.256
+    },
+    {
+     "text": "out",
+     "start": 50.256,
+     "end": 50.444
+    }
+   ],
+   "line": "L23",
+   "red": [
+    "out"
+   ],
+   "slot": "THEORY 4",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.16
+   },
+   "ambFade": 0.6,
+   "chip": "THEORY",
+   "visual": "Top-down. Red arrows push at the wall from the fog side, the way theory 3 said. Then they fade to nothing.",
+   "sound": "the drone thins out."
+  },
+  {
+   "id": "b26",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Maybe it's keeping us in.",
+   "start": 50.639,
+   "end": 51.632,
+   "words": [
+    {
+     "text": "Maybe",
+     "start": 50.654,
+     "end": 50.924
+    },
+    {
+     "text": "it's",
+     "start": 50.924,
+     "end": 51.101
+    },
+    {
+     "text": "keeping",
+     "start": 51.101,
+     "end": 51.372
+    },
+    {
+     "text": "us",
+     "start": 51.372,
+     "end": 51.502
+    },
+    {
+     "text": "in",
+     "start": 51.502,
+     "end": 51.632
+    }
+   ],
+   "line": "L24",
+   "red": [
+    "in"
+   ],
+   "slot": "THEORY 4",
+   "amb": "none",
+   "ambFade": 0.5,
+   "chip": "THEORY",
+   "visual": "The arrows come back pointing the other way, from the towns toward the wall, and stop against it. The camera pulls straight up, fast. The wall line stretches at both ends and bends round the whole map like a bracket closing. A pin label \"US\" drops onto Barrier Bay.",
+   "sound": "a rising metal scrape, then a held breath of near-silence before H3."
+  },
+  {
+   "id": "b27",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS! HUSS!",
+   "start": 52.147,
+   "end": 52.617,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 52.147,
+     "end": 52.407
+    },
+    {
+     "text": "HUSS!",
+     "start": 52.357,
+     "end": 52.617
+    }
+   ],
+   "line": "H3",
+   "gate": false,
+   "knock": false,
+   "slot": "THEORY 4",
+   "visual": "Hit 1: bars slam down across the top-down map, so the whole diorama sits in a cage. Punch-in, \"HUSS!\" stamp. Hit 2: cut to the eye on the wall as it snaps round to look straight into the camera. Punch-in to an extreme close-up, second \"HUSS!\" stamp. 0.3 s slow motion on the second hit.",
+   "sound": "the HUSS sample twice, a metal clang on each, a sub drop."
+  },
+  {
+   "id": "b28",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Which one is it?",
+   "start": 53.107,
+   "end": 53.634,
+   "words": [
+    {
+     "text": "Which",
+     "start": 53.122,
+     "end": 53.295
+    },
+    {
+     "text": "one",
+     "start": 53.295,
+     "end": 53.432
+    },
+    {
+     "text": "is",
+     "start": 53.432,
+     "end": 53.533
+    },
+    {
+     "text": "it?",
+     "start": 53.533,
+     "end": 53.634
+    }
+   ],
+   "line": "L25",
+   "red": [
+    "which"
+   ],
+   "slot": "ENDING",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.16
+   },
+   "ambFade": 0.6,
+   "chip": "THEORY",
+   "visual": "Flat-on view of the wall face. The 4 cards from L06 flip face-up in a 2 by 2 grid, one per word, each with a big number and its silhouette: 1 a wave (DAM), 2 map tiles with an arrow (BIGGER MAP), 3 red lights in fog (DANGER), 4 an eye behind bars (CAGE).",
+   "sound": "4 fast card snaps, the music comes back up."
+  },
+  {
+   "id": "b29",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Comment 1, 2, 3 or 4.",
+   "start": 53.769,
+   "end": 55.598,
+   "words": [
+    {
+     "text": "Comment",
+     "start": 53.784,
+     "end": 54.181
+    },
+    {
+     "text": "1",
+     "start": 54.181,
+     "end": 54.357
+    },
+    {
+     "text": "2",
+     "start": 54.487,
+     "end": 54.816
+    },
+    {
+     "text": "3",
+     "start": 54.946,
+     "end": 55.168
+    },
+    {
+     "text": "or",
+     "start": 55.168,
+     "end": 55.376
+    },
+    {
+     "text": "4",
+     "start": 55.376,
+     "end": 55.598
+    }
+   ],
+   "line": "L26",
+   "red": [
+    "comment"
+   ],
+   "slot": "ENDING",
+   "chip": "THEORY",
+   "visual": "Each card pulses and jumps forward as its number is spoken. A plain comment-bubble pictogram appears lower left with an arrow pointing down toward the comment button. Text above the cards: \"WHICH ONE? 1, 2, 3 OR 4\".",
+   "sound": "4 rising pings."
+  },
+  {
+   "id": "b30",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Or tell me theory 5.",
+   "start": 55.753,
+   "end": 56.705,
+   "words": [
+    {
+     "text": "Or",
+     "start": 55.768,
+     "end": 55.912
+    },
+    {
+     "text": "tell",
+     "start": 55.912,
+     "end": 56.108
+    },
+    {
+     "text": "me",
+     "start": 56.108,
+     "end": 56.252
+    },
+    {
+     "text": "theory",
+     "start": 56.252,
+     "end": 56.55
+    },
+    {
+     "text": "5",
+     "start": 56.55,
+     "end": 56.705
+    }
+   ],
+   "line": "L27",
+   "red": [
+    "5"
+   ],
+   "slot": "ENDING",
+   "chip": "THEORY",
+   "visual": "A fifth card slides in face-down in front of the others, marked \"5 ?\". The camera drifts past it, up and over the top of the wall, and out into the fog. In the last 6 frames a single light switches on, deep in the fog. Hard cut on the light. The cut lands on frame 0's whip, so the video loops.",
+   "sound": "wind, one soft tone on the light, cut."
+  }
+ ],
+ "words": [
+  {
+   "text": "Fortnite",
+   "start": 0.065,
+   "end": 0.526,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Infinite",
+   "start": 0.526,
+   "end": 0.935,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 0.935,
+   "end": 1.082,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "hiding",
+   "start": 1.082,
+   "end": 1.439,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "something",
+   "start": 1.439,
+   "end": 1.795,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "behind",
+   "start": 1.795,
+   "end": 2.204,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "this",
+   "start": 2.204,
+   "end": 2.404,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "wall",
+   "start": 2.404,
+   "end": 2.603,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "HUSS!",
+   "start": 2.678,
+   "end": 2.938,
+   "beat": "b02",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "Barrier",
+   "start": 3.333,
+   "end": 3.599,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Bay",
+   "start": 3.599,
+   "end": 3.774,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 3.774,
+   "end": 3.902,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "not",
+   "start": 3.902,
+   "end": 4.076,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "an",
+   "start": 4.076,
+   "end": 4.205,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "island",
+   "start": 4.205,
+   "end": 4.517,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "It's",
+   "start": 4.667,
+   "end": 4.857,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "the",
+   "start": 4.857,
+   "end": 4.997,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "walled-off",
+   "start": 4.997,
+   "end": 5.337,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "edge",
+   "start": 5.337,
+   "end": 5.527,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "of",
+   "start": 5.527,
+   "end": 5.667,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "a",
+   "start": 5.667,
+   "end": 5.807,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "huge",
+   "start": 5.807,
+   "end": 6.097,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "continent",
+   "start": 6.097,
+   "end": 6.588,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Epic's",
+   "start": 6.758,
+   "end": 7.07,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "own",
+   "start": 7.07,
+   "end": 7.274,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "words",
+   "start": 7.274,
+   "end": 7.532,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "what",
+   "start": 7.532,
+   "end": 7.736,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "lies",
+   "start": 7.736,
+   "end": 7.994,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "beyond",
+   "start": 7.994,
+   "end": 8.36,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "it",
+   "start": 8.36,
+   "end": 8.511,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "is",
+   "start": 8.511,
+   "end": 8.661,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "a",
+   "start": 8.661,
+   "end": 8.812,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "mystery",
+   "start": 8.812,
+   "end": 9.231,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "For",
+   "start": 9.681,
+   "end": 9.887,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "now",
+   "start": 9.887,
+   "end": 10.092,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "Nobody",
+   "start": 10.282,
+   "end": 10.636,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "has",
+   "start": 10.636,
+   "end": 10.808,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "got",
+   "start": 10.808,
+   "end": 10.98,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "over",
+   "start": 10.98,
+   "end": 11.197,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "it",
+   "start": 11.197,
+   "end": 11.324,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "yet",
+   "start": 11.324,
+   "end": 11.496,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "4",
+   "start": 11.646,
+   "end": 11.86,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "theories",
+   "start": 11.86,
+   "end": 12.345,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Number",
+   "start": 12.535,
+   "end": 12.858,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "4",
+   "start": 12.858,
+   "end": 13.025,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "is",
+   "start": 13.025,
+   "end": 13.181,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "creepy",
+   "start": 13.181,
+   "end": 13.504,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Theory",
+   "start": 13.814,
+   "end": 14.181,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "1",
+   "start": 14.181,
+   "end": 14.371,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "It's",
+   "start": 14.481,
+   "end": 14.654,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "just",
+   "start": 14.654,
+   "end": 14.917,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "a",
+   "start": 14.917,
+   "end": 15.045,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "dam",
+   "start": 15.045,
+   "end": 15.217,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Some",
+   "start": 15.387,
+   "end": 15.583,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "gaming",
+   "start": 15.583,
+   "end": 15.934,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "sites",
+   "start": 15.934,
+   "end": 16.234,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "already",
+   "start": 16.234,
+   "end": 16.584,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "call",
+   "start": 16.584,
+   "end": 16.781,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "it",
+   "start": 16.781,
+   "end": 16.925,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "that",
+   "start": 16.925,
+   "end": 17.121,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "But",
+   "start": 17.291,
+   "end": 17.505,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "a",
+   "start": 17.505,
+   "end": 17.663,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "dam",
+   "start": 17.663,
+   "end": 17.877,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "does",
+   "start": 17.877,
+   "end": 18.09,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "not",
+   "start": 18.09,
+   "end": 18.304,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "need",
+   "start": 18.304,
+   "end": 18.518,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "2",
+   "start": 18.518,
+   "end": 18.687,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "bosses",
+   "start": 18.687,
+   "end": 19.013,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "called",
+   "start": 19.013,
+   "end": 19.284,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Wall",
+   "start": 19.284,
+   "end": 19.497,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Wardens",
+   "start": 19.497,
+   "end": 19.936,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Theory",
+   "start": 20.266,
+   "end": 20.642,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "2",
+   "start": 20.642,
+   "end": 20.836,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Some",
+   "start": 20.946,
+   "end": 21.136,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "players",
+   "start": 21.136,
+   "end": 21.476,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "think",
+   "start": 21.476,
+   "end": 21.716,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 21.716,
+   "end": 21.856,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "wall",
+   "start": 21.856,
+   "end": 22.046,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "comes",
+   "start": 22.046,
+   "end": 22.286,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "down",
+   "start": 22.286,
+   "end": 22.526,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "and",
+   "start": 22.656,
+   "end": 22.82,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "the",
+   "start": 22.82,
+   "end": 22.94,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "map",
+   "start": 22.94,
+   "end": 23.103,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "just",
+   "start": 23.103,
+   "end": 23.353,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "keeps",
+   "start": 23.353,
+   "end": 23.559,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "growing",
+   "start": 23.559,
+   "end": 23.852,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "An",
+   "start": 24.022,
+   "end": 24.192,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "official",
+   "start": 24.192,
+   "end": 24.606,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "teaser",
+   "start": 24.606,
+   "end": 24.899,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "says",
+   "start": 24.899,
+   "end": 25.13,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "walls",
+   "start": 25.13,
+   "end": 25.422,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "were",
+   "start": 25.422,
+   "end": 25.593,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "made",
+   "start": 25.593,
+   "end": 25.885,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "to",
+   "start": 25.885,
+   "end": 26.056,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "be",
+   "start": 26.056,
+   "end": 26.226,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "broken",
+   "start": 26.226,
+   "end": 26.701,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Theory",
+   "start": 27.031,
+   "end": 27.444,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "3",
+   "start": 27.444,
+   "end": 27.658,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Some",
+   "start": 27.768,
+   "end": 27.963,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "players",
+   "start": 27.963,
+   "end": 28.312,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "think",
+   "start": 28.312,
+   "end": 28.559,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 28.559,
+   "end": 28.703,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "wall",
+   "start": 28.703,
+   "end": 28.898,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "keeps",
+   "start": 28.898,
+   "end": 29.145,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "something",
+   "start": 29.145,
+   "end": 29.494,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "dangerous",
+   "start": 29.494,
+   "end": 30.049,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "out",
+   "start": 30.049,
+   "end": 30.244,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "An",
+   "start": 30.414,
+   "end": 30.584,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "official",
+   "start": 30.584,
+   "end": 30.995,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "teaser",
+   "start": 30.995,
+   "end": 31.285,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "says",
+   "start": 31.285,
+   "end": 31.514,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "dangers",
+   "start": 31.514,
+   "end": 32.046,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "lie",
+   "start": 32.046,
+   "end": 32.276,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "beyond",
+   "start": 32.276,
+   "end": 32.687,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "that",
+   "start": 32.687,
+   "end": 32.917,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "wall",
+   "start": 32.917,
+   "end": 33.146,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Another",
+   "start": 33.316,
+   "end": 33.607,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "shows",
+   "start": 33.607,
+   "end": 33.848,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "a",
+   "start": 33.848,
+   "end": 33.989,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "glowing",
+   "start": 33.989,
+   "end": 34.33,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "beam",
+   "start": 34.33,
+   "end": 34.521,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "rising",
+   "start": 34.521,
+   "end": 34.862,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "behind",
+   "start": 34.862,
+   "end": 35.254,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "it",
+   "start": 35.254,
+   "end": 35.395,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "HUSS!",
+   "start": 35.47,
+   "end": 35.73,
+   "beat": "b19",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "Theory",
+   "start": 36.125,
+   "end": 36.502,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "4",
+   "start": 36.502,
+   "end": 36.697,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Some",
+   "start": 36.807,
+   "end": 37.005,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "lore",
+   "start": 37.005,
+   "end": 37.204,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "fans",
+   "start": 37.204,
+   "end": 37.454,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "think",
+   "start": 37.454,
+   "end": 37.705,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "the",
+   "start": 37.705,
+   "end": 37.851,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "wall",
+   "start": 37.851,
+   "end": 38.049,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "is",
+   "start": 38.049,
+   "end": 38.195,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "watching",
+   "start": 38.195,
+   "end": 38.55,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "us",
+   "start": 38.55,
+   "end": 38.696,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Leakers",
+   "start": 38.866,
+   "end": 39.186,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "claim",
+   "start": 39.186,
+   "end": 39.507,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "a",
+   "start": 39.507,
+   "end": 39.661,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "quest",
+   "start": 39.661,
+   "end": 39.981,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "line",
+   "start": 39.981,
+   "end": 40.246,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "asks",
+   "start": 40.246,
+   "end": 40.511,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "why",
+   "start": 40.511,
+   "end": 40.72,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "can't",
+   "start": 40.72,
+   "end": 40.985,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "we",
+   "start": 40.985,
+   "end": 41.14,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "leave",
+   "start": 41.14,
+   "end": 41.35,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Barrier",
+   "start": 41.35,
+   "end": 41.67,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Bay?",
+   "start": 41.67,
+   "end": 41.879,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "And",
+   "start": 42.049,
+   "end": 42.269,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "dataminers",
+   "start": 42.269,
+   "end": 42.95,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "found",
+   "start": 42.95,
+   "end": 43.285,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 43.285,
+   "end": 43.446,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "character",
+   "start": 43.446,
+   "end": 43.897,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "who",
+   "start": 43.897,
+   "end": 44.058,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "swears",
+   "start": 44.058,
+   "end": 44.393,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "it's",
+   "start": 44.393,
+   "end": 44.612,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "definitely",
+   "start": 44.612,
+   "end": 45.178,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "not",
+   "start": 45.178,
+   "end": 45.397,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "an",
+   "start": 45.397,
+   "end": 45.559,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "alien",
+   "start": 45.559,
+   "end": 45.952,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "intelligence",
+   "start": 45.952,
+   "end": 46.633,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "watching",
+   "start": 46.633,
+   "end": 47.025,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "us",
+   "start": 47.025,
+   "end": 47.187,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "Very",
+   "start": 47.477,
+   "end": 47.737,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "convincing",
+   "start": 47.737,
+   "end": 48.268,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "So",
+   "start": 48.498,
+   "end": 48.686,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "maybe",
+   "start": 48.686,
+   "end": 48.974,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "the",
+   "start": 48.974,
+   "end": 49.113,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "wall",
+   "start": 49.113,
+   "end": 49.302,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "is",
+   "start": 49.302,
+   "end": 49.441,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "not",
+   "start": 49.441,
+   "end": 49.63,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "keeping",
+   "start": 49.63,
+   "end": 49.918,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "something",
+   "start": 49.918,
+   "end": 50.256,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "out",
+   "start": 50.256,
+   "end": 50.444,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Maybe",
+   "start": 50.654,
+   "end": 50.924,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "it's",
+   "start": 50.924,
+   "end": 51.101,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "keeping",
+   "start": 51.101,
+   "end": 51.372,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "us",
+   "start": 51.372,
+   "end": 51.502,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "in",
+   "start": 51.502,
+   "end": 51.632,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "HUSS!",
+   "start": 52.147,
+   "end": 52.407,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "HUSS!",
+   "start": 52.357,
+   "end": 52.617,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 1
+  },
+  {
+   "text": "Which",
+   "start": 53.122,
+   "end": 53.295,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "one",
+   "start": 53.295,
+   "end": 53.432,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 53.432,
+   "end": 53.533,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "it?",
+   "start": 53.533,
+   "end": 53.634,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Comment",
+   "start": 53.784,
+   "end": 54.181,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "1",
+   "start": 54.181,
+   "end": 54.357,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "2",
+   "start": 54.487,
+   "end": 54.816,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "3",
+   "start": 54.946,
+   "end": 55.168,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "or",
+   "start": 55.168,
+   "end": 55.376,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "4",
+   "start": 55.376,
+   "end": 55.598,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Or",
+   "start": 55.768,
+   "end": 55.912,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tell",
+   "start": 55.912,
+   "end": 56.108,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "me",
+   "start": 56.108,
+   "end": 56.252,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "theory",
+   "start": 56.252,
+   "end": 56.55,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "5",
+   "start": 56.55,
+   "end": 56.705,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  }
+ ],
+ "music": [
+  {
+   "t": -0.03,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 2.598,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 3.238,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 26.936,
+   "mode": "cine_heart"
+  },
+  {
+   "t": 35.39,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 36.03,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 47.382,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 48.403,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 50.559,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 53.027,
+   "mode": "cine_drone"
+  }
+ ],
+ "markers": {
+  "l01_whip": 0.05,
+  "l01_flyup": 0.17,
+  "l01_qglow": 1.795,
+  "h1_hit": 2.678,
+  "l02_topdown": 3.318,
+  "l02_label": 3.418,
+  "l02_outline": 3.902,
+  "l02_strike": 4.205,
+  "l03_pullback": 4.652,
+  "l03_wallline": 4.997,
+  "l03_continent": 6.097,
+  "l03_watchpin": 6.588,
+  "l04_pushin": 6.743,
+  "l04_quote": 7.532,
+  "l04_fornow": 9.631,
+  "l05_wallface": 10.267,
+  "l05_counter": 10.317,
+  "l05_flicker": 11.324,
+  "l06_cards": 11.631,
+  "l06_card1": 11.631,
+  "l06_card2": 11.86,
+  "l06_card3": 12.11,
+  "l06_card4": 12.535,
+  "l07_card": 13.799,
+  "l08_xsection": 14.466,
+  "l08_water": 14.566,
+  "l09_chip1": 15.934,
+  "l09_chip2": 16.584,
+  "l10_drop": 17.276,
+  "l10_guard1": 18.687,
+  "l10_guard2": 19.013,
+  "l10_label": 19.284,
+  "l10_drain": 19.797,
+  "l11_card": 20.251,
+  "l12_aerial": 20.931,
+  "l12_crack": 21.856,
+  "l12_fall": 22.286,
+  "l12_flythrough": 22.94,
+  "l12_tiles": 23.353,
+  "l13_rise": 24.007,
+  "l13_quote": 25.13,
+  "l13_stamp": 26.476,
+  "l14_card": 27.016,
+  "l14_dusk": 27.016,
+  "l15_lowcam": 27.753,
+  "l15_mass": 28.703,
+  "l15_redlights": 29.145,
+  "l15_tremble": 29.494,
+  "l16_crane": 30.399,
+  "l16_quote": 31.514,
+  "l16_lightsout": 32.276,
+  "l17_top": 33.301,
+  "l17_point": 33.989,
+  "l17_beam": 34.521,
+  "l17_secrets": 34.33,
+  "h2_hit": 35.47,
+  "l18_card": 36.11,
+  "l18_night": 36.11,
+  "l19_straight": 36.792,
+  "l19_lightsoff": 36.792,
+  "l19_eyeopen": 38.195,
+  "l19_scan": 38.696,
+  "l20_topdown": 38.851,
+  "l20_quote": 40.511,
+  "l20_arrows": 41.14,
+  "l21_pictogram": 42.034,
+  "l21_bubble": 44.058,
+  "l21_eyeturn": 45.559,
+  "l22_eyecu": 47.462,
+  "l22_blink": 47.737,
+  "l22_sweat": 48.268,
+  "l23_arrowsin": 48.483,
+  "l23_fade": 50.256,
+  "l24_arrowsback": 50.639,
+  "l24_pullup": 51.101,
+  "l24_bracket": 51.372,
+  "l24_uspin": 51.502,
+  "h3_hit1": 52.147,
+  "h3_hit2": 52.357,
+  "l25_grid": 53.107,
+  "l25_flip1": 53.122,
+  "l25_flip2": 53.295,
+  "l25_flip3": 53.432,
+  "l25_flip4": 53.533,
+  "l26_n1": 54.181,
+  "l26_n2": 54.487,
+  "l26_n3": 54.946,
+  "l26_n4": 55.376,
+  "l26_bubble": 53.784,
+  "l27_card5": 55.753,
+  "l27_drift": 55.912,
+  "l27_light": 57.205
+ },
+ "title": "What's Behind the Wall? 4 Theories, Ranked",
+ "amb": [
+  {
+   "t": 0.0,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.16
+   }
+  },
+  {
+   "t": 47.362,
+   "bed": "none"
+  },
+  {
+   "t": 48.383,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.16
+   }
+  },
+  {
+   "t": 50.539,
+   "bed": "none"
+  },
+  {
+   "t": 53.007,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.16
+   }
+  }
+ ]
+}
