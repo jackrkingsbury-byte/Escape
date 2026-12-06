@@ -128,7 +128,7 @@ export const shots = [
 
   // S18 — 'Then she ties it on, and I pull': POV with my fists on the cord; across the mist Pip loops it round her
   // waist and holds up a shaking thumb; I pull; the POV tips down to my sneakers on the gold line (bulged round them)
-  { name: 'S18 POV tie + pull', start: 's18', ...E.LIT.dusk, options: { ...E.LIT.dusk.options, stormK: 0.75, cardK: 0.25, sheetK: 0.4 },
+  { name: 'S18 POV tie + pull', start: 's18', ...E.LIT.dusk, options: { ...E.LIT.dusk.options, stormK: 0.5, cardK: 0.15, sheetK: 0.15 },
     cast: ['me', 'pip', 'cat', 'postman', 'pigeon'],
     update(ctx, lt, u) {
       const t = ctx.t;
@@ -137,36 +137,53 @@ export const shots = [
       const gy0 = E.groundY(0.25, 18.25);
       const pull = smooth(clamp((t - T(ctx, E.EV.pull)) / 0.18, 0, 1));
       const tug = 0.03 * Math.sin(t * 23) * (1 - pull);
-      // fists up in front of my eyes on the cord (so the POV shows black sleeves + two gripping fists, not a wedge)
+      // fists up in front of my eyes on the cord, raised toward her along the line (polish 1: the long lens needs them
+      // high, or the POV loses its sleeves): black sleeves + two gripping fists soft in the bottom of frame
       me.pose('idle', lt, { reachL: 'side', reachR: 'side', headPitch: 0.1 });
       const eye0 = E.jointWorld(me, 'head', [0, 0.3, -0.08]);
       me.pose('idle', lt, {
-        reachR: V(eye0.x + 0.16, eye0.y - lerp(0.19, 0.24, pull) + tug, eye0.z + lerp(0.72, 0.56, pull)),
-        reachL: V(eye0.x - 0.11, eye0.y - lerp(0.23, 0.28, pull) + tug, eye0.z + lerp(0.68, 0.52, pull)), headPitch: 0.1 });
-      // Pip: holds the bag → loops the line round her waist → one shaking thumb up
+        reachR: V(eye0.x + 0.15, eye0.y - lerp(0.3, 0.34, pull) + tug, eye0.z + lerp(0.8, 0.62, pull)),
+        reachL: V(eye0.x - 0.05, eye0.y - lerp(0.34, 0.38, pull) + tug, eye0.z + lerp(0.76, 0.58, pull)), headPitch: 0.1 });
+      // Pip: holds the bag → loops the line round her waist (two turns) → one shaking thumb up, high beside her face
       const tie = T(ctx, E.EV.tie), tied = T(ctx, 'b06.w11');
       const pp = pip.root.position;
       if (t < tie) { pip.pose('idle', lt, { reachR: 'chest', reachL: 'chest' }); const W = ctx.set.world; W.pegBag.visible = true; W.pegBag.position.copy(E.jointWorld(pip, 'handR', [0, -0.02, -0.06])); }
       else if (t < tied) {
         const a = (t - tie) * 2 * PI / 0.29;
         const w = (s) => V(pp.x + 0.2 * Math.sin(a + s), pp.y + 0.6, pp.z + 0.18 * Math.cos(a + s) - 0.02);
-        pip.pose('idle', lt, { reachR: w(0), reachL: w(PI), headPitch: 0.45 });
-      } else pip.pose('idle', lt, { reachR: V(pp.x + 0.12, pp.y + 1.35 + 0.025 * Math.sin(t * 31), pp.z - 0.18), reachL: 'chest', headPitch: -0.1 });
+        pip.pose('idle', lt, { reachR: w(0), reachL: w(PI), headPitch: 0.3 });
+      } else pip.pose('idle', lt, { reachR: V(pp.x + 0.34, pp.y + 1.32 + 0.025 * Math.sin(t * 31), pp.z - 0.26), reachL: V(pp.x - 0.1, pp.y + 0.6, pp.z - 0.16), headPitch: -0.05 });
       pip.face(t < tied ? 'scared' : 'determined', t);
       E.stageCat(ctx);
-      E.driveWashingLine(ctx);
-      // POV: my eyes (head hidden) → Pip's waist, then tip down to my sneakers on the line
+      // the line: thicker + a touch of glow so it reads across 8 m of mist on a phone (default every other shot)
+      E.driveWashingLine(ctx, { radius: 0.02, glow: 0.35 });
+      // the double loop round her waist: two turns of the same cord (S18 only), wound on while she ties
+      {
+        const W = ctx.set.world, wr = W.waistLoops;
+        const k = smooth(clamp((t - tie) / Math.max(0.05, tied - tie), 0, 1));
+        if (wr && k > 0) {
+          wr.visible = true; const hp = E.jointWorld(pip, 'hips', [0, 0.05, 0]);
+          wr.position.copy(hp); wr.rotation.set(0, E.worldYaw(pip), 0); wr.scale.setScalar(0.4 + 0.6 * k);
+        } else if (wr) wr.visible = false;
+      }
+      // POV: my eyes (head hidden) → Pip, long lens (fov 24: she fills ≈ 35 % of the frame height). On the pull the
+      // POV YANKS: the lens jolts back and dips as I lean into the line (polish 1: a tip-down to my sneakers from
+      // behind my head only ever showed the back of my own fists, so the sneakers + bulged line stay S19's job)
       me.joints.head.visible = false;
-      const dn = 0, lean = smooth(clamp((t - T(ctx, E.EV.pull)) / 0.2, 0, 1));
-      const eye = E.jointWorld(me, 'head', [0, 0.36, -0.5]);   // just behind my head (hidden): the fists read at arm's length, sleeves and all
-      const at = V(pp.x, pp.y + 0.62 + 0.25 * lean, pp.z);
-      E.shoot(ctx, { pos: eye, target: at, fov: 34, frame: [0.5, 0.36], push: 0, u, handheld: 0.07, drift: 0.015, dof: 0.25, light: false, focus: at });
-      E.lightOn(ctx, 'pip', { key: 0.5, rim: 0.6 });
-      // the road between us is FULL of storm: a veil standing between my kerb and hers (near fade from 1.5 m), Pip a
-      // ghost through it like the postman, the washing line vanishing into it
+      const pullT = T(ctx, E.EV.pull), yank = smooth(clamp((t - pullT) / 0.12, 0, 1));
+      const kick = Math.max(0, 1 - Math.abs((t - pullT - 0.06) / 0.07));
+      const eye = E.jointWorld(me, 'head', [0, 0.36 + 0.03 * yank, -0.5 - 0.04 * yank]);
+      const at = V(pp.x, pp.y + 0.62 + 0.1 * yank, pp.z);
+      E.shoot(ctx, { pos: eye, target: at, fov: 24 + 2 * yank, frame: [0.5, 0.34], push: 0, u, handheld: 0.06 + 0.25 * kick, drift: 0.012, dof: false, light: false, focus: at });
+      const tip = 0;
+      if (tip < 0.5) E.focusOn(ctx, 'pip', { part: 'chest', aperture: 0.35 }); else E.focusOn(ctx, 'me', { part: 'feet', aperture: 0.4 });
+      E.lightOn(ctx, 'pip', { key: 0.85, rim: 0.8, keyColor: '#ffd2a0', rimColor: '#ffb070' });
+      // the road between us is still storm, but with a LANE open along the line: two veils either side of it (near fade
+      // from 1.5 m), Pip clear in the gap, the washing line running down the middle of it
       ctx.set.storm.setNear([
-        { a: [-2.2, 20.0], b: [3.2, 20.0], dir: [0, 1], depth: 4.6, count: 46, h: [0.7, 1.3], w: [0.7, 1.2], y: [0.5, 1.6], k: 0.3, nearA: 1.5, nearB: 2.6, carve: 0.3, seed: 18 },
-        { a: [-2.2, 19.4], b: [3.2, 19.4], dir: [0, 1], depth: 5.0, count: 16, h: [0.15, 0.3], w: [0.6, 1.0], y: [0.05, 0.3], seed: 19 },
+        { a: [-3.4, 20.0], b: [-1.1, 20.0], dir: [0, 1], depth: 5.0, count: 22, h: [0.7, 1.3], w: [0.5, 0.9], y: [0.5, 1.6], k: 0.3, nearA: 1.5, nearB: 2.6, carve: 0.3, seed: 18 },
+        { a: [2.7, 20.0], b: [4.6, 20.0], dir: [0, 1], depth: 5.0, count: 22, h: [0.7, 1.3], w: [0.5, 0.9], y: [0.5, 1.6], seed: 20 },
+        { a: [-2.2, 19.4], b: [3.2, 19.4], dir: [0, 1], depth: 5.0, count: 12, h: [0.12, 0.22], w: [0.6, 1.0], y: [0.03, 0.2], seed: 19 },
       ]);
     } },
 

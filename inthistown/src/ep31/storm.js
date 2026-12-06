@@ -31,6 +31,8 @@
  *             sunDir, lamp, lampPos, gold }, ribbon: null | { x, z, nx, nz, k }, moteK, camera (unused) }
  *   groundY(x, z) → world y of the ground/porch/kerb/road at that point (the line drapes on it)
  *   st.region: null | [x0, z0, x1, z1, soft] — keep the mist only inside that soft box (shot option `region`)
+ *   st.hole: null | [x, z, r, soft] | [[…], […]] (up to two) — clear every mist layer inside that soft vertical cylinder (shot option `hole`,
+ *            an array or (ctx, t) => array: keeps a subject crisp when the camera looks at him across the storm)
  *   field helpers: sdCircle, sdRRect, sdSeg, smin, makeField(desc) → (x, z) => F, extractLoops(desc, bbox, cell)
  *
  * Cost (SwiftShader, 810×1440): field + contour + SDF texture ≈ 25–40 ms CPU per frame; the mist ≈ 0.4–0.9 s/frame
@@ -223,11 +225,13 @@ vec3 mistColour(vec3 wp, float dens, float F) {
   return c;
 }
 float nearFade(vec3 wp, float a, float b) { return smoothstep(a, b, distance(wp, cameraPosition)); }
-uniform vec4 uRegion; uniform float uRegionSoft;
+uniform vec4 uRegion; uniform float uRegionSoft; uniform vec4 uHole, uHole2;
 float regionK(vec3 wp) {
-  if (uRegionSoft <= 0.0) return 1.0;
+  float h = uHole.z > 0.0 ? smoothstep(uHole.z, uHole.z + uHole.w, distance(wp.xz, uHole.xy)) : 1.0;
+  if (uHole2.z > 0.0) h *= smoothstep(uHole2.z, uHole2.z + uHole2.w, distance(wp.xz, uHole2.xy));
+  if (uRegionSoft <= 0.0) return h;
   float s = uRegionSoft;
-  return smoothstep(uRegion.x - s, uRegion.x + s, wp.x) * (1.0 - smoothstep(uRegion.z - s, uRegion.z + s, wp.x))
+  return h * smoothstep(uRegion.x - s, uRegion.x + s, wp.x) * (1.0 - smoothstep(uRegion.z - s, uRegion.z + s, wp.x))
        * smoothstep(uRegion.y - s, uRegion.y + s, wp.z) * (1.0 - smoothstep(uRegion.w - s, uRegion.w + s, wp.z));
 }
 `;
@@ -359,7 +363,7 @@ export function makeStorm(ctx, opts = {}) {
     uMistCol: { value: new THREE.Color('#d8d2e2') }, uShadeCol: { value: new THREE.Color('#a8a3b8') }, uSunCol: { value: new THREE.Color(0, 0, 0) },
     uSunDir: { value: new THREE.Vector3(0, 0.3, 1) }, uLampCol: { value: new THREE.Color(0, 0, 0) }, uLampPos: { value: new THREE.Vector3(1.2, 3.6, 26.35) },
     uGoldCol: { value: new THREE.Color(0, 0, 0) },
-    uRegion: { value: new THREE.Vector4(-99, -99, 99, 99) }, uRegionSoft: { value: 0 },
+    uRegion: { value: new THREE.Vector4(-99, -99, 99, 99) }, uRegionSoft: { value: 0 }, uHole: { value: new THREE.Vector4(0, 0, 0, 1) }, uHole2: { value: new THREE.Vector4(0, 0, 0, 1) },
   };
   const mistMat = (vs, fs, extra = {}, o = {}) => new THREE.ShaderMaterial({
     uniforms: { ...U, ...extra }, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, ...o,
@@ -573,6 +577,8 @@ export function makeStorm(ctx, opts = {}) {
       } else ribbon.visible = false;
       line.visible = halo.visible = st.lineOn !== false;
       setNear(st.near || null);
+      const holes = !st.hole ? [] : Array.isArray(st.hole[0]) ? st.hole : [st.hole];
+      [U.uHole, U.uHole2].forEach((uh, i) => { const h = holes[i]; if (h) uh.value.set(h[0], h[1], h[2], h[3] ?? 0.5); else uh.value.set(0, 0, 0, 1); });
       if (st.region) { U.uRegion.value.set(st.region[0], st.region[1], st.region[2], st.region[3]); U.uRegionSoft.value = st.region[4] ?? 1.0; } else U.uRegionSoft.value = 0;
       storm.last = { loops, F };
       return storm.last;

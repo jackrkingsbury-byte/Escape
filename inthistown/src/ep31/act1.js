@@ -17,6 +17,19 @@ const DADDIR_H1 = [-0.18, 0.984];
 /** world yaw of a character (root.rotation.y is an Euler component and lies for |yaw| > π/2) */
 const yawOf = (ch) => { const v = new E.THREE.Vector3(0, 0, 1).applyQuaternion(ch.root.quaternion); return Math.atan2(v.x, v.z); };
 
+/** S04 lens: rad off my facing (+ = toward my left/+X side), metres from the face, height vs the face, fov, how much of
+ *  the head's screen tilt the roll takes out (1 = fully level) */
+const S04_CAM = { side: 0.62, dist: 2.6, up: -0.3, fov: 36, level: 0.85 };
+/** camera roll (rad) that stands character `ch`'s head upright on screen for a lens at `pos` aimed at `target` */
+function levelRoll(ctx, ch, pos, target, fov) {
+  ch.root.updateMatrixWorld(true);
+  const base = ch.joints.head.getWorldPosition(new E.THREE.Vector3());
+  const top = ch.joints.head.localToWorld(new E.THREE.Vector3(0, 0.3, 0));   // the neck → crown axis
+  const look = E.aimLook(pos, target, { fov, frame: [0.5, 0.5], roll: 0 });
+  const a = E.projectFrom(pos, look, fov, 0, base), b = E.projectFrom(pos, look, fov, 0, top);
+  return Math.atan2(b[0] - a[0], -(b[1] - a[1]));   // screen tilt of the head's up axis (+ = top leans right; roll by MINUS this)
+}
+
 /** Dad lying on his back, head at my shins, on the H1 diagonal (S04 keeps the S05 geometry) */
 function dadOnDiagonal(ctx, mePos, lt, { arms = 'up', headLift = 0.12 } = {}) {
   const yaw = E.yawTo(0, 0, DADDIR_H1[0], DADDIR_H1[1]);
@@ -127,13 +140,22 @@ export const shots = [
       const t = ctx.t, me = ctx.cast.me, s = E.meAt(ctx);
       const yaw = E.yawTo(0, 0, DADDIR_H1[0], DADDIR_H1[1]);
       ctx.place('me', s.pos, { yaw });
-      me.pose('drag', 0.15, { speed: 0.4, low: 0.3, gripY: 0.55, gripZ: 0.55, headYaw: -0.65, headPitch: -0.05 });
-      me.face(t < E.T(ctx, 's04') + 0.28 ? 'scared' : 'determined', t);
+      // polish 1: a LOW 3/4 close-up from DAD'S side (south, in front of me), looking up and north so our porch, its
+      // bunting + string lights and the fence sit behind my head instead of sky and road; the camera rolls with my head
+      // so the eyes stay near level (the old west side-on lens saw the drag lean as a face lying on its side)
+      const P0 = { speed: 0.4, low: 0.16, gripY: 0.55, gripZ: 0.55 };
+      me.pose('drag', 0.15, P0);
       dadOnDiagonal(ctx, s.pos, lt, { headLift: 0.05 });
+      const f0 = E.subjectPoint(ctx, 'me', 'face');
+      const ca = yaw + S04_CAM.side, cd = S04_CAM.dist;
+      const cpos = V(f0.x + Math.sin(ca) * cd, f0.y + S04_CAM.up, f0.z + Math.cos(ca) * cd);
+      me.pose('drag', 0.15, { ...P0, faceCam: 0.8, cam: cpos });
+      me.face(t < E.T(ctx, 's04') + 0.28 ? 'scared' : 'determined', t);
       const face = E.subjectPoint(ctx, 'me', 'face');
-      const cy = -1.45, d = 1.5;
-      E.shoot(ctx, { pos: V(face.x + Math.sin(cy) * d, face.y - 0.2, face.z + Math.cos(cy) * d), target: face, fov: 46, frame: [0.5, 0.28], push: 0.05, u, handheld: 0.06, dof: 0.55, light: false, seed: 43 });
-      E.lightOn(ctx, 'me', { key: 0.8, rim: 1.1 });
+      const roll = -levelRoll(ctx, me, cpos, face, S04_CAM.fov) * S04_CAM.level;
+      E.shoot(ctx, { pos: cpos, target: face, fov: S04_CAM.fov, frame: [0.5, 0.29], roll, push: 0.05, u, handheld: 0.04, dof: false, light: false, seed: 43 });
+      E.focusOn(ctx, 'me', { part: 'face', aperture: 0.55 });
+      E.lightOn(ctx, 'me', { key: 0.55, rim: 1.0 });
       E.blockingCheck(ctx, ['me']);
     } },
 

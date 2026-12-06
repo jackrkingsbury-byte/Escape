@@ -33,7 +33,7 @@ import * as P31 from './props.js';
 
 const TAU = Math.PI * 2, PI_ = Math.PI;
 const GY = HOME.GROUND_Y, PY = HOME.PORCH_Y;
-export const EP31_OPTIONS = { manual: [], worldT: null, world: true, ringWidth: null, stormK: 1, haloK: null, ringLightK: 0.5, noCard: false, sheetK: null, curtainK: null, cardK: null, moteK: null, near: null, region: null };
+export const EP31_OPTIONS = { manual: [], worldT: null, world: true, ringWidth: null, stormK: 1, haloK: null, ringLightK: 0.5, noCard: false, sheetK: null, curtainK: null, cardK: null, moteK: null, near: null, region: null, hole: null };
 
 // ═══════════════════════════════════════════════ a small merging batcher (from ep30) ═════════════════════════════
 const MAT = {
@@ -217,6 +217,17 @@ export function buildEp31Home(ctx) {
   W.cord = P31.makeCord({ pegs: 9, pegEvery: 0.28 }); worldRoot.add(W.cord);
   W.sheet = P31.makeSheet(); W.sheet.position.set(PLACE.lineA[0] + 1.05, GY + 0.05 + 1.72, PLACE.lineA[1]); worldRoot.add(W.sheet);
   W.pegBag = P31.makePegBag(); worldRoot.add(W.pegBag);
+  // S18: two turns of the washing line round Pip's waist (shown + placed by S18 only; world() hides it every frame)
+  W.waistLoops = (() => {
+    const g = new THREE.Group(); g.name = 'waistLoops';
+    const m = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.8, emissive: new THREE.Color('#f4f1ea').multiplyScalar(0.25) });
+    for (const [y, r] of [[-0.03, 0.0], [0.035, 0.12]]) {
+      const tor = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 28), m);
+      tor.rotation.set(Math.PI / 2 + r * 0.5, 0, r); tor.scale.set(1, 0.8, 1); tor.position.y = y; g.add(tor);
+    }
+    g.visible = false; return g;
+  })();
+  worldRoot.add(W.waistLoops);
   W.posts = [PLACE.lineA, PLACE.lineB].map(([x, z]) => { const p = P31.makeWashingPost(); p.position.set(x, groundY(x, z), z); worldRoot.add(p); return p; });
   W.basket = P31.makeLaundryBasket(); W.basket.position.set(PLACE.lineA[0] + 1.4, groundY(4.6, 16.75), 16.72); W.basket.rotation.y = 0.5; worldRoot.add(W.basket);
   W.mattress = P31.makeMattress(); worldRoot.add(W.mattress);

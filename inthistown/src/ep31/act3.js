@@ -14,7 +14,9 @@ const { V, GY, PY, PLACE, clamp, lerp, smooth, THREE } = E;
 const PI = Math.PI;
 const T = (ctx, a) => ctx.time(a);
 const face = (ctx, id) => E.subjectPoint(ctx, id, 'face');
-const DUTCH = 6;                                   // the escalation roll (S28 → S38); S39 on: level
+const DUTCH = 6;
+/** S42: unit xz direction from me toward the lens (south-south-west: −x, +z; Pip's loop lands low, near centre) */
+const S42_DIR = [Math.sin(-0.34), Math.cos(-0.34)];                                   // the escalation roll (S28 → S38); S39 on: level
 
 // ── act-local props (built once, lazily; static geometry, positioned per frame) ────────────────────────────────
 let SCUFFS = null;
@@ -267,17 +269,24 @@ export const shots = [
   // black hoodie hauls itself along the white washing line; the gold ring slides with me at walking pace; inside it
   // Mom, Grandma, Dad, the cat lady and the mattress man (who grabs his mattress back) shuffle to keep up; the ring
   // slides over the sleeping postman (he does not wake); a pillow and a slipper are left behind for the mist.
-  { name: 'S42 the long hold top-down', start: 'b18', ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.8, haloK: 0.12 },
-    cast: ['me', 'mom', 'grandma', 'dad', 'catLady', 'mattressMan', 'postman', 'pigeon'],
+  { name: 'S42 the long hold top-down', start: 'b18', ...E.LIT.night,
+    // the mist is cleared in a soft column round me (shifted toward the lens) so I stay crisp and clearly INSIDE the
+    // gold line while the storm keeps standing round the rest of the ring
+    options: { ...E.LIT.night.options, stormK: 0.8, haloK: 0.12,
+      hole: (ctx, t) => { const s = E.meAt(ctx, t), [px, pz] = PLACE.pipHug;
+        return [[s.pos[0] + S42_DIR[0] * 0.55, s.pos[2] + S42_DIR[1] * 0.55, 1.15, 0.55], [px + S42_DIR[0] * 0.5, pz + S42_DIR[1] * 0.5, 0.95, 0.5]]; } },
+    cast: ['me', 'mom', 'grandma', 'dad', 'catLady', 'mattressMan', 'postman', 'pigeon', 'pip', 'cat'],
     setup(ctx) { ctx.add(ctx.props.pillow); ctx.add(ctx.props.catBasket); ctx.add(slipper()); },
     update(ctx, lt, u) {
       const t = ctx.t;
+      // stageStreet stages Pip as in S38: koala on the post (hugPost, limp left leg, the cat squashed under her arm)
       E.stageStreet(ctx); E.dressPostman(ctx);
       const me = ctx.cast.me, s = E.meAt(ctx);
       const g = E.groundY(s.pos[0], s.pos[2]);
       const ph = t * 2.2 * 3.2, hh = Math.sin(ph * PI) * 0.12;
       me.pose('drag', t, { behind: true, speed: 2.2, low: 0.25,
         reachR: V(s.pos[0] + 0.05, g + 1.0 + hh, s.pos[2] + 0.62), reachL: V(s.pos[0] - 0.02, g + 0.95 - hh, s.pos[2] + 0.38), headPitch: -0.35 });
+      ctx.cast.pip.face('scared', t);
       // the shufflers part round the sleeping postman like round a bollard
       const pm = PLACE.postman;
       for (const id of ['catLady', 'mattressMan', 'dad', 'grandma', 'mom']) {
@@ -285,15 +294,20 @@ export const shots = [
         if (d < 0.75) { const k = (0.75 - d) / 0.75, nx = d > 1e-3 ? dx / d : 1; ctx.cast[id].root.position.x += nx * k * 0.6; }
       }
       E.holdMattress(ctx);
-      E.driveWashingLine(ctx);
+      E.driveWashingLine(ctx);                        // the cord runs fists → Pip's waist (she is in the shot now)
       const cl = ctx.cast.catLady; E.holdProp(ctx, cl, ctx.props.catBasket, { hand: 'handL', off: [0, -0.32, 0] }); ctx.props.catBasket.rotation.set(0, E.worldYaw(cl) + PI / 2, 0);
       // left behind: a pillow on the pavement and a slipper on our path (the ring's back edge sweeps past them)
       ctx.props.pillow.position.set(-1.05, E.groundY(-1.05, 16.9) + 0.06, 16.9); ctx.props.pillow.rotation.set(0, 0.5, 0);
       SLIPPER.position.set(0.55, E.groundY(0.55, 14.6), 14.6); SLIPPER.rotation.set(0, 2.4, 0);
-      const cz = lerp(s.pos[2] - 2.6, s.pos[2] - 1.5, smooth(u));
-      // tilted to ≈ 62° from the SOUTH (looking north-down at us as we come): faces, robes and the hand-to-belt chain
-      // read while the whole ring stays in frame; Pip's loop the destination at the bottom (lamp bloom capped)
-      E.shoot(ctx, { pos: V(s.pos[0] - 0.25, GY + 8.6, cz + 4.9), target: V(s.pos[0] - 0.25, GY + 0.4, cz + 0.5), fov: 54, frame: [0.5, 0.44], push: 0.03, u, handheld: 0.02, drift: 0.05, dof: 0.06, focusTarget: me, key: 0.4, rim: 0.5 });
-      E.lookFrame(ctx, { bloom: { strength: 0.08, threshold: 1.0 } });
+      // tracking crane from the SOUTH-WEST, ≈ 50° down, aimed AT me (a smooth point on my track, not my bobbing
+      // head): my head at y ≈ 0.42, above the caption band; the hoodie, shoulders and both fists on the cord read;
+      // the family + the chain stacked behind me (upper frame); Pip's small loop round the lamp post slides up
+      // from the bottom edge as we close in (the destination, in frame from ≈ 46.6 s)
+      const aim = V(s.pos[0], g + 1.05, s.pos[2] - 0.15);
+      const el = 50 * PI / 180, D = 7.6;
+      const pos = V(aim.x + S42_DIR[0] * D * Math.cos(el), aim.y + D * Math.sin(el), aim.z + S42_DIR[1] * D * Math.cos(el));
+      E.shoot(ctx, { pos, target: aim, fov: 54, frame: [0.5, 0.40], push: 0.04, u, handheld: 0.02, drift: 0.04, dof: 0.08, focusTarget: me, key: 0.4, rim: 0.7 });
+      E.lookFrame(ctx, { bloom: { strength: 0.06, threshold: 1.0 } });
+      E.blockingCheck(ctx, ['me', 'mom']);
     } },
 ];

@@ -4,6 +4,7 @@
  * footprint centre unless noted; the prop faces +Z). Built once (sets.js world props / kit.initProps hand props).
  *
  *   makeCord({ radius = 0.011, segs = 72, color = '#f4f1ea', pegs = 0, pegEvery = 0.55 })   the WASHING LINE (white cord).
+ *       set(t, { pts, slack, pegs, radius?, glow? 0..1 emissive }) — radius/glow are per call (default each call).
  *       set(t, { pts: [Vector3 | [x,y,z]] (control points, world), slack: number | [per span] (0 taut … 1 lying),
  *                ground: true (clamp to groundY + 0.015) }) → draws a sagging polyline through the control points
  *       (each span a catenary-ish parabola). userData.points → last drawn points (Vector3[]), userData.length.
@@ -74,6 +75,8 @@ export function makeCord(opts = {}) {
     const cps = (st.pts || []).map(toV);
     if (cps.length < 2) { m.visible = false; pegs.forEach((p) => (p.visible = false)); return; }
     m.visible = true;
+    const R = st.radius ?? o.radius;                    // per-call override (S18's POV thickens the line)
+    m.material.emissive.set(o.color).multiplyScalar(st.glow ?? 0);   // 0 unless a shot asks: reset on every set
     const pts = [];
     const spans = cps.length - 1, perSpan = Math.max(4, Math.floor(Math.min(MAXP - 1, o.segs * spans) / spans));
     for (let s = 0; s < spans; s++) {
@@ -99,7 +102,7 @@ export function makeCord(opts = {}) {
       for (let r = 0; r < RAD; r++) {
         const ang = r / RAD * TAU, nx = tmpB.x * Math.cos(ang) + c.x * Math.sin(ang), ny = tmpB.y * Math.cos(ang) + c.y * Math.sin(ang), nz = tmpB.z * Math.cos(ang) + c.z * Math.sin(ang);
         const k = (i * RAD + r) * 3;
-        pos[k] = pts[i].x + nx * o.radius; pos[k + 1] = pts[i].y + ny * o.radius; pos[k + 2] = pts[i].z + nz * o.radius;
+        pos[k] = pts[i].x + nx * R; pos[k + 1] = pts[i].y + ny * R; pos[k + 2] = pts[i].z + nz * R;
         nor[k] = nx; nor[k + 1] = ny; nor[k + 2] = nz;
       }
       if (i < n - 1) for (let r = 0; r < RAD; r++) { const a = i * RAD + r, b = i * RAD + (r + 1) % RAD; idx[ii++] = a; idx[ii++] = a + RAD; idx[ii++] = b; idx[ii++] = b; idx[ii++] = a + RAD; idx[ii++] = b + RAD; }

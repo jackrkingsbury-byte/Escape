@@ -78,10 +78,55 @@ function dbg(ctx, tag) {
   console.warn(`[dbg ${tag} t=${ctx.t.toFixed(2)}] cam ${[st.pos.x, st.pos.y, st.pos.z].map((n) => n.toFixed(2))} fov ${st.fov.toFixed(0)} | ${out.join(' | ')} | block ${bl}`);
 }
 const S44A_CAM = V(2.95, GY + 1.05, 25.25);
-const S45A_CAM = V(4.6, GY + 0.9, 25.2);   // side-on: east of the me–Pip axis, level with the join
+const S45A_CAM = V(4.6, GY + 0.9, 25.2);
+/** polish 2 hug lenses (hugHold lens): S45b north of us at Pip's three-quarter front; S49 in front of me (ESE) */
+const S45B_LENS = V(1.12 + 2.5 * Math.sin(2.72), GY + 1.05, 25.54 + 2.5 * Math.cos(2.72));
+const S49_LENS = V(1.12 + 2.5 * Math.sin(1.22), GY + 1.15, 25.54 + 2.5 * Math.cos(1.22));   // side-on: east of the me–Pip axis, level with the join
 const R_DOOR = { subject: 'door', side: 0.95, back: 6.0, up: 2.05, frame: [0.68, 0.3] };   // Pip (at my right elbow) clears the path: door at 70 %, Pip ≈ 35 %, my hood left
 
 // ── the shots ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+// ── S50 staging (polish 1) ─────────────────────────────────────────────────────────────────────────────────────────
+/** S50 lens: yaw (rad) of the hug lens round the pair toward Pip's side, distance scale, height (m above GY) */
+const S50_CAM = { yaw: -0.42, dist: 1.45, up: 1.1 };
+function s50Cam(ctx) {
+  const base = V(E.HUG_CAM[0] - 0.15, GY + E.HUG_CAM[1] - 0.1, E.HUG_CAM[2] - 0.2);
+  const mid0 = V(PLACE.J[0], GY + 0.85, 25.6);
+  const dx = base.x - mid0.x, dz = base.z - mid0.z, c = Math.cos(S50_CAM.yaw), sn = Math.sin(S50_CAM.yaw);
+  const cam0 = V(mid0.x + (dx * c + dz * sn) * S50_CAM.dist, GY + S50_CAM.up, mid0.z + (-dx * sn + dz * c) * S50_CAM.dist);
+  return { cam0, mid0 };
+}
+/** hugHold's V (lean back) with the faces turned to `camFace`; Pip leans back in my good arm and lifts the cat in both
+ *  hands to between our faces, the cat staring at the lens. → { mid (between our faces), cat (cat head point) } */
+function stageS50(ctx, lt, camFace, r = 0.66) {
+  const me = ctx.cast.me, pip = ctx.cast.pip, cat = ctx.cast.cat, t = ctx.t;
+  const camP = V(E.HUG_CAM[0], GY + E.HUG_CAM[1], E.HUG_CAM[2]);
+  const [jx] = PLACE.J, mz = 25.52, c = Math.atan2(camP.x - jx, camP.z - mz), th = c - 1.37, f = th + 0.5;
+  const px = jx + Math.sin(th) * r, pz = mz + Math.cos(th) * r;
+  ctx.place('me', [jx, E.groundY(jx, mz), mz], { yaw: f });
+  ctx.place('pip', [px, E.groundY(px, pz), pz], { yaw: th + PI - 0.5 });
+  pip.root.rotateX(-0.1);                                       // leaning back against my arm
+  me.pose('kneel', lt, { oneKnee: true, reachL: V(px - Math.sin(th) * 0.12, E.groundY(px, pz) + 0.62, pz - Math.cos(th) * 0.12), faceCam: 0.7, cam: camFace });
+  E.limp(me, 'armR', t, { swing: 0.03, seed: 1 });
+  pip.pose('idle', lt, { faceCam: 0.8, cam: camFace });
+  const hm = E.jointWorld(me, 'head', [0, 0.15, 0]), hp = E.jointWorld(pip, 'head', [0, 0.15, 0]);
+  const mid = hm.clone().lerp(hp, 0.5);
+  // the cat: between our faces, a head lower, a little toward the lens
+  const toCam = camFace.clone().sub(mid).setY(0).normalize();
+  const catHead = mid.clone().add(V(0, -0.17, 0)).addScaledVector(toCam, 0.3);
+  const side = V(toCam.z, 0, -toCam.x);                            // lens-right
+  const hold = catHead.clone().add(V(0, -0.14, 0)).addScaledVector(toCam, -0.03);
+  pip.pose('idle', lt, { reachL: hold.clone().addScaledVector(side, -0.11), reachR: hold.clone().addScaledVector(side, 0.11), faceCam: 0.8, cam: camFace, headPitch: -0.12 });
+  E.limp(pip, 'legL', t, { swing: 0.03, seed: 2 });
+  const cy = Math.atan2(camFace.x - catHead.x, camFace.z - catHead.z);
+  ctx.place('cat', [catHead.x, catHead.y - S50_CAT_HEAD, catHead.z], { yaw: cy });
+  cat.pose('sit', t); cat.face('stare', t);
+  // polish 2: never head inside head — she leans back a little further until the head blocks clear by ≥ 0.05 m
+  if (r < 0.8 && E.headsClash(me, pip, 0.05)) return stageS50(ctx, lt, camFace, r + 0.02);
+  return { mid, cat: catHead };
+}
+const S50_CAT_HEAD = 0.26;                                          // cat root → head height (m), tuned on render
+
 export const shots = [
   // S43 — 'Our circles touch.': high crane 6 m up over our loop, looking down at the far kerb: our big ring slides the
   // last metre behind me and kisses Pip's little one with a gold flare; the mist squeezed to a ribbon a hand wide
@@ -183,11 +228,14 @@ export const shots = [
   { name: 'S45b hug', start: 'b20', ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.6 }, cast: ['me', 'pip', 'cat', 'mom', 'grandma', 'dad'],
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      E.hugHold(ctx, { lt });
+      // polish 2: the lens moved round to Pip's three-quarter front (north of us, looking south over the lamp pool):
+      // her whole wet face nearest the lens at y ≈ 0.28, my closed-eye profile just behind it; her head rests beside
+      // mine (hugHold solves it, ≥ 0.06 m between the head blocks). The V itself stays laid out for HUG_CAM (S49/S50).
+      E.hugHold(ctx, { lt, lens: S45B_LENS, meFace: 0.15 });
       const me = ctx.cast.me, pip = ctx.cast.pip;
       me.face(ctx.t > T(ctx, 'b20.w3') ? 'relieved' : 'smile', ctx.t);   // eyes soften from her line, closed on 'I always do'
       pip.face('crying', ctx.t, { glints: 3 });                          // happy tears: wet cheeks
-      E.shoot(ctx, { pos: V(E.HUG_CAM[0], GY + E.HUG_CAM[1], E.HUG_CAM[2]), target: face(ctx, 'me').lerp(face(ctx, 'pip'), 0.5), fov: lerp(42, 39, smooth(u)), frame: [0.5, 0.3], push: 0.02, u, handheld: 0.012, dof: 0.45, light: false });
+      E.shoot(ctx, { pos: S45B_LENS, target: face(ctx, 'pip').lerp(face(ctx, 'me'), 0.4), fov: lerp(43, 40, smooth(u)), frame: [0.5, 0.28], push: 0.02, u, handheld: 0.012, dof: 0.45, light: false });
       E.lightOn(ctx, 'pip', { key: 0.75, rim: 1 });
       E.ringGlowOn(ctx, 'pip', 0.7);
       E.blockingCheck(ctx, ['me', 'pip']);
@@ -208,7 +256,7 @@ export const shots = [
       // round them, wide + haloed) in the lower third; behind, up the path, every other pair of feet runs for the door
       E.shoot(ctx, { pos: V(2.15, GY + 0.3, 20.05), target: V(0.25, GY + 0.1, 18.2), fov: 40, frame: [0.62, 0.72], push: 0.07, u, handheld: 0.05, dof: false, light: false });
       E.focusOn(ctx, V(0.25, GY + 0.08, 18.2), { aperture: 0.45 });
-      E.lightOn(ctx, 'me', { key: 0.6, rim: 0.8 });
+      E.lightOn(ctx, 'me', { key: 0.22, rim: 0.6 });                  // polish 2: low warm key, cool rim: the hoodie reads black
     } },
   // S48 — flash 'it waits for the': H1 again, the last frame of S05 (SETUP L 2nd use): the line bending out round my
   // sneakers at the edge of the storm
@@ -226,9 +274,11 @@ export const shots = [
   { name: 'S49 tilt to sneakers', start: 's49', ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.6 }, cast: ['me', 'pip', 'cat'],
     update(ctx, lt, u) {
       const t = ctx.t;
-      const cam = V(-0.9, GY + 1.2, 24.2);
+      // polish 2: the opposite side from S45b — in front of me (east-south-east), my two eyes over her shoulder; the
+      // same V as S45b (HUG_CAM layout), her head beside mine (hugHold)
+      const cam = S49_LENS;
       E.stageStreet(ctx);
-      E.hugHold(ctx, { lt, camPos: cam });
+      E.hugHold(ctx, { lt, lens: cam, meFace: 0.7 });
       const me = ctx.cast.me, pip = ctx.cast.pip;
       const down = smooth(prog(ctx, 'b20.w21', 'b20.w24'));
       me.face(t < T(ctx, 'b20.w19') ? 'relieved' : 'neutral', t);
@@ -236,7 +286,7 @@ export const shots = [
       if (down > 0) { const h = me.joints.head; if (h) h.rotation.x += 0.35 * down; }
       const mid = face(ctx, 'me').lerp(face(ctx, 'pip'), 0.5);
       const feet = V(PLACE.J[0], GY + 0.12, 25.55);
-      E.shoot(ctx, { pos: cam, target: mid.clone().lerp(feet, down), fov: 38, frame: [0.5, lerp(0.32, 0.42, down)], push: 0.03, u, handheld: 0.03, dof: 0.4, light: false });
+      E.shoot(ctx, { pos: cam, target: mid.clone().lerp(feet, down), fov: 44, frame: [0.5, lerp(0.3, 0.42, down)], push: 0.03, u, handheld: 0.03, dof: 0.4, light: false });
       E.focusPull(ctx, 'me', feet, down, { aperture: 0.45 });
       E.lightOn(ctx, 'me', { key: 0.7, rim: 1 });
       E.ringGlowOn(ctx, 'me', 0.8);
@@ -244,22 +294,27 @@ export const shots = [
     } },
   // S50 — 'And Pip says, I was waiting for the cat.': she leans back and holds the cat up between our faces (dev D15,
   // HUG_CAM 2nd and last use); on 'for the cat' THE focus pull + tilt down to HER line curled round her slippers
-  { name: 'S50 the cat', start: 'b21', ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.5, haloK: 0.1, ringLightK: 0.25, ringWidth: 0.09 }, cast: ['me', 'pip', 'cat', 'mom', 'grandma', 'dad'],
+  { name: 'S50 the cat', start: 'b21', ...E.LIT.night, options: { ...E.LIT.night.options, stormK: 0.3, cardK: 0.1, curtainK: 0.1, haloK: 0.1, ringLightK: 0.25, ringWidth: 0.09 }, cast: ['me', 'pip', 'cat', 'mom', 'grandma', 'dad'],
     update(ctx, lt, u) {
       E.stageStreet(ctx);
-      E.hugHold(ctx, { lt, lean: 1 });
       const me = ctx.cast.me, pip = ctx.cast.pip;
+      // polish 1: the lens yawed S50_YAW round the pair toward Pip (her whole face clear of my head); the faces + the
+      // cat turn to it, the bodies keep hugHold's V (placed from the original HUG_CAM)
+      const { cam0, mid0 } = s50Cam(ctx);
+      const st = stageS50(ctx, lt, cam0);
       me.face('smile', ctx.t); pip.face('smile', ctx.t);
-      // the tilt + focus pull run from just after bubble 3 lands to ≈ 'waiting', then a STILL macro on her two pink
-      // slippers with HER line curled round them (my sneakers + our line beside) holds ≥ 0.5 s to the dip
+      // hold ≥ 0.8 s on the cat between our faces; the tilt + focus pull run from just after bubble 3 lands to
+      // ≈ 'waiting', then a STILL macro on her two pink slippers with HER line curled round them holds to the dip
       const down = smooth(clamp((ctx.t - (T(ctx, 'bub3') + 0.12)) / 0.36, 0, 1));
-      const mid = face(ctx, 'me').lerp(face(ctx, 'pip'), 0.5);
       const slip = V(pip.root.position.x - 0.05, GY + 0.06, pip.root.position.z - 0.08);
-      const cam0 = V(E.HUG_CAM[0] - 0.15, GY + E.HUG_CAM[1] - 0.1, E.HUG_CAM[2] - 0.2), cam1 = V(2.35, GY + 0.85, 26.45);
-      E.shoot(ctx, { pos: cam0.clone().lerp(cam1, down), target: mid.clone().lerp(slip, down), fov: lerp(44, 38, down), frame: [0.5, lerp(0.3, 0.42, down)], push: 0, u, handheld: 0.02, dof: false, light: false });
+      const cam1 = V(2.35, GY + 0.85, 26.45);
+      const top = st.mid.clone();                          // the faces at ≈ 0.27, the cat below them at ≈ 0.38
+      E.shoot(ctx, { pos: cam0.clone().lerp(cam1, down), target: top.clone().lerp(slip, down), fov: lerp(40, 38, down), frame: [0.5, lerp(0.27, 0.42, down)], push: 0, u, handheld: 0.02, dof: false, light: false });
       E.focusPull(ctx, pip, slip, down, { aperture: 0.5 });
       E.lightOn(ctx, 'pip', { key: 0.4, rim: 0.5 });
       E.ringGlowOn(ctx, 'pip', 0.3 * (1 - down));
+      if (down < 0.05) E.blockingCheck(ctx, ['me', 'pip']);
+      void mid0;
     } },
   // S51 — 'In this town a storm shrinks': the dip through white into SUNRISE; SETUP C again (2nd and last use): two
   // linked loops, an 8 on the street, paling; the sleepover waking up; the red fact card (world()) over it

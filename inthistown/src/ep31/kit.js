@@ -35,8 +35,9 @@ import * as P31 from './props.js';
 import { focusOn, focusPull, lightOn as lookLightOn, lookFrame, COLORS, MOODS, renderFrame as lookRender } from '../lib/look.js';
 import {
   configureDirect, boxBounds, closeUp, ecu, wide, ots, pov, insert, lowHero, topDown, dutch, pushIn, handheld, whipIn,
-  dipWhite, bookend, hussBeat, hussFrame, shoot, blockingCheck, subjectPoint, aimLook, projectFrom,
+  dipWhite, bookend, hussBeat, hussFrame, shoot, blockingCheck as dirBlockingCheck, subjectPoint, aimLook, projectFrom,
 } from '../direct.js';
+import { OBB } from 'three/addons/math/OBB.js';
 import { clamp, lerp, smooth, ease, hash, noise1 } from '../lib/util.js';
 import { drawHussStamp } from '../engine.js';
 import { DRAG_SPEED, SPRINT_SPEED, BACKUP_SPEED, CHARGE_SPEED, WALK_SPEED } from '../characters.js';
@@ -45,11 +46,39 @@ import { groundY, sdCircle } from './storm.js';
 export {
   THREE, K, P31, HOME, HOME_CAMS, focusOn, focusPull, lookFrame, COLORS, MOODS,
   configureDirect, boxBounds, closeUp, ecu, wide, ots, pov, insert, lowHero, topDown, dutch, pushIn, handheld, whipIn,
-  dipWhite, bookend, hussBeat, hussFrame, shoot, blockingCheck, subjectPoint, aimLook, projectFrom,
+  dipWhite, bookend, hussBeat, hussFrame, shoot, subjectPoint, aimLook, projectFrom,
   clamp, lerp, smooth, ease, hash, noise1, drawHussStamp, DRAG_SPEED, SPRINT_SPEED, BACKUP_SPEED, CHARGE_SPEED, WALK_SPEED,
   groundY,
 };
 export const renderFrame = lookRender;
+
+// ═══════════════════════════════════════════════ head clearance ══════════════════════════════════════════════════
+/** the head block of a posed character as an OBB (head-joint space: x ±0.32, y 0…0.58, z ±0.28, × world scale),
+ *  grown by `pad` metres on every side */
+const _hp = new THREE.Vector3(), _hq = new THREE.Quaternion(), _hs = new THREE.Vector3(), _hm = new THREE.Matrix4();
+export function headOBB(ch, pad = 0) {
+  ch.root.updateMatrixWorld(true);
+  const J = ch.joints.head; J.matrixWorld.decompose(_hp, _hq, _hs);
+  const c = J.localToWorld(new THREE.Vector3(0, 0.29, 0));
+  const half = new THREE.Vector3(0.32 * _hs.x + pad, 0.29 * _hs.y + pad, 0.28 * _hs.z + pad);
+  return new OBB(c, half, new THREE.Matrix3().setFromMatrix4(_hm.makeRotationFromQuaternion(_hq)));
+}
+/** true when the two head blocks come closer than `clear` metres (separating-axis test on the padded boxes) */
+export function headsClash(a, b, clear = 0.06) { return headOBB(a, clear / 2).intersectsOBB(headOBB(b, clear / 2)); }
+/** blockingCheck (direct.js: a head covered > maxCover by a nearer head / torso) + the 3D test the projected check
+ *  misses: two heads INSIDE each other (or closer than `clear`, 0.04 m) at the same depth. Every hit is warned once
+ *  per shot and returned: [{ who, by, cover }] (cover 1 for a head clash). */
+export function blockingCheck(ctx, ids = null, o = {}) {
+  const out = dirBlockingCheck(ctx, ids, o);
+  const list = (ids || Object.keys(ctx.cast || {})).filter((id) => { const ch = ctx.cast[id]; return ch && ch.joints && ch.joints.head && ch.root.parent && ch.root.visible; });
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    if (!headsClash(ctx.cast[list[i]], ctx.cast[list[j]], o.clear ?? 0.04)) continue;
+    out.push({ who: list[i], by: list[j], cover: 1, clash: true });
+    const key = `__clash_${list[i]}_${list[j]}`;
+    if (o.warn !== false && !ctx.store[key]) { ctx.store[key] = true; console.warn(`[blocking] shot "${ctx.shot && ctx.shot.name}": ${list[i]}'s head intersects ${list[j]}'s head (t ${ctx.t.toFixed(2)})`); }
+  }
+  return out;
+}
 export const GY = HOME.GROUND_Y, PY = HOME.PORCH_Y;
 const PI = Math.PI;
 
@@ -695,6 +724,8 @@ export const pigeonAt = (ctx, t = ctx.t) => {
  *  kitchenLight 0.6, nightMix (dusk_to_night), streetLights (lamp stagger), porchGlow. */
 export function world(ctx, set, t0) {
   const def = ctx.shot || {}, so = def.options || {};
+  if (set.world && set.world.waistLoops) set.world.waistLoops.visible = false;   // S18 re-shows it in its update
+  hoodieGuard(ctx, set.options.lighting, so.worldT != null ? so.worldT : t0);   // before any early return (deterministic)
   if (so.world === false) return;
   const t = so.worldT != null ? so.worldT : t0;
   const manual = new Set(so.manual || []);
@@ -717,7 +748,8 @@ export function world(ctx, set, t0) {
     const R = ringsAt(ctx, t), S = stormAt(ctx, t);
     set.storm.update({ ...S, field: R.field, maskField: R.maskField, close: R.close, ribbon: R.ribbon,
       opacity: S.opacity * (so.stormK ?? 1), lineWidth: so.ringWidth ?? S.lineWidth, haloK: so.haloK ?? S.haloK, near: so.near ?? null,
-      sheetK: so.sheetK ?? S.sheetK, curtainK: so.curtainK ?? S.curtainK, cardK: so.cardK ?? S.cardK, moteK: so.moteK ?? S.moteK, region: so.region ?? null });
+      sheetK: so.sheetK ?? S.sheetK, curtainK: so.curtainK ?? S.curtainK, cardK: so.cardK ?? S.cardK, moteK: so.moteK ?? S.moteK, region: so.region ?? null,
+      hole: typeof so.hole === 'function' ? so.hole(ctx, t) : so.hole ?? null });
     set.ringLight.position.set(R.ours.x, GY + 0.25, R.ours.z1 - 0.2);
     set.ringLight.intensity = (L === 'morning' ? 0 : 1) * (0.6 + 1.6 * smooth(clamp((t - T(ctx, EV.h4)) / 0.6, 0, 1))) * (so.ringLightK ?? 0.5);
     set.ringLight.visible = set.ringLight.intensity > 0;
@@ -746,6 +778,75 @@ export function world(ctx, set, t0) {
   const dipT = T(ctx, EV.dip);
   // (asymmetric: the white only starts 0.08 s before the dip so S50's hold on the slippers is not eaten)
   if (t0 > dipT - 0.08 && t0 < dipT + 0.3) { const a = t0 < dipT ? smooth((t0 - dipT + 0.08) / 0.08) : 1 - smooth((t0 - dipT) / 0.3); if (a > 0) ctx.fx.overlay('#fff8ee', a); }
+}
+
+// ═══════════════════════════════════════════════ hoodie guard (polish 2) ═════════════════════════════════════════
+/** the black hoodie must READ black: under the warm dusk key the #1d1d22 albedo came out milk-chocolate (rgb ≈ 97/71/56,
+ *  sat 0.42). world() calls this every frame: in dusk light (dusk 1 → night 0 across dusk_to_night) my hoodie albedo
+ *  goes to a darker, slightly cool #0b0d13 (the warm key lands on it neutral), the grey trousers to a cooler #3e4350
+ *  (vertex colours). Pure function of the lighting state (re-set from the stored originals every frame). */
+// the narrator's meshes are merged with VERTEX colours (linear): hoodie (0.0123, 0.0123, 0.0160), trousers (0.0908,
+// 0.0953, 0.1119) — matched exactly once per character, rewritten every frame
+const GUARD = [
+  { from: [0.0123, 0.0123, 0.0160], to: new THREE.Color('#070b14') },   // hoodie (cool: the warm sun lands on it neutral)
+  { from: [0.0908, 0.0953, 0.1119], to: new THREE.Color('#3e4350') },   // trousers
+];
+const _guard = new WeakMap(), _specMats = new Map();
+const SPEC_DARK = { value: 1 }, HOOD_K = { value: 0 }, HOOD_LUM = { value: 0.012 }, HOOD_TINT = { value: new THREE.Vector3(0.15, 0.8, 2.4) };
+function guardSets(ch) {
+  let g = _guard.get(ch);
+  if (g) return g;
+  g = [];
+  ch.root.traverse((o) => {
+    const c = o.isMesh && o.geometry && o.geometry.attributes.color;
+    if (!c) return;
+    GUARD.forEach((G, gi) => {
+      const idx = [];
+      for (let i = 0; i < c.count; i++) if (Math.abs(c.getX(i) - G.from[0]) < 6e-4 && Math.abs(c.getY(i) - G.from[1]) < 6e-4 && Math.abs(c.getZ(i) - G.from[2]) < 6e-4) idx.push(i);
+      if (idx.length) g.push({ attr: c, idx, gi });
+    });
+  });
+  // the warm dusk sun's SPECULAR (F0 0.04 on the toy finish) was what browned the hoodie, not its albedo: my meshes get
+  // a clone of their material whose specular fades out on DARK albedo (hoodie, trousers' shadows, hair) by uSpecDark
+  // (1 = untouched: night / morning; dusk 0.12). Swapped once, before the first frame that shows me.
+  ch.root.traverse((o) => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.vertexColors || !o.material.isMeshStandardMaterial) return;
+    let m = _specMats.get(o.material);
+    if (!m) {
+      m = o.material.clone();
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uSpecDark = SPEC_DARK; sh.uniforms.uHoodK = HOOD_K; sh.uniforms.uHoodLum = HOOD_LUM; sh.uniforms.uHoodTint = HOOD_TINT;
+        sh.fragmentShader = 'uniform float uSpecDark, uHoodK, uHoodLum; uniform vec3 uHoodTint;\n' + sh.fragmentShader
+          .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  float ep31dk = 1.0 - smoothstep( 0.03, 0.14, max( max( diffuseColor.r, diffuseColor.g ), diffuseColor.b ) );
+  { float ep31k = mix( 1.0, uSpecDark, ep31dk ); material.specularColor *= ep31k; material.specularF90 *= ep31k; }
+  // the dusk HOODIE vertices only (#070b14 signature: b > 1.4 r, max < 0.03 — never hair, skin, trousers or the sole)
+  float ep31hood = step( max( max( diffuseColor.r, diffuseColor.g ), diffuseColor.b ), 0.03 ) * step( 1.4 * diffuseColor.r, diffuseColor.b );`)
+          .replace('#include <dithering_fragment>', `{ // the hoodie LUMINANCE GUARD: neutral (pre-cooled against the warm grade), luminance clamped
+    float l = dot( gl_FragColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+    vec3 g = uHoodTint * min( l, uHoodLum );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, g, uHoodK * ep31hood ); }
+#include <dithering_fragment>`);
+      };
+      m.customProgramCacheKey = () => 'ep31-hoodie-guard';
+      _specMats.set(o.material, m);
+    }
+    o.material = m;
+  });
+  _guard.set(ch, g);
+  return g;
+}
+export function hoodieGuard(ctx, L, t = ctx.t) {
+  const me = ctx.cast && ctx.cast.me;
+  if (!me || !me.root) return;
+  const k = L === 'dusk' ? 1 : L === 'dusk_to_night' ? 1 - smooth(clamp(nightAt(ctx, t), 0, 1)) : 0;
+  SPEC_DARK.value = lerp(1, 0.0, k); HOOD_K.value = k;
+  for (const e of guardSets(me)) {
+    const G = GUARD[e.gi], r = lerp(G.from[0], G.to.r, k), gg = lerp(G.from[1], G.to.g, k), b = lerp(G.from[2], G.to.b, k);
+    let changed = false;
+    for (const i of e.idx) if (e.attr.getX(i) !== r || e.attr.getY(i) !== gg || e.attr.getZ(i) !== b) { e.attr.setXYZ(i, r, gg, b); changed = true; }
+    if (changed) e.attr.needsUpdate = true;
+  }
 }
 
 // ═══════════════════════════════════════════════ the red fact card ═══════════════════════════════════════════════
@@ -878,9 +979,14 @@ export function stagePigeon(ctx, t = ctx.t) {
  *  the pair, the lamp pool + Pip's loop + the storm behind). I kneel on one knee at the join facing 0.87 rad off the
  *  lens (a V), my good left arm round her back, the sleeping right arm limp; Pip hangs round my neck ('hugNeck',
  *  face turned to the lens). lean 0 → 1 (S50): she leans back in my arm and holds the cat up between our faces.
- *  opts { lt, camPos (Vector3: faces turn to it; default the S45b lens), lean } → { me, pip, camPos } */
+ *  opts { lt, camPos (Vector3: the V is laid out for it + faces turn to it; default HUG_CAM), lean, lens (Vector3: the
+ *  real lens when it differs from camPos — faces turn to it, the V stays laid out for camPos) } → { me, pip, camPos }
+ *  meFace: my faceCam toward the lens (0.5; S45b 0.15 = my closed-eye profile). polish 2: lean 0 is re-solved so
+ *  Pip's head rests beside mine (HUG_GAP across the lens) and the head blocks clear by ≥ 0.06 m (headsClash). */
 export const HUG_CAM = [2.95, 1.05, 23.9];
-export function hugHold(ctx, { lt = ctx.lt, camPos = null, lean = 0 } = {}) {
+/** polish 2: distance between the two head centres in the hug (m, across the lens) */
+export const HUG_GAP = 0.6;
+export function hugHold(ctx, { lt = ctx.lt, camPos = null, lean = 0, lens = null, meFace = 0.5 } = {}) {
   const me = ctx.cast.me, pip = ctx.cast.pip, t = ctx.t;
   const cam = camPos || V(HUG_CAM[0], GY + HUG_CAM[1], HUG_CAM[2]);
   // the V (showcase S19): Pip stands on the line θ = c − 1.37 from me (c = yaw toward the lens), both bodies rotated
@@ -890,13 +996,37 @@ export function hugHold(ctx, { lt = ctx.lt, camPos = null, lean = 0 } = {}) {
   ctx.place('me', [jx, groundY(jx, mz), mz], { yaw: f });
   if (pip) ctx.place('pip', [px, groundY(px, pz), pz], { yaw: th + PI - 0.5 });
   const back = pip ? V(px + Math.sin(th) * 0.1, groundY(px, pz) + 0.72, pz + Math.cos(th) * 0.1) : 'out';   // my good hand on her back
-  me.pose('kneel', lt, { oneKnee: true, reachL: lean > 0.5 && pip ? V(px, groundY(px, pz) + 0.55, pz) : back, faceCam: 0.5, cam });
+  me.pose('kneel', lt, { oneKnee: true, reachL: lean > 0.5 && pip ? V(px, groundY(px, pz) + 0.55, pz) : back, faceCam: lens ? meFace : 0.5, cam: lens || cam });
   limp(me, 'armR', t, { swing: 0.03, seed: 1 });
   if (pip) {
     if (lean < 0.5) {
-      // the neck target pushed 0.12 m toward her side: cheek to cheek, heads never inside each other
-      const neck = jointWorld(me, 'head', [0, -0.05, 0]).add(V(Math.sin(th) * 0.12, 0, Math.cos(th) * 0.12));
-      pip.pose('hugNeck', lt, { target: neck, side: 'R', faceCam: 0.8, cam });
+      // polish 2 — her head RESTS on my shoulder beside the headphone cup, never inside my head. From the lens, her
+      // head goes beside mine on her side of the frame (0.6 m between centres, 0.06 m nearer the lens, 0.08 m lower);
+      // her body is solved under it (3 passes: pose, measure the head, slide the root by the miss), turned to my neck,
+      // arms round it; her face turns ≈ 35° toward the lens (faceCam). A last guard steps her out sideways until the
+      // two head blocks clear by ≥ 0.06 m (headsClash).
+      const L = lens || cam, neck = jointWorld(me, 'head', [0, -0.08, 0]);
+      const hm = headOBB(me).center;
+      const vd = V(hm.x - L.x, 0, hm.z - L.z).normalize();
+      let left = V(vd.z, 0, -vd.x);                                     // lens-left
+      if (left.x * Math.sin(th) + left.z * Math.cos(th) < 0) left.negate();   // her side of the frame
+      const want = hm.clone().addScaledVector(left, HUG_GAP).addScaledVector(vd, -0.06).add(V(0, -0.08, 0));
+      let rx = want.x, rz = want.z;
+      const hp = { target: neck, side: 'R', faceCam: 0.85, cam: L };
+      for (let k = 0; k < 4; k++) {
+        ctx.place('pip', [rx, groundY(rx, rz), rz], { yaw: Math.atan2(neck.x - rx, neck.z - rz) });
+        pip.pose('hugNeck', lt, hp);
+        const hc = headOBB(pip).center; rx += want.x - hc.x; rz += want.z - hc.z;
+      }
+      for (let k = 0; k < 12 && headsClash(me, pip, 0.06); k++) {
+        rx += left.x * 0.02; rz += left.z * 0.02;
+        ctx.place('pip', [rx, groundY(rx, rz), rz], { yaw: Math.atan2(neck.x - rx, neck.z - rz) });
+        pip.pose('hugNeck', lt, hp);
+      }
+      // my good hand on her back (re-posed now she is placed)
+      const pb = pip.root.position;
+      me.pose('kneel', lt, { oneKnee: true, reachL: V(pb.x, pb.y + 0.75, pb.z).lerp(V(jx, pb.y + 0.75, mz), 0.15), faceCam: meFace, cam: L });
+      limp(me, 'armR', t, { swing: 0.03, seed: 1 });
     } else {
       const head = jointWorld(me, 'head');
       const mid = head.clone().lerp(V(px, head.y, pz), 0.55);
@@ -930,7 +1060,7 @@ export function towHold(ctx, { t = ctx.t, faces = true } = {}) {
   return { me: sm, pip: sp };
 }
 /** route the washing line through the POSED hands (call after posing me and/or Pip). Uses washingLineAt's mode. */
-export function driveWashingLine(ctx, { t = ctx.t } = {}) {
+export function driveWashingLine(ctx, { t = ctx.t, radius, glow } = {}) {
   const wl = washingLineAt(ctx, t), cord = ctx.set.world.cord;
   const me = inShot(ctx, 'me') ? ctx.cast.me : null, pip = inShot(ctx, 'pip') ? ctx.cast.pip : null;
   const pts = wl.pts.map((p) => V(...p));
@@ -942,7 +1072,7 @@ export function driveWashingLine(ctx, { t = ctx.t } = {}) {
     if (wl.mode === 'caught') pts[last].copy(jointWorld(pip, 'handR'));
     else if (['tying', 'taut', 'slackOnRoad', 'haul', 'dangling'].includes(wl.mode)) pts[last].copy(jointWorld(pip, 'hips', [0, 0.05, -0.12]));
   }
-  cord.userData.set(t, { pts, slack: wl.slack });
+  cord.userData.set(t, { pts, slack: wl.slack, radius, glow });
   return wl;
 }
 /** the carried mattress modes (head / shield / carry) from the POSED carrier (call after posing). */
