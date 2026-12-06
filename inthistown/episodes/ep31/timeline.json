@@ -1,0 +1,4352 @@
+{
+ "fps": 30,
+ "duration": 67.412,
+ "audio": "episodes/ep31/mix.wav",
+ "beats": [
+  {
+   "id": "b01",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "In this town a storm shrinks the safe circle every night. Everyone runs inside. Except me.",
+   "start": 0.1,
+   "end": 4.375,
+   "words": [
+    {
+     "text": "In",
+     "start": 0.115,
+     "end": 0.262
+    },
+    {
+     "text": "this",
+     "start": 0.262,
+     "end": 0.461
+    },
+    {
+     "text": "town",
+     "start": 0.461,
+     "end": 0.712
+    },
+    {
+     "text": "a",
+     "start": 0.712,
+     "end": 0.859
+    },
+    {
+     "text": "storm",
+     "start": 0.859,
+     "end": 1.163
+    },
+    {
+     "text": "shrinks",
+     "start": 1.163,
+     "end": 1.519
+    },
+    {
+     "text": "the",
+     "start": 1.519,
+     "end": 1.666
+    },
+    {
+     "text": "safe",
+     "start": 1.666,
+     "end": 1.917
+    },
+    {
+     "text": "circle",
+     "start": 1.917,
+     "end": 2.221
+    },
+    {
+     "text": "every",
+     "start": 2.221,
+     "end": 2.473
+    },
+    {
+     "text": "night",
+     "start": 2.473,
+     "end": 2.724
+    },
+    {
+     "text": "Everyone",
+     "start": 2.804,
+     "end": 3.181
+    },
+    {
+     "text": "runs",
+     "start": 3.181,
+     "end": 3.413
+    },
+    {
+     "text": "inside",
+     "start": 3.413,
+     "end": 3.741
+    },
+    {
+     "text": "Except",
+     "start": 3.821,
+     "end": 4.213
+    },
+    {
+     "text": "me",
+     "start": 4.213,
+     "end": 4.375
+    }
+   ],
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.28
+   },
+   "slot": "HOOK",
+   "red": [
+    "shrinks",
+    "Except"
+   ],
+   "visual": "HOOK. Set: our street at golden dusk, tonight. Four shots; the second starts at about 1.2 s and the third at about 2.8 s, so the first 3 s hold three shots, and from marker tear (about 1.6 s) the frame shows 2 circles. Frame 0 is now the most emotional picture of the episode, not the cleverest: my little sister at the far end of a corridor of storm that is closing, her arm out to me and mine out to her. S01 (frame 0 to 'shrinks', about 1.2 s): frame 0 is a whip-in (fast yaw plus shake) with a whoosh, narration already running. SETUP R, 'the reach', the episode's motif framing (see sets): a long lens (fov 20) from 5 m behind my left shoulder, 1.25 m up, pitched down 6 degrees, looking south across the road at the street lamp. Left foreground, big and soft: the back of my black hood and headphones, cut out against pale mist. I have twisted round from the sleeper I was dragging and thrown my right arm straight out at the road, hand open (this gesture comes back at the climax and in the last shot); my left fist is still locked on Dad's limp wrist, a blue striped cuff in the bottom-left corner. Sharp, at about 68 percent of the frame width and above the caption band: Pip, 8 m away on the far pavement under the street lamp, small, in yellow star pyjamas, next door's grey cat squeezed under one arm, her other arm stretched out to me with the fingers spread, 'crying' face, mouth wide. Between us lies what is left of the one big circle: two gold lines about 1.2 m apart running across the tarmac from my feet to her slippers, and on either side of them a wall of pale lilac-grey mist, motes drifting down in it. During the shot the two walls slide in like curtains and meet: the corridor closes from my end to hers and the mist veils her. Chat bubble 1 over Pip from marker bub1 (0.25 s) to the cut: WAIT FOR ME! Nobody has said a word about her yet; the picture and the bubble say it, and a viewer with the sound off has the whole problem in the first second. Slow push-in, handheld 0.06. A dry scrape as the lines creep. S02 ('shrinks the safe circle every night.', about 1.6 s): SETUP C, the crane from Pip's side (see sets): 12 m up and 9 m behind the lamp post, looking back up the street at our house, tilted down 44 degrees, fov 46. Pip is the nearest figure, about 15 m from the lens in the lower third: a child in star pyjamas looking up over her shoulder, a grey cat in her arms, about 115 px tall. One blobby gold loop runs from her pavement to our porch steps, pale mist all round it, pinched at the road to the neck that S01 was looking along, and the mist is already across it. The mist drops down the length of the road like a curtain and at marker tear the loop tears in two like dough; by 2.0 s both halves have closed and settled: a small loop round Pip and the lamp post at the bottom of the frame, a big one round our house at the top, with me and Dad as a black shape and a blue striped one on its edge, and the road between them full of mist. In that mist, on the white centre line, one man did not run in time: the postman, letter held out toward our mailbox, stopped mid-step (he is the rule proof in b05). Paused at 0:02 with the sound off, the frame shows 2 closed gold loops, a storm between them and a little girl alone in the near one. Low whoosh and a soft thump on the tear. S03 ('Everyone runs inside.', about 1.0 s): low, from our own doormat, looking out of the open front door and down the path to the gate: neighbours in pyjamas RUN straight at the lens and past it into the hall, sleeping bags under their arms, Grandma June (lavender dressing gown, hot-water bottle) fastest, one slipper left behind on the paving. Mom (coral robe, tall bun) is at the edge of the doorway, waving both arms at the road. Framed between the running legs, small, at the far end of the path: my black hoodie at the kerb with its back to the house, the one figure not coming. S04 ('Except me.', 0.6 s): extreme close-up of my face as I look back over my shoulder at the road, 'scared' turning 'determined', Dad's sleeping face lolling at the bottom of the frame, the pale wall behind my headphones. Line 1 is true in every frame: everyone runs inside and I do not, from here to the last shot. The cut to H1 lands on the HUSS.",
+   "bubble": {
+    "who": "pip",
+    "text": "WAIT FOR ME!",
+    "at": "bub1",
+    "until": "s02"
+   }
+  },
+  {
+   "id": "b02",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS! HUSS!",
+   "start": 4.42,
+   "end": 4.89,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 4.42,
+     "end": 4.68
+    },
+    {
+     "text": "HUSS!",
+     "start": 4.63,
+     "end": 4.89
+    }
+   ],
+   "slot": "H1",
+   "visual": "H1, the brand sting, by 0:05. S05: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). SETUP L, the low shot on the line (see sets; its only use, and the frame the flash S48 re-stages): the camera sits on our gold line where it now runs along the kerb, 0.28 m above the pavement, fov 58, pitched up 10 degrees, 2.8 m from me, looking east along the line: the storm wall on the right where the road was, our fence and gate on the left. I am bent double on the line, three-quarters toward camera, walking backward ('drag' cycle), hauling Dad OUT of the storm by the armpits: Dad lies on his back ('lie', arms 'up', 'sleepy' face, glasses crooked) on a diagonal that comes toward the lens, head at my shins, legs running out of the bottom corner of the frame into the mist. On the second HUSS his slippers clear the line and he drops flat inside it with a thud; a puff of mist rolls off his pyjamas. My face is at about 41 percent of the frame height, above the captions; my sneakers and the line are at about 75 percent, below them; my black hoodie and headphones cut out against the pale wall. The strange thing is on the ground: the gold line does not pass under me, it BENDS outward round my two white sneakers to keep them inside (clue 1). Behind me: a tipped wicker basket, a white sheet half off a washing line, a striped peg bag (plants for H2 and H4). Meaning of this HUSS: everyone runs inside, and I am at the storm's edge dragging the last sleeper out of it, so I am the last one in; and it costs me the two seconds in which the gap to Pip closed (H4 flips it: I refuse to go in and haul the circle OUT). The reaction is the first shot of the next beat."
+  },
+  {
+   "id": "b03",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "But tonight it splits in 2, and my little sister Pip is in the other one, screaming: wait for me!",
+   "start": 5.03,
+   "end": 9.178,
+   "words": [
+    {
+     "text": "But",
+     "start": 5.045,
+     "end": 5.218
+    },
+    {
+     "text": "tonight",
+     "start": 5.218,
+     "end": 5.527
+    },
+    {
+     "text": "it",
+     "start": 5.527,
+     "end": 5.655
+    },
+    {
+     "text": "splits",
+     "start": 5.655,
+     "end": 5.964
+    },
+    {
+     "text": "in",
+     "start": 5.964,
+     "end": 6.092
+    },
+    {
+     "text": "2",
+     "start": 6.092,
+     "end": 6.228
+    },
+    {
+     "text": "and",
+     "start": 6.318,
+     "end": 6.497
+    },
+    {
+     "text": "my",
+     "start": 6.497,
+     "end": 6.675
+    },
+    {
+     "text": "little",
+     "start": 6.675,
+     "end": 6.948
+    },
+    {
+     "text": "sister",
+     "start": 6.948,
+     "end": 7.22
+    },
+    {
+     "text": "Pip",
+     "start": 7.22,
+     "end": 7.399
+    },
+    {
+     "text": "is",
+     "start": 7.399,
+     "end": 7.531
+    },
+    {
+     "text": "in",
+     "start": 7.531,
+     "end": 7.662
+    },
+    {
+     "text": "the",
+     "start": 7.662,
+     "end": 7.794
+    },
+    {
+     "text": "other",
+     "start": 7.794,
+     "end": 7.972
+    },
+    {
+     "text": "one",
+     "start": 7.972,
+     "end": 8.151
+    },
+    {
+     "text": "screaming",
+     "start": 8.261,
+     "end": 8.633
+    },
+    {
+     "text": "wait",
+     "start": 8.633,
+     "end": 8.863
+    },
+    {
+     "text": "for",
+     "start": 8.863,
+     "end": 9.044
+    },
+    {
+     "text": "me!",
+     "start": 9.044,
+     "end": 9.178
+    }
+   ],
+   "slot": "HOOK (personal problem; loved one named by 0:08; her three words by 0:09)",
+   "red": [
+    "splits",
+    "wait"
+   ],
+   "visual": "Our street, dusk. Three shots; the hook ends on Pip's face and her three words, and the next beat opens with my answer. S06 ('But tonight it splits in 2,', 1.3 s): H1 reaction and the split from the ground in one. Low at the kerb: in the foreground Dad's eyes pop open the moment he is inside the line ('shocked', glasses crooked): pulled out quick, you wake (b05 says it in words; this is the picture). He is up and running for the house before the shot ends, one slipper left behind in the mist. Behind him I have already spun back to the road, where the last of the mist is settling like a theatre curtain and the torn end of our gold line curls shut along the kerb. S07 ('and my little sister Pip is in the other one,', about 1.9 s): from behind Pip at her own height, low and close (0.6 m up, 1.5 m behind her): her small back in star pyjamas, two puff buns, the cat's tail hanging under her arm, pink slippers on tiptoe at the very edge of her gold ring. In front of her the mist wall goes up out of frame; through it, far and soft, the one warm slot of our front door and my black shape at the kerb, no bigger than the hand she keeps stretched out toward it. The camera rises half a metre during the shot until her whole ring is in frame: 6 m of pavement, a lamp post, a chalk hopscotch, mist all the way round, and in the mist on the centre line, soft, the postman's cap and satchel. S08 ('screaming: wait for me!' and the gap, about 1.2 s): extreme close-up of Pip through drifting motes, big face 1: 'crying', mouth wide open, tears, the grey cat with white socks squashed under her chin ('stare' face, ears flat), her free hand open and reaching at the lens, soft in the foreground. This is the face and the line the viewer keeps: three words every little sister has shouted at a big brother. The narrator performs them a little higher and faster. Nobody mentions the cat. One lub-dub in the gap after the line."
+  },
+  {
+   "id": "b04",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "I always wait for Pip. Our circle shrinks to our front door. But hers is shrinking onto a lamp post. No door.",
+   "start": 9.293,
+   "end": 14.369,
+   "words": [
+    {
+     "text": "I",
+     "start": 9.308,
+     "end": 9.424
+    },
+    {
+     "text": "always",
+     "start": 9.424,
+     "end": 9.707
+    },
+    {
+     "text": "wait",
+     "start": 9.707,
+     "end": 9.906
+    },
+    {
+     "text": "for",
+     "start": 9.906,
+     "end": 10.064
+    },
+    {
+     "text": "Pip",
+     "start": 10.064,
+     "end": 10.221
+    },
+    {
+     "text": "Our",
+     "start": 10.411,
+     "end": 10.589
+    },
+    {
+     "text": "circle",
+     "start": 10.589,
+     "end": 10.86
+    },
+    {
+     "text": "shrinks",
+     "start": 10.86,
+     "end": 11.177
+    },
+    {
+     "text": "to",
+     "start": 11.177,
+     "end": 11.308
+    },
+    {
+     "text": "our",
+     "start": 11.308,
+     "end": 11.485
+    },
+    {
+     "text": "front",
+     "start": 11.485,
+     "end": 11.756
+    },
+    {
+     "text": "door",
+     "start": 11.756,
+     "end": 11.934
+    },
+    {
+     "text": "But",
+     "start": 12.064,
+     "end": 12.228
+    },
+    {
+     "text": "hers",
+     "start": 12.228,
+     "end": 12.392
+    },
+    {
+     "text": "is",
+     "start": 12.392,
+     "end": 12.514
+    },
+    {
+     "text": "shrinking",
+     "start": 12.514,
+     "end": 12.851
+    },
+    {
+     "text": "onto",
+     "start": 12.851,
+     "end": 13.059
+    },
+    {
+     "text": "a",
+     "start": 13.059,
+     "end": 13.18
+    },
+    {
+     "text": "lamp",
+     "start": 13.18,
+     "end": 13.387
+    },
+    {
+     "text": "post",
+     "start": 13.387,
+     "end": 13.638
+    },
+    {
+     "text": "No",
+     "start": 13.828,
+     "end": 14.098
+    },
+    {
+     "text": "door",
+     "start": 14.098,
+     "end": 14.369
+    }
+   ],
+   "slot": "PROMISE (the one true line) + THE HIT (stake and clock, by about 0:14)",
+   "red": [
+    "wait",
+    "shrinking",
+    "No"
+   ],
+   "visual": "MY ANSWER, then THE HIT, kept in tonight. The first sentence is the heart of the episode and the reason for everything I do after it: I always wait for Pip. It is a habit, said plainly, and nobody connects it to the circle until b20. One verb for both circles (shrinks), ours onto a door and hers onto a post, so 'No door' is a threat on first hearing. Four shots. S09 ('I always wait for Pip.', about 1.1 s): what waiting looks like. Low at slipper height at the kerb end of our front path, looking up it through the gate at the house, tracking forward: pyjama legs and slippers run away from the lens to the open front door, and the gold line draws in up the path behind the last heel. Among them: the mattress man, a rolled blue-striped mattress on his head (plant for H3), and the cat lady from next door, an EMPTY cat basket under her arm, looking back at the road (plant for b21). In the near corner of the frame, sharp: my two white sneakers, planted at the kerb, toes toward the lens. They are the only feet on the street pointing at the road, and the line has stopped at them (clue). S10 ('Our circle shrinks to our front door.', about 1.65 s): macro insert (fov 24) on the white frame of our front door, one static frame, 0.6 m tall, that holds two pieces of writing. In the lower half, as high as Pip can reach, in fat yellow crayon in a child's capitals with a wobbly star: WAIT FOR PIP. It is the sentence the viewer has just heard, in her handwriting, and it is read first. In the upper half, in Dad's pencilled capitals: IT PICKED US, and under that tally strokes in bundles of 5, five full bundles and 4 strokes; Dad's hand (blue striped cuff, a pencil stub on a string, still shaking from his run) comes in and draws stroke 30 across the last bundle with a tick. His theory of why the circle comes to our door and the real reason are on one piece of wood from here on. Each is readable in half a second. Behind the frame, out of focus, the hall fills with sleeping bags. The doorframe is seen again in S28 and S37 and flashed in S46. S11 ('But hers is shrinking onto a lamp post.', about 1.7 s): top-down from 7 m straight above the lamp post: Pip and the cat in a gold ring 3 m across, and the line is visibly creeping inward over the paving slabs toward the post, the mist following it and swallowing a chalk hopscotch one square at a time: 5, 4, 3 (the clock, drawn on the pavement, no timer on screen). Pip looks straight up at the lens. The same dry scrape as S01, longer. S12 ('No door.' and the gap, about 0.9 s): tight three-quarter close-up of Pip from the lamp-post side, 'heartbroken' (welling eyes: the quiet version of the big face in S08), chin on the cat's head, the cold lamp post against her shoulder. Past her cheek, across the mist and out of focus: the one warm slot of our open front door, and my small black shape at the near kerb waving both arms. Round her there is a post, a kerb and nothing to go into. One lub-dub in the gap after 'door'."
+  },
+  {
+   "id": "b05",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Whatever the storm touches falls asleep. Pull them out quick, they wake up. Too long, they sleep till sunrise.",
+   "start": 14.584,
+   "end": 19.241,
+   "words": [
+    {
+     "text": "Whatever",
+     "start": 14.599,
+     "end": 14.93
+    },
+    {
+     "text": "the",
+     "start": 14.93,
+     "end": 15.067
+    },
+    {
+     "text": "storm",
+     "start": 15.067,
+     "end": 15.349
+    },
+    {
+     "text": "touches",
+     "start": 15.349,
+     "end": 15.681
+    },
+    {
+     "text": "falls",
+     "start": 15.681,
+     "end": 15.915
+    },
+    {
+     "text": "asleep",
+     "start": 15.915,
+     "end": 16.197
+    },
+    {
+     "text": "Pull",
+     "start": 16.307,
+     "end": 16.48
+    },
+    {
+     "text": "them",
+     "start": 16.48,
+     "end": 16.654
+    },
+    {
+     "text": "out",
+     "start": 16.654,
+     "end": 16.827
+    },
+    {
+     "text": "quick",
+     "start": 16.827,
+     "end": 17.046
+    },
+    {
+     "text": "they",
+     "start": 17.116,
+     "end": 17.278
+    },
+    {
+     "text": "wake",
+     "start": 17.278,
+     "end": 17.482
+    },
+    {
+     "text": "up",
+     "start": 17.482,
+     "end": 17.602
+    },
+    {
+     "text": "Too",
+     "start": 17.712,
+     "end": 17.912
+    },
+    {
+     "text": "long",
+     "start": 17.912,
+     "end": 18.184
+    },
+    {
+     "text": "they",
+     "start": 18.254,
+     "end": 18.439
+    },
+    {
+     "text": "sleep",
+     "start": 18.439,
+     "end": 18.674
+    },
+    {
+     "text": "till",
+     "start": 18.674,
+     "end": 18.86
+    },
+    {
+     "text": "sunrise",
+     "start": 18.86,
+     "end": 19.241
+    }
+   ],
+   "slot": "RULE PROOF (one proof, tonight; the limit said once)",
+   "red": [
+    "asleep",
+    "quick",
+    "sunrise"
+   ],
+   "visual": "RULE PROOF: one proof, in front of us, tonight, with the limit said once in words. No time jump: everything in this beat is happening now. Three shots. S13 ('Whatever the storm touches falls asleep.', about 1.7 s): from kid height at our near kerb, my hood and one headphone cup in the edge of the frame, looking into the mist that fills the road: the postman (navy jumper, peaked cap, satchel) stands on the white centre line where the storm dropped on him, mid-stride, one arm out with a letter for our mailbox, eyes shut ('sleepy' face), asleep on his feet, motes drifting past him. I cup my hands and shout; nothing. He is 3 m out: too far to reach from the line. S14 ('Pull them out quick, they wake up.', about 1.4 s): medium on our top step: Dad, the one I pulled out in time, wide awake, pencil behind his ear, hopping on his one slippered foot and slapping his own cheeks; a last mote drifts off his beard. S15 ('Too long, they sleep till sunrise.' and the gap, about 1.7 s): macro (fov 24) at the postman's shoulder, inside the mist: his fingers go slack and the letter slides out and lands on the centre line (a soft tap in the gap) as a pigeon lands on his cap, tucks its head under its wing and goes to sleep too (it stays there until the last shot of the road). Far behind him, small and sharp at the kerb, I lower my hands. He will stand there all night: the sunrise shot S51 pays him off with frost and a mug of tea. What the viewer now holds: quick means you wake, too long means sunrise. The washing-line plan, what it costs Pip, what the climax costs me and the postman's ending all hang on it. ('Ask the postman' and the pigeon coo are cut: the picture carries him, and the second went to 'I always wait for Pip'.)"
+  },
+  {
+   "id": "b06",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "I throw her the washing line. Then she ties it on, and I pull",
+   "start": 19.396,
+   "end": 21.996,
+   "words": [
+    {
+     "text": "I",
+     "start": 19.411,
+     "end": 19.54
+    },
+    {
+     "text": "throw",
+     "start": 19.54,
+     "end": 19.761
+    },
+    {
+     "text": "her",
+     "start": 19.761,
+     "end": 19.891
+    },
+    {
+     "text": "the",
+     "start": 19.891,
+     "end": 20.02
+    },
+    {
+     "text": "washing",
+     "start": 20.02,
+     "end": 20.288
+    },
+    {
+     "text": "line",
+     "start": 20.288,
+     "end": 20.509
+    },
+    {
+     "text": "Then",
+     "start": 20.619,
+     "end": 20.801
+    },
+    {
+     "text": "she",
+     "start": 20.801,
+     "end": 20.935
+    },
+    {
+     "text": "ties",
+     "start": 20.935,
+     "end": 21.164
+    },
+    {
+     "text": "it",
+     "start": 21.164,
+     "end": 21.298
+    },
+    {
+     "text": "on",
+     "start": 21.298,
+     "end": 21.432
+    },
+    {
+     "text": "and",
+     "start": 21.502,
+     "end": 21.683
+    },
+    {
+     "text": "I",
+     "start": 21.683,
+     "end": 21.816
+    },
+    {
+     "text": "pull",
+     "start": 21.816,
+     "end": 21.996
+    }
+   ],
+   "slot": "FIXES (the plan: one idea per line)",
+   "red": [
+    "throw",
+    "pull"
+   ],
+   "visual": "FIXES. Three shots, one idea in each: I throw, she catches, she ties it on. I always have a plan, and the plan comes straight from the rule the viewer has just heard: pull her through quick and she wakes up on our side. The second draft's short throw, second throw and 'feet first' are gone. S16 ('I throw her', about 0.5 s): low hero at the near kerb, toes on our gold line, the mist wall a hand from my face. I whirl the striped peg bag on the end of the washing line once round my head like a lasso and let go; the white cord pays out across the road into the mist, past the sleeping postman. S17 ('the washing line.', about 0.7 s): insert on the far pavement, tight on Pip's hands: the peg bag drops out of the mist and she catches it against her chest with her one free hand, the cat squashed under the other arm, pegs rattling. S18 ('Then she ties it on, and I pull', about 1.4 s): POV with my hands in frame: across the mist Pip loops the line twice round her waist over the star pyjamas and holds up one shaking thumb; my fists wrap the cord and pull it taut; the POV tips down to my sneakers digging in at the kerb, heels on the gold line, which is bulged round them again (clue, in passing). A rope creak under 'ties it on', nothing under 'and I pull' (a creak there turned the words to mush in the mix). 'pull' runs straight into the HUSS (0.04 s gap)."
+  },
+  {
+   "id": "b07",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 22.051,
+   "end": 22.311,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 22.051,
+     "end": 22.311
+    }
+   ],
+   "slot": "H2",
+   "visual": "H2, single, a bigger strain than H1. S19: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). Low hero from the road side, looking back at me through the edge of the mist: I lean back at 45 degrees and haul the washing line hand over hand ('haul' pose, grip in front), the line taut across the frame and vanishing into the storm. I pull too hard, and the next beat is what it costs her. This pose comes back at child scale in the last shot (S54). The reaction is the next shot."
+  },
+  {
+   "id": "b08",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "but Pip's too scared to let go of the lamp post. One foot slides into the storm and falls asleep. My fault.",
+   "start": 22.451,
+   "end": 27.425,
+   "words": [
+    {
+     "text": "but",
+     "start": 22.466,
+     "end": 22.64
+    },
+    {
+     "text": "Pip's",
+     "start": 22.64,
+     "end": 22.86
+    },
+    {
+     "text": "too",
+     "start": 22.86,
+     "end": 22.989
+    },
+    {
+     "text": "scared",
+     "start": 22.989,
+     "end": 23.254
+    },
+    {
+     "text": "to",
+     "start": 23.254,
+     "end": 23.382
+    },
+    {
+     "text": "let",
+     "start": 23.382,
+     "end": 23.557
+    },
+    {
+     "text": "go",
+     "start": 23.557,
+     "end": 23.731
+    },
+    {
+     "text": "of",
+     "start": 23.731,
+     "end": 23.859
+    },
+    {
+     "text": "the",
+     "start": 23.859,
+     "end": 23.987
+    },
+    {
+     "text": "lamp",
+     "start": 23.987,
+     "end": 24.207
+    },
+    {
+     "text": "post",
+     "start": 24.207,
+     "end": 24.473
+    },
+    {
+     "text": "One",
+     "start": 24.603,
+     "end": 24.795
+    },
+    {
+     "text": "foot",
+     "start": 24.795,
+     "end": 24.988
+    },
+    {
+     "text": "slides",
+     "start": 24.988,
+     "end": 25.332
+    },
+    {
+     "text": "into",
+     "start": 25.332,
+     "end": 25.575
+    },
+    {
+     "text": "the",
+     "start": 25.575,
+     "end": 25.717
+    },
+    {
+     "text": "storm",
+     "start": 25.717,
+     "end": 26.01
+    },
+    {
+     "text": "and",
+     "start": 26.01,
+     "end": 26.203
+    },
+    {
+     "text": "falls",
+     "start": 26.203,
+     "end": 26.446
+    },
+    {
+     "text": "asleep",
+     "start": 26.446,
+     "end": 26.739
+    },
+    {
+     "text": "My",
+     "start": 26.949,
+     "end": 27.16
+    },
+    {
+     "text": "fault",
+     "start": 27.16,
+     "end": 27.425
+    }
+   ],
+   "slot": "FIXES (the fix backfires on Pip, in three plain steps; my fault)",
+   "red": [
+    "scared",
+    "asleep",
+    "fault"
+   ],
+   "visual": "The fix backfires on Pip, in three plain steps that each have their own picture: she is too scared to let go, the pull drags one foot into the storm, and it is my fault. The sentence carries on out of the HUSS ('and I pull, HUSS!, but Pip's too scared to let go of the lamp post'). Four shots. S20 ('but Pip's too scared', about 0.8 s): low side-on inside Pip's ring, now only 1.6 m across: the line round her waist snaps taut and jerks her one step toward the mist; she drops to a crouch and throws both arms round the lamp post, the cat squashed in between with its ears flat, 'scared', eyes shut. S21 ('to let go of the lamp post.', about 1.3 s): high angle from 4 m up behind the lamp post, looking across the road at me: 7 m of mist between her slippers and my kerb, the washing line taut across all of it, past the sleeping postman and the pigeon on his cap. She is wrapped round the post like a koala; at the far end I lean back and haul again. The line twangs tight between the post and my fists and nothing moves but her hips. This is the picture of why: the whole road is storm, and she is 6. S22 ('One foot slides into the storm and falls asleep.', about 2.3 s): macro insert at the edge of her ring: the pull drags her legs out from under her and her left slipper skids over the gold line and into the mist to the knee. Her little line stretches after the slipper like elastic and cannot keep up with the yank (picture-only clue: her line goes where her feet go, as mine does). She will not let go to pull the leg back, so it stays out there while I haul a beat too long; when the cord goes slack and she drags it in, the leg hangs from the knee like a sock full of sand and the pink slipper dangles off limp toes. In too long: it sleeps till sunrise. S23 ('My fault.' and the gap, about 0.7 s): extreme close-up of my face at the kerb as the cord drops out of my fists: 'shocked', then 'sad', both hands going up to my headphones. The washing line still runs from her waist across the road to my feet, slack now (it stays tied on her until S45). What my fix cost her: she cannot hop far on one leg, and she will not let go of that post again until b19. One lub-dub in the gap."
+  },
+  {
+   "id": "b09",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "That's when I see it. Both circles have stopped shrinking.",
+   "start": 27.58,
+   "end": 29.711,
+   "words": [
+    {
+     "text": "That's",
+     "start": 27.595,
+     "end": 27.794
+    },
+    {
+     "text": "when",
+     "start": 27.794,
+     "end": 27.952
+    },
+    {
+     "text": "I",
+     "start": 27.952,
+     "end": 28.068
+    },
+    {
+     "text": "see",
+     "start": 28.068,
+     "end": 28.184
+    },
+    {
+     "text": "it",
+     "start": 28.184,
+     "end": 28.3
+    },
+    {
+     "text": "Both",
+     "start": 28.43,
+     "end": 28.642
+    },
+    {
+     "text": "circles",
+     "start": 28.642,
+     "end": 28.942
+    },
+    {
+     "text": "have",
+     "start": 28.942,
+     "end": 29.11
+    },
+    {
+     "text": "stopped",
+     "start": 29.11,
+     "end": 29.367
+    },
+    {
+     "text": "shrinking",
+     "start": 29.367,
+     "end": 29.711
+    }
+   ],
+   "slot": "MIDPOINT (set-up: the circles stop)",
+   "red": [
+    "stopped"
+   ],
+   "visual": "MIDPOINT set-up. Three shots, and the cut to the fourth (S27) is the midpoint itself. S24 ('That's when I see it.', 0.85 s): extreme close-up of my eyes, 'squint' then wide, a thin gold line reflected in each. S25 ('Both circles have', about 0.7 s): macro insert at Pip's ring: the gold line has caught up with her and stopped dead against her one planted pink slipper, bent in a small bulge round the toe (clue for b21: the same bend as the one round my sneakers; on a first watch it reads as 'it stopped when it reached her'). A dry leaf it had been pushing along sits half across it, still; the motes in the mist behind have stopped falling and hang in the air. Her ring is 1.2 m across and stays that size to the end. S26 ('stopped shrinking.' and the gap, about 0.75 s): low from behind my heels at the near kerb, looking back at our house: our line lies dead still across the pavement (and exactly under my heels, bulged round them: clue), and beyond it everyone on our porch steps, Mom, Dad, Grandma June and two neighbours in pyjamas, stands frozen mid-shuffle, staring down at it (reverse shot of everyone staring). The light starts to fall from marker dusk0, on the word 'have' (nightMix 0 rising to 0.6 by the start of the next beat). S27 (the whole of the next beat, about 0.9 s; the cut lands on marker flip): SETUP G, the god shot straight down from 30 m, its only use: two gold loops, a big one and a very small one, both perfectly still, in a storm that has stopped moving."
+  },
+  {
+   "id": "b10",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "They're waiting.",
+   "start": 29.866,
+   "end": 30.484,
+   "words": [
+    {
+     "text": "They're",
+     "start": 29.881,
+     "end": 30.131
+    },
+    {
+     "text": "waiting",
+     "start": 30.131,
+     "end": 30.484
+    }
+   ],
+   "amb": "none",
+   "ambFade": 0.4,
+   "slot": "MIDPOINT TURN",
+   "red": [
+    "waiting"
+   ],
+   "visual": "MIDPOINT TURN at about 0:30, inside the 0:28 to 0:33 window: the line, the lighting flip and the music section change all land on the first word of this beat (marker flip), and so does the cut to S27, the god shot: on 'They're' nightMix crosses 0.6 and the street lamps tick on one after another down the road, the last one over Pip; golden dusk has fallen to blue night by the end of the word 'waiting'. The wind stops dead (ambience out), the score changes section, and nothing in the frame moves except the lamps: two still circles, one small black figure on the edge of the big one, one small yellow figure in the little one, one navy figure asleep in the road between them. Three soft ticks for the lamps (the first on the word, two in the gap) and one lub-dub. The question changes here from 'how do I get her across' to 'what are they waiting for'. A 6 degree Dutch tilt starts on the next shot and stays through the escalation."
+  },
+  {
+   "id": "b11",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Everyone yells, get inside. Mom grabs my hood.",
+   "start": 30.799,
+   "end": 33.099,
+   "words": [
+    {
+     "text": "Everyone",
+     "start": 30.814,
+     "end": 31.246
+    },
+    {
+     "text": "yells",
+     "start": 31.246,
+     "end": 31.511
+    },
+    {
+     "text": "get",
+     "start": 31.591,
+     "end": 31.794
+    },
+    {
+     "text": "inside",
+     "start": 31.794,
+     "end": 32.158
+    },
+    {
+     "text": "Mom",
+     "start": 32.288,
+     "end": 32.467
+    },
+    {
+     "text": "grabs",
+     "start": 32.467,
+     "end": 32.74
+    },
+    {
+     "text": "my",
+     "start": 32.74,
+     "end": 32.919
+    },
+    {
+     "text": "hood",
+     "start": 32.919,
+     "end": 33.099
+    }
+   ],
+   "slot": "ESCALATION 1 (everyone turns on me; the picture-only clue)",
+   "red": [
+    "inside",
+    "hood"
+   ],
+   "visual": "ESCALATION, beat 1 of 3. The darkest look of the episode: blue night, lit by the one street lamp across the road and the warm slot of our front door. Dutch 6 degrees, shake 0.08. Two shots. S28 ('Everyone yells, get inside.', 1.5 s): one-point view from our gate straight up the front path to the open front door, backlit by the warm hall: Grandma June, the cat lady (empty cat basket) and the mattress man packed in the doorway, Dad on the top step, all shouting at me and pointing down at the doormat (reverse shot of everyone staring; everyone has turned against me). The hall light rakes across the white doorframe: Dad's 30 pencil strokes beside Grandma June's head and, down at the height of her hot-water bottle, Pip's yellow crayon note. No bubble: the narration says the words and every arm in the doorway says them again. My hood and headphones are in the bottom corner of the frame, back to camera. S29 ('Mom grabs my hood.', 1.0 s): the clue shot, picture only. Heel height on our path, looking back toward the road: Mom's slippers back toward the lens and, at the top of the frame, her two fists on my hood; my white sneakers scrape backward after her over the paving, and the gold line slides along with them, wrapped round my heels like a lasso. At a walk it keeps up exactly. Rack focus between my ankles to the far pavement: Pip hops on her good leg to keep her grip on the lamp post, and her little ring hops with her slipper; her mouth is making the same three words as at 0:01. Each line goes where its own feet go, and neither moves for anyone else: her ring must NOT tighten or move when I am dragged. Nobody says what this means. The same dry scrape as S01 and S11, louder."
+  },
+  {
+   "id": "b12",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "I grab a mattress, and charge the storm.",
+   "start": 33.214,
+   "end": 35.021,
+   "words": [
+    {
+     "text": "I",
+     "start": 33.229,
+     "end": 33.365
+    },
+    {
+     "text": "grab",
+     "start": 33.365,
+     "end": 33.599
+    },
+    {
+     "text": "a",
+     "start": 33.599,
+     "end": 33.736
+    },
+    {
+     "text": "mattress",
+     "start": 33.736,
+     "end": 34.068
+    },
+    {
+     "text": "and",
+     "start": 34.148,
+     "end": 34.32
+    },
+    {
+     "text": "charge",
+     "start": 34.32,
+     "end": 34.63
+    },
+    {
+     "text": "the",
+     "start": 34.63,
+     "end": 34.757
+    },
+    {
+     "text": "storm",
+     "start": 34.757,
+     "end": 35.021
+    }
+   ],
+   "slot": "ESCALATION 2",
+   "red": [
+    "charge"
+   ],
+   "visual": "ESCALATION, beat 2 of 3. Two shots. S30 ('I grab a mattress,', about 0.9 s): medium at the gate: I duck, the hood slides out of Mom's fists, and in the same move I snatch the rolled blue-striped mattress off the tall neighbour's head (he is left with his hands up, holding nothing) and it unrolls in front of me like a shield. Our line stops sliding the moment my feet stop going toward the door. S31 (whip, then 'and charge the storm.', about 0.9 s): the one act-break whip from the gate to the road, then a low tracking shot beside my white sneakers as I run at the mist ('sprint' cycle) with the mattress held out in front in both fists. New clue, picture only, no narration change: the gold line comes off the kerb after my heels and stretches across the tarmac like elastic, a tongue of gold that gets thinner with every stride. It follows me, and it cannot keep up with a sprint. The sentence runs straight into the HUSS."
+  },
+  {
+   "id": "b13",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 35.076,
+   "end": 35.336,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 35.076,
+     "end": 35.336
+    }
+   ],
+   "slot": "H3",
+   "visual": "H3, single, the biggest strain so far, and it fails. S32: HUSS ritual, identical every time: the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s and carries on (hussDip in build_episode, already built for ep30). From inside the storm looking back at me: I ram the mattress into the mist wall with my shoulder ('shove', hands 'both'). The mist does not part; it folds round the edges of the mattress like a quilt and closes behind me. Low in the frame, behind my heels, the tip of the stretched gold line strains after me, a full stride short. This keeps H3 consistent with H4: the circle does try to follow me, and a sprint is too fast for it."
+  },
+  {
+   "id": "b14",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "3 steps in, I'm asleep on my face. My dad drags me out by the ankles.",
+   "start": 35.456,
+   "end": 38.964,
+   "words": [
+    {
+     "text": "3",
+     "start": 35.471,
+     "end": 35.641
+    },
+    {
+     "text": "steps",
+     "start": 35.641,
+     "end": 35.971
+    },
+    {
+     "text": "in",
+     "start": 35.971,
+     "end": 36.131
+    },
+    {
+     "text": "I'm",
+     "start": 36.211,
+     "end": 36.39
+    },
+    {
+     "text": "asleep",
+     "start": 36.39,
+     "end": 36.664
+    },
+    {
+     "text": "on",
+     "start": 36.664,
+     "end": 36.796
+    },
+    {
+     "text": "my",
+     "start": 36.796,
+     "end": 36.975
+    },
+    {
+     "text": "face",
+     "start": 36.975,
+     "end": 37.202
+    },
+    {
+     "text": "My",
+     "start": 37.332,
+     "end": 37.517
+    },
+    {
+     "text": "dad",
+     "start": 37.517,
+     "end": 37.703
+    },
+    {
+     "text": "drags",
+     "start": 37.703,
+     "end": 37.987
+    },
+    {
+     "text": "me",
+     "start": 37.987,
+     "end": 38.123
+    },
+    {
+     "text": "out",
+     "start": 38.123,
+     "end": 38.309
+    },
+    {
+     "text": "by",
+     "start": 38.309,
+     "end": 38.495
+    },
+    {
+     "text": "the",
+     "start": 38.495,
+     "end": 38.631
+    },
+    {
+     "text": "ankles",
+     "start": 38.631,
+     "end": 38.964
+    }
+   ],
+   "slot": "ESCALATION 3 (it fails)",
+   "red": [
+    "asleep",
+    "ankles"
+   ],
+   "visual": "ESCALATION, beat 3 of 3. Three shots. S33 ('3 steps in, I'm asleep on my face.', 1.5 s): top-down from 5 m above the road, inside the storm: the frame is almost all pale mist, and in the middle of it I lie face down, asleep, on the mattress ('lieFront', arms 'out', 'sleepy' face turned to one side, headphones on), a black shape on blue stripes, three scuffed footprints behind me; the sleeping postman's boots and the slack washing line are at the top edge of the frame. Now that I have stopped, the gold tongue catches up: it creeps the last stride across the tarmac and curls round my two white sneakers, the only part of me it reached in time (the bend from H1 again, this time 2 m out from the kerb). Too late: the rest of me is asleep. Keep the hoodie black against the pale frame. S34 (0.65 s, across the pause and 'My dad'): extreme close-up of Pip across the road, big face 2: 'terrified', mouth wide, the cat's ears flat. S35 ('drags me out by the ankles.', 1.4 s): the mirror of H1 from the same low side, roles swapped: Dad (blue striped pyjamas) has tightrope-walked out along the gold tongue, one foot in front of the other; he takes my ankles at its tip, leans back in his 'drag' cycle and hauls me home, my cheek squashed along the tarmac, the mattress left behind in the mist. The tongue shortens under his feet with every step and snaps flat into the kerb line as my head clears the mist; my eyes open (out quick: I wake, as he did). His hands never go into the mist, so nothing of his falls asleep. A heartbeat starts under the score and climbs through the next beat."
+  },
+  {
+   "id": "b15",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "If I go in, our circle shuts, and she's out there all night, alone.",
+   "start": 39.099,
+   "end": 42.172,
+   "words": [
+    {
+     "text": "If",
+     "start": 39.114,
+     "end": 39.253
+    },
+    {
+     "text": "I",
+     "start": 39.253,
+     "end": 39.392
+    },
+    {
+     "text": "go",
+     "start": 39.392,
+     "end": 39.581
+    },
+    {
+     "text": "in",
+     "start": 39.581,
+     "end": 39.72
+    },
+    {
+     "text": "our",
+     "start": 39.8,
+     "end": 40.005
+    },
+    {
+     "text": "circle",
+     "start": 40.005,
+     "end": 40.318
+    },
+    {
+     "text": "shuts",
+     "start": 40.318,
+     "end": 40.577
+    },
+    {
+     "text": "and",
+     "start": 40.687,
+     "end": 40.844
+    },
+    {
+     "text": "she's",
+     "start": 40.844,
+     "end": 41.0
+    },
+    {
+     "text": "out",
+     "start": 41.0,
+     "end": 41.156
+    },
+    {
+     "text": "there",
+     "start": 41.156,
+     "end": 41.313
+    },
+    {
+     "text": "all",
+     "start": 41.313,
+     "end": 41.428
+    },
+    {
+     "text": "night",
+     "start": 41.428,
+     "end": 41.625
+    },
+    {
+     "text": "alone",
+     "start": 41.755,
+     "end": 42.172
+    }
+   ],
+   "slot": "CLIMAX (the choice)",
+   "red": [
+    "alone"
+   ],
+   "visual": "CLIMAX, the choice. Still Dutch, still the darkest look; the swell is near its top. Three shots, each noun on screen as it is said. The line says only what I can see from my side: our circle shuts when I go in, and she is left outside. It no longer claims that both circles shut on my step, so it stays true when b21 shows her circle is hers. S36 ('If I go in,', about 0.7 s): low two-shot at the kerb: I sit up groggy in the foreground ('sleepy' turning 'determined'); behind me Mom takes my hood again and Grandma June my sleeve and they get me one step toward the door, Dad pointing at it with both hands. My eyes go down to the line at my feet as it starts to slide again. S37 ('our circle shuts,', about 0.9 s): insert from our doormat, looking up the white doorframe: in the foreground the far side of our gold line is drawing in over the top step toward the mat and its row of shoes; above it on the frame, sharp, Pip's yellow crayon note: WAIT FOR PIP (Dad's 30 strokes are soft at the top of the frame). One more step from me and the line closes here, on a door, with everyone inside and the note on the wrong side of it. The viewer reads the note at the moment I have to choose; nobody points at it. S38 ('and she's out there all night, alone.', about 1.6 s): long lens across the mist: Pip on one leg with both arms round the bare lamp post, in a ring barely wider than a doormat: tarmac, a kerb, a drain cover, the cat's tail hanging. The swell peaks on 'alone'."
+  },
+  {
+   "id": "b16",
+   "speaker": "narrlow",
+   "kind": "line",
+   "text": "So I don't go in.",
+   "start": 42.287,
+   "end": 43.127,
+   "words": [
+    {
+     "text": "So",
+     "start": 42.302,
+     "end": 42.467
+    },
+    {
+     "text": "I",
+     "start": 42.467,
+     "end": 42.588
+    },
+    {
+     "text": "don't",
+     "start": 42.588,
+     "end": 42.84
+    },
+    {
+     "text": "go",
+     "start": 42.84,
+     "end": 43.005
+    },
+    {
+     "text": "in",
+     "start": 43.005,
+     "end": 43.127
+    }
+   ],
+   "slot": "CLIMAX (the low line, then 0.55 s of silence)",
+   "red": [
+    "don't"
+   ],
+   "visual": "The one line before the climax, spoken lower and slower (speaker narrlow), and then the deliberate near-silence: the music cuts dead on this beat (the wind has been out since the midpoint) and after the last word there are 0.55 s with no voice and no music. Two shots. S39 ('So I don't go in.', 0.95 s): extreme close-up of my face, completely steady frame, no Dutch, no shake: 'determined', eyes coming up from the line to the road; Mom's fist on my hood at the edge of frame. S40 (in the silence, 0.45 s): macro insert at the kerb: my left fist closes on the washing line where it lies across the gold line and winds it twice round my knuckles; it comes up taut out of the mist toward Pip. One rope creak, nothing else."
+  },
+  {
+   "id": "b17",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS! HUSS!",
+   "start": 43.692,
+   "end": 44.162,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 43.692,
+     "end": 43.952
+    },
+    {
+     "text": "HUSS!",
+     "start": 43.902,
+     "end": 44.162
+    }
+   ],
+   "dip": false,
+   "slot": "H4",
+   "visual": "H4, the title drop, and the flip of H1: at 0:04 I dragged one sleeper out of the storm and was the last one in; now I refuse to go in and drag the whole circle out. S41: the HUSS ritual as always (the cut lands on the HUSS; medium-close low hero on the narrator; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample), with one difference: there is no music dip, because the music comes back from silence on this HUSS (\"dip\": false). The framing is S05 mirrored: the same low angle on the same gold line, but I face the road. The washing line is anchored on Pip, who has both arms round the lamp post, so when I haul it hand over hand it is ME that moves: I lean out over the line at 40 degrees ('drag' cycle with behind true, both fists on the cord in front) and Mom, still holding my hood, Grandma June holding Mom's belt and Dad holding Grandma June's dressing-gown cord are towed after me in a chain, slippers skidding. On the second HUSS my sneaker comes down OUTSIDE where the line was, and the line steps with it: the whole circle lurches toward the road and everyone in it stumbles forward. I am hauling, not running, so this time the line keeps up; S31 to S33 showed that it cannot follow a sprint, which is why this works and that did not. The score slams back in, full and bright, and stays up through the next beat. Gold light from the line on faces from below; keep it low in saturation on the hoodie."
+  },
+  {
+   "id": "b18",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And our whole circle comes with me, Mom and Dad and Grandma shuffling to keep up.",
+   "start": 44.302,
+   "end": 47.785,
+   "words": [
+    {
+     "text": "And",
+     "start": 44.317,
+     "end": 44.502
+    },
+    {
+     "text": "our",
+     "start": 44.502,
+     "end": 44.686
+    },
+    {
+     "text": "whole",
+     "start": 44.686,
+     "end": 44.92
+    },
+    {
+     "text": "circle",
+     "start": 44.92,
+     "end": 45.202
+    },
+    {
+     "text": "comes",
+     "start": 45.202,
+     "end": 45.436
+    },
+    {
+     "text": "with",
+     "start": 45.436,
+     "end": 45.62
+    },
+    {
+     "text": "me",
+     "start": 45.62,
+     "end": 45.757
+    },
+    {
+     "text": "Mom",
+     "start": 45.847,
+     "end": 46.035
+    },
+    {
+     "text": "and",
+     "start": 46.035,
+     "end": 46.223
+    },
+    {
+     "text": "Dad",
+     "start": 46.223,
+     "end": 46.41
+    },
+    {
+     "text": "and",
+     "start": 46.41,
+     "end": 46.598
+    },
+    {
+     "text": "Grandma",
+     "start": 46.598,
+     "end": 46.984
+    },
+    {
+     "text": "shuffling",
+     "start": 46.984,
+     "end": 47.32
+    },
+    {
+     "text": "to",
+     "start": 47.32,
+     "end": 47.459
+    },
+    {
+     "text": "keep",
+     "start": 47.459,
+     "end": 47.647
+    },
+    {
+     "text": "up",
+     "start": 47.647,
+     "end": 47.785
+    }
+   ],
+   "amb": {
+    "name": "jungle_night",
+    "gain": 0.25
+   },
+   "slot": "CLIMAX (the long hold)",
+   "red": [
+    "whole"
+   ],
+   "visual": "The one long hold of the episode and the clip people will share. S42 (the whole line, about 3.6 s): top-down tracking shot from 11 m, moving south with me across the road. The black hoodie hauls itself along the white washing line over the grey tarmac; the gold ring, about 5.5 m across, slides with me at walking pace, its leading edge bulged round my sneakers. Inside it, never more than 7 figures: Mom (coral robe, bun) on my hood, Grandma June (lavender) on her belt, Dad (blue stripes) on Grandma June's dressing-gown cord, the cat lady with her empty basket and the mattress man, who grabs his mattress back as the ring slides over the spot where I left it, all shuffling in tiny quick slipper steps to stay inside the line as it moves ('walk' in place at double tempo, roots carried with the ring). The ring also slides over the postman on the centre line: he is inside it now and does not wake (in too long), and the shufflers part round him like a bollard, the pigeon still asleep on his cap. The back edge of the ring sweeps down our path and off the pavement; the mist rolls over the porch behind the last slipper; one pillow and one slipper that are too slow are left behind and the mist takes them. Our front door stands open and empty at the top of the frame. Slow steady drift, no cuts. Soft slipper pats in the gaps between the names."
+  },
+  {
+   "id": "b19",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Our circles touch. I hold my hand out through the storm. My arm falls asleep. I keep it there. And Pip finally lets go, and jumps.",
+   "start": 47.88,
+   "end": 54.008,
+   "words": [
+    {
+     "text": "Our",
+     "start": 47.895,
+     "end": 48.099
+    },
+    {
+     "text": "circles",
+     "start": 48.099,
+     "end": 48.464
+    },
+    {
+     "text": "touch",
+     "start": 48.464,
+     "end": 48.721
+    },
+    {
+     "text": "I",
+     "start": 48.851,
+     "end": 48.972
+    },
+    {
+     "text": "hold",
+     "start": 48.972,
+     "end": 49.221
+    },
+    {
+     "text": "my",
+     "start": 49.221,
+     "end": 49.385
+    },
+    {
+     "text": "hand",
+     "start": 49.385,
+     "end": 49.592
+    },
+    {
+     "text": "out",
+     "start": 49.592,
+     "end": 49.756
+    },
+    {
+     "text": "through",
+     "start": 49.756,
+     "end": 49.919
+    },
+    {
+     "text": "the",
+     "start": 49.919,
+     "end": 50.04
+    },
+    {
+     "text": "storm",
+     "start": 50.04,
+     "end": 50.29
+    },
+    {
+     "text": "My",
+     "start": 50.42,
+     "end": 50.614
+    },
+    {
+     "text": "arm",
+     "start": 50.614,
+     "end": 50.809
+    },
+    {
+     "text": "falls",
+     "start": 50.809,
+     "end": 51.054
+    },
+    {
+     "text": "asleep",
+     "start": 51.054,
+     "end": 51.351
+    },
+    {
+     "text": "I",
+     "start": 51.521,
+     "end": 51.656
+    },
+    {
+     "text": "keep",
+     "start": 51.656,
+     "end": 51.839
+    },
+    {
+     "text": "it",
+     "start": 51.839,
+     "end": 51.974
+    },
+    {
+     "text": "there",
+     "start": 51.974,
+     "end": 52.158
+    },
+    {
+     "text": "And",
+     "start": 52.308,
+     "end": 52.481
+    },
+    {
+     "text": "Pip",
+     "start": 52.481,
+     "end": 52.655
+    },
+    {
+     "text": "finally",
+     "start": 52.655,
+     "end": 53.011
+    },
+    {
+     "text": "lets",
+     "start": 53.011,
+     "end": 53.23
+    },
+    {
+     "text": "go",
+     "start": 53.23,
+     "end": 53.403
+    },
+    {
+     "text": "and",
+     "start": 53.483,
+     "end": 53.672
+    },
+    {
+     "text": "jumps",
+     "start": 53.672,
+     "end": 54.008
+    }
+   ],
+   "slot": "CLIMAX (payoff and cost)",
+   "red": [
+    "asleep",
+    "keep",
+    "jumps"
+   ],
+   "visual": "The payoff, and what it costs. It is the thing that was missing at H2, not H2 again: there the storm was 7 m wide and I pulled her; here it is a hand wide, I only hold out my hand, and she comes by herself. Four shots. S43 ('Our circles touch.', about 1.0 s): high crane, 6 m up, looking down the road at 55 degrees: our big ring slides the last metre and its edge kisses Pip's little one at the far kerb with a soft gold flare; the mist between them is squeezed to a ribbon a hand wide, standing from the road up into the dark, motes still drifting in it. S44 ('I hold my hand out through the storm. My arm falls asleep.', about 2.6 s): side-on two-shot at kid height, the ribbon dead centre between us, my face and Pip's a metre apart on either side of it, both lit gold from below. I go down on one knee and put my right arm straight through the ribbon, hand open, palm up: the reach from frame 0, and this time it gets there. She shakes her head, cheek pressed to the lamp post, eyes shut. The fingers go limp, then the whole arm sags like a sock full of sand. S44b ('I keep it there.', about 0.8 s): tight on the hand, Pip's face soft behind it, completely steady frame: I prop the sleeping arm up under the elbow with my other hand so the open palm stays exactly where it was. One of her eyes opens and looks at it. The cost, by the rule everyone has heard: I leave it in too long, so it sleeps till sunrise. It is also the kindest picture in the episode, and the reason she moves. S45 ('And Pip finally lets go, and jumps.' and the gap, about 2.0 s): low medium: her arms slide off the lamp post, she takes one hop on her good leg through the ribbon, the cat held over her head and yawning as it passes through, and lands with both arms round my neck ('hugNeck'; I am on one knee and catch her with my one good arm). One hop is quick enough: nothing of hers falls asleep. A thump as she lands, and the two rings click together like magnets: two loops, joined at one point, not one. The washing line that hurt her at H2 is the line that brought the circle to her. No carry or lift: she hops, then hugs."
+  },
+  {
+   "id": "b20",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Then she whispers: you waited. I always do. The circle never picked our house: it waits for the last one home. And that's always me.",
+   "start": 54.323,
+   "end": 60.718,
+   "words": [
+    {
+     "text": "Then",
+     "start": 54.338,
+     "end": 54.528
+    },
+    {
+     "text": "she",
+     "start": 54.528,
+     "end": 54.667
+    },
+    {
+     "text": "whispers",
+     "start": 54.667,
+     "end": 55.006
+    },
+    {
+     "text": "you",
+     "start": 55.006,
+     "end": 55.145
+    },
+    {
+     "text": "waited",
+     "start": 55.145,
+     "end": 55.484
+    },
+    {
+     "text": "I",
+     "start": 55.714,
+     "end": 55.871
+    },
+    {
+     "text": "always",
+     "start": 55.871,
+     "end": 56.254
+    },
+    {
+     "text": "do",
+     "start": 56.254,
+     "end": 56.411
+    },
+    {
+     "text": "The",
+     "start": 56.721,
+     "end": 56.874
+    },
+    {
+     "text": "circle",
+     "start": 56.874,
+     "end": 57.191
+    },
+    {
+     "text": "never",
+     "start": 57.191,
+     "end": 57.453
+    },
+    {
+     "text": "picked",
+     "start": 57.453,
+     "end": 57.714
+    },
+    {
+     "text": "our",
+     "start": 57.714,
+     "end": 57.922
+    },
+    {
+     "text": "house",
+     "start": 57.922,
+     "end": 58.184
+    },
+    {
+     "text": "it",
+     "start": 58.184,
+     "end": 58.337
+    },
+    {
+     "text": "waits",
+     "start": 58.337,
+     "end": 58.653
+    },
+    {
+     "text": "for",
+     "start": 58.653,
+     "end": 58.861
+    },
+    {
+     "text": "the",
+     "start": 58.861,
+     "end": 59.013
+    },
+    {
+     "text": "last",
+     "start": 59.013,
+     "end": 59.275
+    },
+    {
+     "text": "one",
+     "start": 59.275,
+     "end": 59.483
+    },
+    {
+     "text": "home",
+     "start": 59.483,
+     "end": 59.745
+    },
+    {
+     "text": "And",
+     "start": 59.895,
+     "end": 60.067
+    },
+    {
+     "text": "that's",
+     "start": 60.067,
+     "end": 60.284
+    },
+    {
+     "text": "always",
+     "start": 60.284,
+     "end": 60.591
+    },
+    {
+     "text": "me",
+     "start": 60.591,
+     "end": 60.718
+    }
+   ],
+   "slot": "HUG + TWIST (the payoff of 'wait for me', then the reframe in three flash-cuts)",
+   "red": [
+    "waited",
+    "never",
+    "me"
+   ],
+   "visual": "THE HUG, then the TWIST. The score drops to its soft version on the first word of this beat, and there is no HUSS anywhere near it. Five shots. S45b ('Then she whispers: you waited. I always do.', about 2.4 s, the longest shot after the hold S42): extreme close-up two-shot of the hug at Pip's eye height, completely steady frame: her face pressed into my hood beside the headphone cup, eyes squeezed shut, wet cheeks, big face 3: 'relieved'; the cat squashed between us with its eyes closing ('sleepy'); my good arm round her back, the sleeping one hanging. Chat bubble 2 over Pip from the word 'you' to the cut: You waited. On 'I always do' my eyes close too (big face 4: 'relieved', the breath going out of me). This is the line from 0:09 coming back as the answer to the bubble at 0:01, and it is the twist said as a feeling before it is said as a rule. Then the reframe: three flash-cuts of clues that were on screen, and my face. S46 (flash, 'The circle never', 0.75 s): our doorframe from S10, full frame: IT PICKED US and 30 pencil strokes, and under them the yellow crayon note, WAIT FOR PIP. Dad's answer and the real one have been on the same piece of wood since 0:10. S47 (flash, 'picked our house:', 0.75 s): the front path from S09, but the focus is now on the near corner: my two white sneakers pointing at the road with the gold line stopped at their heels, while every other pair of feet runs for the door. S48 (flash, 'it waits for the', 0.8 s): H1 again, the last frame of S05: the gold line bending out round my two sneakers at the edge of the storm. S49 ('last one home. And that's always me.', about 1.8 s): present, still in the hug, a looser two-shot from the side: my eyes open over Pip's shoulder and drop to the ground, and the camera tilts down with them to the line of our ring, curled round my sneakers, her pink slippers dangling above it. The episode's theory of luck is answered in two sentences: it was never the house, it was the one who waits. A re-watch holds up: the line bent round my shoes (S05, S18, S26), slid with them (S29), stretched after them (S31 to S33) and walked with them (S41, S42). 'Then she whispers: you waited.' is written attribution first and with a colon, so that the two words that matter sit in the middle of one clip: as 'You waited, she whispers' the mix gave back 'Wait, he whispers'. 'The circle ... home.' has a colon so the voice says it in one breath (as a separate clip the word 'It' is swallowed at this speed).",
+   "bubble": {
+    "who": "pip",
+    "text": "You waited.",
+    "at": "bub2",
+    "until": "s46"
+   }
+  },
+  {
+   "id": "b21",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And Pip says, I was waiting for the cat.",
+   "start": 60.853,
+   "end": 62.475,
+   "words": [
+    {
+     "text": "And",
+     "start": 60.868,
+     "end": 61.083
+    },
+    {
+     "text": "Pip",
+     "start": 61.083,
+     "end": 61.299
+    },
+    {
+     "text": "says",
+     "start": 61.299,
+     "end": 61.515
+    },
+    {
+     "text": "I",
+     "start": 61.605,
+     "end": 61.708
+    },
+    {
+     "text": "was",
+     "start": 61.708,
+     "end": 61.847
+    },
+    {
+     "text": "waiting",
+     "start": 61.847,
+     "end": 62.095
+    },
+    {
+     "text": "for",
+     "start": 62.095,
+     "end": 62.234
+    },
+    {
+     "text": "the",
+     "start": 62.234,
+     "end": 62.336
+    },
+    {
+     "text": "cat",
+     "start": 62.336,
+     "end": 62.475
+    }
+   ],
+   "slot": "TWIST (Pip's line)",
+   "red": [
+    "cat"
+   ],
+   "bubble": {
+    "who": "pip",
+    "text": "I was waiting for the cat.",
+    "at": "bub3"
+   },
+   "visual": "One shot, with the one focus pull of the episode. S50 (1.8 s): two-shot at Pip's eye height, warm gold light from the lines below: Pip leans back in my good arm and holds the grey cat up between our faces with both hands ('smile', cheeks still wet); the cat stares at me. Chat bubble 3 over Pip: I was waiting for the cat. On 'cat' the focus pulls from her face down past the dangling washing line to the ground: the line of HER ring is curled round her two pink slippers exactly as mine is curled round my sneakers. The viewer has seen her line do this three times without being told (it stretched after her slipper in S22, stopped against her toe in S25, hopped with her in S29), and the cat lady's basket has been empty since S09. She was the last one home on her side of the road for the same reason I am on mine, so the small circle was hers: it was waiting for her while she waited for the cat. Nobody says so; the last word of the episode does. The chain is complete, and a 12-year-old can say it back: the circle waits for me, I wait for Pip, Pip waits for the cat. Hold on the slippers to the cut."
+  },
+  {
+   "id": "b22",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "In this town a storm shrinks the safe circle every night.",
+   "start": 62.61,
+   "end": 65.235,
+   "words": [
+    {
+     "text": "In",
+     "start": 62.625,
+     "end": 62.772
+    },
+    {
+     "text": "this",
+     "start": 62.772,
+     "end": 62.971
+    },
+    {
+     "text": "town",
+     "start": 62.971,
+     "end": 63.223
+    },
+    {
+     "text": "a",
+     "start": 63.223,
+     "end": 63.369
+    },
+    {
+     "text": "storm",
+     "start": 63.369,
+     "end": 63.673
+    },
+    {
+     "text": "shrinks",
+     "start": 63.673,
+     "end": 64.029
+    },
+    {
+     "text": "the",
+     "start": 64.029,
+     "end": 64.176
+    },
+    {
+     "text": "safe",
+     "start": 64.176,
+     "end": 64.428
+    },
+    {
+     "text": "circle",
+     "start": 64.428,
+     "end": 64.732
+    },
+    {
+     "text": "every",
+     "start": 64.732,
+     "end": 64.983
+    },
+    {
+     "text": "night",
+     "start": 64.983,
+     "end": 65.235
+    }
+   ],
+   "amb": "none",
+   "ambFade": 0.5,
+   "slot": "BUTTON (line 1 returns; sunrise; the red fact card comes up)",
+   "red": [
+    "shrinks"
+   ],
+   "card": {
+    "style": "red",
+    "text": "Fortnite Infinite's storm can split the map into safe zones, each with its own winner.",
+    "at": "card_in",
+    "until": "card_out",
+    "y": 0.2
+   },
+   "visual": "BUTTON. Line 1 comes back, and the one red title card sits over it. A dip through white (fx.overlay, the only one, centred on marker dip) takes the night into SUNRISE, the 'morning' preset: low sun straight down the road, long shadows, the storm thinned to pink-gold wisps. This is the only time jump in the episode. S51 (the whole line, about 2.7 s): SETUP C again, the crane from the lamp-post side (second and last use; at 0:02 the same frame showed the loop tearing in 2): the two gold loops, linked, a big one on the tarmac and a small one round the lamp post, an 8 drawn on the street, paling in the sun. Inside them, in the middle of the road, the sleepover is waking up: neighbours in pyjamas sitting up in sleeping bags and stretching, Grandma June hugging her hot-water bottle, Dad on the mattress looking round at the tarmac ('shocked'). Standing in the middle of them, exactly where the storm caught him: the postman, still asleep on his feet, frost on his cap and shoulders, three dry leaves stuck to him, the pigeon asleep on his cap. Mom presses a steaming mug of tea into his frozen hand and one of his eyes opens (the payoff of 'they sleep till sunrise'). The cat lady's basket is full again: the grey cat asleep in it. Pip and I stand exactly where the two loops join, the only two who did not sleep, my right arm hanging and her hand in its sleeve. Our house is at the top of the frame, its front door still open. RED TITLE CARD from marker card_in (0.15 s into this beat) to marker card_out (the cut to S53 in the next beat), about 3.7 s, top third of the frame, white caps on a red rounded panel, three lines, ONE sentence of 15 words: FORTNITE INFINITE'S STORM CAN SPLIT THE MAP INTO SAFE ZONES, EACH WITH ITS OWN WINNER. A low impact under it. The captions keep running in their usual band; the spoken words are line 1 again, which the viewer already knows, so the card can be read. This is the only place the game is named in the video."
+  },
+  {
+   "id": "b23",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Everyone runs inside. Except us.",
+   "start": 65.37,
+   "end": 67.007,
+   "words": [
+    {
+     "text": "Everyone",
+     "start": 65.385,
+     "end": 65.761
+    },
+    {
+     "text": "runs",
+     "start": 65.761,
+     "end": 65.993
+    },
+    {
+     "text": "inside",
+     "start": 65.993,
+     "end": 66.321
+    },
+    {
+     "text": "Except",
+     "start": 66.491,
+     "end": 66.856
+    },
+    {
+     "text": "us",
+     "start": 66.856,
+     "end": 67.007
+    }
+   ],
+   "slot": "BUTTON (last line: line 1 with one word changed)",
+   "red": [
+    "us"
+   ],
+   "visual": "Last line: with b22 this is line 1 word for word, with one word changed: 'me' is now 'us'. Sunrise. Two shots; the card stays up over the first and goes off on the cut to the second. S52 ('Everyone runs inside.', about 1.1 s): macro insert on the tarmac at the point where the two loops join: on the left my two white sneakers with the line of the big loop curled round them, on the right Pip's two pink slippers with the line of the small loop curled round them. Two lines, two pairs of feet, neither pair running anywhere. My right hand hangs dead between us at the top of the frame, and Pip's two hands take hold of it. S53 ('Except us.', about 0.6 s): the bookend. SETUP R, second and last use, with the same numbers as frame 0 (fov 20, 5 m behind my left shoulder, 1.25 m up, pitched down 6 degrees), turned to look the other way across the same road: from the far kerb to our house. It is the frame 0 composition with one thing changed. Left foreground: the back of my black hood and headphones again. My right arm is out again, but it is not reaching for anyone: Pip stands at my elbow, puff buns at the height of my ribs, holding the limp hand in both of hers. And at about 68 percent of the frame width, where she stood crying under the lamp at frame 0: our own front door, open, small and warm in the low sun at the end of a clear road and a straight path, no mist anywhere. The two gold lines that were a closing corridor at 0:01 are two pale loops lying still on the tarmac. No bubble: the viewer can supply one."
+  },
+  {
+   "id": "b24",
+   "speaker": "pip",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 67.062,
+   "end": 67.322,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 67.062,
+     "end": 67.322
+    }
+   ],
+   "pitch": 1.42,
+   "slot": "H5 (callback)",
+   "visual": "H5, the callback, and the last sound of the video: Pip's HUSS (the real HUSS sample pitched up, never a TTS voice). S54 (0.35 s): the HUSS ritual, on Pip this time (hussBeat who 'pip'): the cut lands on the HUSS, a cut in on S53's axis to a medium-close low hero on her; 'huss' strain face; cam.punch; about 0.3 s of ramped slow motion; the yellow HUSS! stamp; a foley impact under the sample; the music dips 6 dB for 0.3 s. She leans back at 45 degrees with my sleeping arm over her shoulder like a tow rope and hauls her big brother toward our front door ('haul' pose at child scale: my own pose from H2 in S19, when I pulled her too hard; her pull is the right size). I tip one step after her, 'shocked' turning into 'smile', and both pale gold lines come one step with our feet. At 0:01 she was shouting wait for me; in the last frame she is the one pulling, and nobody is left behind. HARD CUT TO BLACK on the sound. No outro, no end card, no 'part 2'. The question left for the comments: the circle waits for him, he waits for Pip, Pip waits for the cat, so what was the cat waiting for?"
+  }
+ ],
+ "words": [
+  {
+   "text": "In",
+   "start": 0.115,
+   "end": 0.262,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "this",
+   "start": 0.262,
+   "end": 0.461,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "town",
+   "start": 0.461,
+   "end": 0.712,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 0.712,
+   "end": 0.859,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "storm",
+   "start": 0.859,
+   "end": 1.163,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "shrinks",
+   "start": 1.163,
+   "end": 1.519,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "the",
+   "start": 1.519,
+   "end": 1.666,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "safe",
+   "start": 1.666,
+   "end": 1.917,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "circle",
+   "start": 1.917,
+   "end": 2.221,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "every",
+   "start": 2.221,
+   "end": 2.473,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "night",
+   "start": 2.473,
+   "end": 2.724,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Everyone",
+   "start": 2.804,
+   "end": 3.181,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "runs",
+   "start": 3.181,
+   "end": 3.413,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "inside",
+   "start": 3.413,
+   "end": 3.741,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "Except",
+   "start": 3.821,
+   "end": 4.213,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "me",
+   "start": 4.213,
+   "end": 4.375,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "HUSS!",
+   "start": 4.42,
+   "end": 4.68,
+   "beat": "b02",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "HUSS!",
+   "start": 4.63,
+   "end": 4.89,
+   "beat": "b02",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 1
+  },
+  {
+   "text": "But",
+   "start": 5.045,
+   "end": 5.218,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tonight",
+   "start": 5.218,
+   "end": 5.527,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "it",
+   "start": 5.527,
+   "end": 5.655,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "splits",
+   "start": 5.655,
+   "end": 5.964,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "in",
+   "start": 5.964,
+   "end": 6.092,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "2",
+   "start": 6.092,
+   "end": 6.228,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "and",
+   "start": 6.318,
+   "end": 6.497,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "my",
+   "start": 6.497,
+   "end": 6.675,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "little",
+   "start": 6.675,
+   "end": 6.948,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "sister",
+   "start": 6.948,
+   "end": 7.22,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Pip",
+   "start": 7.22,
+   "end": 7.399,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "is",
+   "start": 7.399,
+   "end": 7.531,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "in",
+   "start": 7.531,
+   "end": 7.662,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "the",
+   "start": 7.662,
+   "end": 7.794,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "other",
+   "start": 7.794,
+   "end": 7.972,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "one",
+   "start": 7.972,
+   "end": 8.151,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "screaming",
+   "start": 8.261,
+   "end": 8.633,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "wait",
+   "start": 8.633,
+   "end": 8.863,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "for",
+   "start": 8.863,
+   "end": 9.044,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "me!",
+   "start": 9.044,
+   "end": 9.178,
+   "beat": "b03",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 19
+  },
+  {
+   "text": "I",
+   "start": 9.308,
+   "end": 9.424,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "always",
+   "start": 9.424,
+   "end": 9.707,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "wait",
+   "start": 9.707,
+   "end": 9.906,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "for",
+   "start": 9.906,
+   "end": 10.064,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Pip",
+   "start": 10.064,
+   "end": 10.221,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "Our",
+   "start": 10.411,
+   "end": 10.589,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "circle",
+   "start": 10.589,
+   "end": 10.86,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "shrinks",
+   "start": 10.86,
+   "end": 11.177,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "to",
+   "start": 11.177,
+   "end": 11.308,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "our",
+   "start": 11.308,
+   "end": 11.485,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "front",
+   "start": 11.485,
+   "end": 11.756,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "door",
+   "start": 11.756,
+   "end": 11.934,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "But",
+   "start": 12.064,
+   "end": 12.228,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "hers",
+   "start": 12.228,
+   "end": 12.392,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "is",
+   "start": 12.392,
+   "end": 12.514,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "shrinking",
+   "start": 12.514,
+   "end": 12.851,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "onto",
+   "start": 12.851,
+   "end": 13.059,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "a",
+   "start": 13.059,
+   "end": 13.18,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "lamp",
+   "start": 13.18,
+   "end": 13.387,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "post",
+   "start": 13.387,
+   "end": 13.638,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 19
+  },
+  {
+   "text": "No",
+   "start": 13.828,
+   "end": 14.098,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 20
+  },
+  {
+   "text": "door",
+   "start": 14.098,
+   "end": 14.369,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 21
+  },
+  {
+   "text": "Whatever",
+   "start": 14.599,
+   "end": 14.93,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "the",
+   "start": 14.93,
+   "end": 15.067,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "storm",
+   "start": 15.067,
+   "end": 15.349,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "touches",
+   "start": 15.349,
+   "end": 15.681,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "falls",
+   "start": 15.681,
+   "end": 15.915,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "asleep",
+   "start": 15.915,
+   "end": 16.197,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Pull",
+   "start": 16.307,
+   "end": 16.48,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "them",
+   "start": 16.48,
+   "end": 16.654,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "out",
+   "start": 16.654,
+   "end": 16.827,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "quick",
+   "start": 16.827,
+   "end": 17.046,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "they",
+   "start": 17.116,
+   "end": 17.278,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "wake",
+   "start": 17.278,
+   "end": 17.482,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "up",
+   "start": 17.482,
+   "end": 17.602,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "Too",
+   "start": 17.712,
+   "end": 17.912,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "long",
+   "start": 17.912,
+   "end": 18.184,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "they",
+   "start": 18.254,
+   "end": 18.439,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "sleep",
+   "start": 18.439,
+   "end": 18.674,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "till",
+   "start": 18.674,
+   "end": 18.86,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "sunrise",
+   "start": 18.86,
+   "end": 19.241,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "I",
+   "start": 19.411,
+   "end": 19.54,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "throw",
+   "start": 19.54,
+   "end": 19.761,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "her",
+   "start": 19.761,
+   "end": 19.891,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 19.891,
+   "end": 20.02,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "washing",
+   "start": 20.02,
+   "end": 20.288,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "line",
+   "start": 20.288,
+   "end": 20.509,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Then",
+   "start": 20.619,
+   "end": 20.801,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "she",
+   "start": 20.801,
+   "end": 20.935,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "ties",
+   "start": 20.935,
+   "end": 21.164,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "it",
+   "start": 21.164,
+   "end": 21.298,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "on",
+   "start": 21.298,
+   "end": 21.432,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "and",
+   "start": 21.502,
+   "end": 21.683,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "I",
+   "start": 21.683,
+   "end": 21.816,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "pull",
+   "start": 21.816,
+   "end": 21.996,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "HUSS!",
+   "start": 22.051,
+   "end": 22.311,
+   "beat": "b07",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "but",
+   "start": 22.466,
+   "end": 22.64,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Pip's",
+   "start": 22.64,
+   "end": 22.86,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "too",
+   "start": 22.86,
+   "end": 22.989,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "scared",
+   "start": 22.989,
+   "end": 23.254,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "to",
+   "start": 23.254,
+   "end": 23.382,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "let",
+   "start": 23.382,
+   "end": 23.557,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "go",
+   "start": 23.557,
+   "end": 23.731,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "of",
+   "start": 23.731,
+   "end": 23.859,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "the",
+   "start": 23.859,
+   "end": 23.987,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "lamp",
+   "start": 23.987,
+   "end": 24.207,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "post",
+   "start": 24.207,
+   "end": 24.473,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "One",
+   "start": 24.603,
+   "end": 24.795,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "foot",
+   "start": 24.795,
+   "end": 24.988,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "slides",
+   "start": 24.988,
+   "end": 25.332,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "into",
+   "start": 25.332,
+   "end": 25.575,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "the",
+   "start": 25.575,
+   "end": 25.717,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "storm",
+   "start": 25.717,
+   "end": 26.01,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "and",
+   "start": 26.01,
+   "end": 26.203,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "falls",
+   "start": 26.203,
+   "end": 26.446,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "asleep",
+   "start": 26.446,
+   "end": 26.739,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 19
+  },
+  {
+   "text": "My",
+   "start": 26.949,
+   "end": 27.16,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 20
+  },
+  {
+   "text": "fault",
+   "start": 27.16,
+   "end": 27.425,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 21
+  },
+  {
+   "text": "That's",
+   "start": 27.595,
+   "end": 27.794,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "when",
+   "start": 27.794,
+   "end": 27.952,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "I",
+   "start": 27.952,
+   "end": 28.068,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "see",
+   "start": 28.068,
+   "end": 28.184,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "it",
+   "start": 28.184,
+   "end": 28.3,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "Both",
+   "start": 28.43,
+   "end": 28.642,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "circles",
+   "start": 28.642,
+   "end": 28.942,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "have",
+   "start": 28.942,
+   "end": 29.11,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "stopped",
+   "start": 29.11,
+   "end": 29.367,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "shrinking",
+   "start": 29.367,
+   "end": 29.711,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "They're",
+   "start": 29.881,
+   "end": 30.131,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "waiting",
+   "start": 30.131,
+   "end": 30.484,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Everyone",
+   "start": 30.814,
+   "end": 31.246,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "yells",
+   "start": 31.246,
+   "end": 31.511,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "get",
+   "start": 31.591,
+   "end": 31.794,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "inside",
+   "start": 31.794,
+   "end": 32.158,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Mom",
+   "start": 32.288,
+   "end": 32.467,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "grabs",
+   "start": 32.467,
+   "end": 32.74,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "my",
+   "start": 32.74,
+   "end": 32.919,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "hood",
+   "start": 32.919,
+   "end": 33.099,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "I",
+   "start": 33.229,
+   "end": 33.365,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "grab",
+   "start": 33.365,
+   "end": 33.599,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "a",
+   "start": 33.599,
+   "end": 33.736,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "mattress",
+   "start": 33.736,
+   "end": 34.068,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "and",
+   "start": 34.148,
+   "end": 34.32,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "charge",
+   "start": 34.32,
+   "end": 34.63,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "the",
+   "start": 34.63,
+   "end": 34.757,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "storm",
+   "start": 34.757,
+   "end": 35.021,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "HUSS!",
+   "start": 35.076,
+   "end": 35.336,
+   "beat": "b13",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "3",
+   "start": 35.471,
+   "end": 35.641,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "steps",
+   "start": 35.641,
+   "end": 35.971,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "in",
+   "start": 35.971,
+   "end": 36.131,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "I'm",
+   "start": 36.211,
+   "end": 36.39,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "asleep",
+   "start": 36.39,
+   "end": 36.664,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "on",
+   "start": 36.664,
+   "end": 36.796,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "my",
+   "start": 36.796,
+   "end": 36.975,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "face",
+   "start": 36.975,
+   "end": 37.202,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "My",
+   "start": 37.332,
+   "end": 37.517,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "dad",
+   "start": 37.517,
+   "end": 37.703,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "drags",
+   "start": 37.703,
+   "end": 37.987,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "me",
+   "start": 37.987,
+   "end": 38.123,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "out",
+   "start": 38.123,
+   "end": 38.309,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "by",
+   "start": 38.309,
+   "end": 38.495,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "the",
+   "start": 38.495,
+   "end": 38.631,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "ankles",
+   "start": 38.631,
+   "end": 38.964,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "If",
+   "start": 39.114,
+   "end": 39.253,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "I",
+   "start": 39.253,
+   "end": 39.392,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "go",
+   "start": 39.392,
+   "end": 39.581,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "in",
+   "start": 39.581,
+   "end": 39.72,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "our",
+   "start": 39.8,
+   "end": 40.005,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "circle",
+   "start": 40.005,
+   "end": 40.318,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "shuts",
+   "start": 40.318,
+   "end": 40.577,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "and",
+   "start": 40.687,
+   "end": 40.844,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "she's",
+   "start": 40.844,
+   "end": 41.0,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "out",
+   "start": 41.0,
+   "end": 41.156,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "there",
+   "start": 41.156,
+   "end": 41.313,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "all",
+   "start": 41.313,
+   "end": 41.428,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "night",
+   "start": 41.428,
+   "end": 41.625,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "alone",
+   "start": 41.755,
+   "end": 42.172,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "So",
+   "start": 42.302,
+   "end": 42.467,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narrlow",
+   "i": 0
+  },
+  {
+   "text": "I",
+   "start": 42.467,
+   "end": 42.588,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narrlow",
+   "i": 1
+  },
+  {
+   "text": "don't",
+   "start": 42.588,
+   "end": 42.84,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narrlow",
+   "i": 2
+  },
+  {
+   "text": "go",
+   "start": 42.84,
+   "end": 43.005,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narrlow",
+   "i": 3
+  },
+  {
+   "text": "in",
+   "start": 43.005,
+   "end": 43.127,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narrlow",
+   "i": 4
+  },
+  {
+   "text": "HUSS!",
+   "start": 43.692,
+   "end": 43.952,
+   "beat": "b17",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "HUSS!",
+   "start": 43.902,
+   "end": 44.162,
+   "beat": "b17",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 1
+  },
+  {
+   "text": "And",
+   "start": 44.317,
+   "end": 44.502,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "our",
+   "start": 44.502,
+   "end": 44.686,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "whole",
+   "start": 44.686,
+   "end": 44.92,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "circle",
+   "start": 44.92,
+   "end": 45.202,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "comes",
+   "start": 45.202,
+   "end": 45.436,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "with",
+   "start": 45.436,
+   "end": 45.62,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "me",
+   "start": 45.62,
+   "end": 45.757,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "Mom",
+   "start": 45.847,
+   "end": 46.035,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "and",
+   "start": 46.035,
+   "end": 46.223,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Dad",
+   "start": 46.223,
+   "end": 46.41,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "and",
+   "start": 46.41,
+   "end": 46.598,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Grandma",
+   "start": 46.598,
+   "end": 46.984,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "shuffling",
+   "start": 46.984,
+   "end": 47.32,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "to",
+   "start": 47.32,
+   "end": 47.459,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "keep",
+   "start": 47.459,
+   "end": 47.647,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "up",
+   "start": 47.647,
+   "end": 47.785,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "Our",
+   "start": 47.895,
+   "end": 48.099,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "circles",
+   "start": 48.099,
+   "end": 48.464,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "touch",
+   "start": 48.464,
+   "end": 48.721,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "I",
+   "start": 48.851,
+   "end": 48.972,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "hold",
+   "start": 48.972,
+   "end": 49.221,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "my",
+   "start": 49.221,
+   "end": 49.385,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "hand",
+   "start": 49.385,
+   "end": 49.592,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "out",
+   "start": 49.592,
+   "end": 49.756,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "through",
+   "start": 49.756,
+   "end": 49.919,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "the",
+   "start": 49.919,
+   "end": 50.04,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "storm",
+   "start": 50.04,
+   "end": 50.29,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "My",
+   "start": 50.42,
+   "end": 50.614,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "arm",
+   "start": 50.614,
+   "end": 50.809,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "falls",
+   "start": 50.809,
+   "end": 51.054,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "asleep",
+   "start": 51.054,
+   "end": 51.351,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "I",
+   "start": 51.521,
+   "end": 51.656,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "keep",
+   "start": 51.656,
+   "end": 51.839,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "it",
+   "start": 51.839,
+   "end": 51.974,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "there",
+   "start": 51.974,
+   "end": 52.158,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "And",
+   "start": 52.308,
+   "end": 52.481,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 19
+  },
+  {
+   "text": "Pip",
+   "start": 52.481,
+   "end": 52.655,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 20
+  },
+  {
+   "text": "finally",
+   "start": 52.655,
+   "end": 53.011,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 21
+  },
+  {
+   "text": "lets",
+   "start": 53.011,
+   "end": 53.23,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 22
+  },
+  {
+   "text": "go",
+   "start": 53.23,
+   "end": 53.403,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 23
+  },
+  {
+   "text": "and",
+   "start": 53.483,
+   "end": 53.672,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 24
+  },
+  {
+   "text": "jumps",
+   "start": 53.672,
+   "end": 54.008,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 25
+  },
+  {
+   "text": "Then",
+   "start": 54.338,
+   "end": 54.528,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "she",
+   "start": 54.528,
+   "end": 54.667,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "whispers",
+   "start": 54.667,
+   "end": 55.006,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "you",
+   "start": 55.006,
+   "end": 55.145,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "waited",
+   "start": 55.145,
+   "end": 55.484,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "I",
+   "start": 55.714,
+   "end": 55.871,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "always",
+   "start": 55.871,
+   "end": 56.254,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "do",
+   "start": 56.254,
+   "end": 56.411,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "The",
+   "start": 56.721,
+   "end": 56.874,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "circle",
+   "start": 56.874,
+   "end": 57.191,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "never",
+   "start": 57.191,
+   "end": 57.453,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "picked",
+   "start": 57.453,
+   "end": 57.714,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "our",
+   "start": 57.714,
+   "end": 57.922,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "house",
+   "start": 57.922,
+   "end": 58.184,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 13
+  },
+  {
+   "text": "it",
+   "start": 58.184,
+   "end": 58.337,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 14
+  },
+  {
+   "text": "waits",
+   "start": 58.337,
+   "end": 58.653,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 15
+  },
+  {
+   "text": "for",
+   "start": 58.653,
+   "end": 58.861,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 16
+  },
+  {
+   "text": "the",
+   "start": 58.861,
+   "end": 59.013,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 17
+  },
+  {
+   "text": "last",
+   "start": 59.013,
+   "end": 59.275,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 18
+  },
+  {
+   "text": "one",
+   "start": 59.275,
+   "end": 59.483,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 19
+  },
+  {
+   "text": "home",
+   "start": 59.483,
+   "end": 59.745,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 20
+  },
+  {
+   "text": "And",
+   "start": 59.895,
+   "end": 60.067,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 21
+  },
+  {
+   "text": "that's",
+   "start": 60.067,
+   "end": 60.284,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 22
+  },
+  {
+   "text": "always",
+   "start": 60.284,
+   "end": 60.591,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 23
+  },
+  {
+   "text": "me",
+   "start": 60.591,
+   "end": 60.718,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 24
+  },
+  {
+   "text": "And",
+   "start": 60.868,
+   "end": 61.083,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Pip",
+   "start": 61.083,
+   "end": 61.299,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "says",
+   "start": 61.299,
+   "end": 61.515,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "I",
+   "start": 61.605,
+   "end": 61.708,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "was",
+   "start": 61.708,
+   "end": 61.847,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "waiting",
+   "start": 61.847,
+   "end": 62.095,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "for",
+   "start": 62.095,
+   "end": 62.234,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "the",
+   "start": 62.234,
+   "end": 62.336,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "cat",
+   "start": 62.336,
+   "end": 62.475,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "In",
+   "start": 62.625,
+   "end": 62.772,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "this",
+   "start": 62.772,
+   "end": 62.971,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "town",
+   "start": 62.971,
+   "end": 63.223,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 63.223,
+   "end": 63.369,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "storm",
+   "start": 63.369,
+   "end": 63.673,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "shrinks",
+   "start": 63.673,
+   "end": 64.029,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "the",
+   "start": 64.029,
+   "end": 64.176,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "safe",
+   "start": 64.176,
+   "end": 64.428,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "circle",
+   "start": 64.428,
+   "end": 64.732,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "every",
+   "start": 64.732,
+   "end": 64.983,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "night",
+   "start": 64.983,
+   "end": 65.235,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Everyone",
+   "start": 65.385,
+   "end": 65.761,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "runs",
+   "start": 65.761,
+   "end": 65.993,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "inside",
+   "start": 65.993,
+   "end": 66.321,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Except",
+   "start": 66.491,
+   "end": 66.856,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "us",
+   "start": 66.856,
+   "end": 67.007,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "HUSS!",
+   "start": 67.062,
+   "end": 67.322,
+   "beat": "b24",
+   "kind": "huss",
+   "speaker": "pip",
+   "i": 0
+  }
+ ],
+ "music": [
+  {
+   "t": 0.02,
+   "mode": "lofi"
+  },
+  {
+   "t": 29.786,
+   "mode": "spooky"
+  },
+  {
+   "t": 33.134,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 42.207,
+   "mode": "none"
+  },
+  {
+   "t": 43.612,
+   "mode": "party"
+  },
+  {
+   "t": 54.243,
+   "mode": "lofi"
+  }
+ ],
+ "markers": {
+  "bub1": 0.25,
+  "s02": 1.163,
+  "tear": 1.567,
+  "s03": 2.804,
+  "s04": 3.821,
+  "s07": 6.318,
+  "s08": 8.221,
+  "s10": 10.411,
+  "s11": 12.064,
+  "s12": 13.748,
+  "s14": 16.307,
+  "s15": 17.712,
+  "s17": 19.891,
+  "s18": 20.619,
+  "s21": 23.254,
+  "s22": 24.543,
+  "s23": 26.869,
+  "s25": 28.43,
+  "s26": 29.11,
+  "dusk0": 28.942,
+  "flip": 29.866,
+  "s29": 32.288,
+  "s31": 34.148,
+  "s34": 37.055,
+  "s35": 37.703,
+  "s37": 39.8,
+  "s38": 40.687,
+  "s40": 43.227,
+  "s44": 48.851,
+  "s44b": 51.516,
+  "s45": 52.311,
+  "bub2": 54.956,
+  "s46": 56.721,
+  "s47": 57.453,
+  "s48": 58.184,
+  "s49": 59.013,
+  "bub3": 61.605,
+  "dip": 62.59,
+  "card_in": 62.76,
+  "s52": 65.31,
+  "s53": 66.491,
+  "card_out": 66.491
+ },
+ "title": "In This Town \u2014 Two Circles",
+ "amb": [
+  {
+   "t": 0.0,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.28
+   }
+  },
+  {
+   "t": 29.766,
+   "bed": "none"
+  },
+  {
+   "t": 44.202,
+   "bed": {
+    "name": "jungle_night",
+    "gain": 0.25
+   }
+  },
+  {
+   "t": 62.51,
+   "bed": "none"
+  }
+ ]
+}
