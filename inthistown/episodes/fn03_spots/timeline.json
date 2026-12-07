@@ -1,0 +1,3710 @@
+{
+ "fps": 30,
+ "duration": 59.245,
+ "audio": "episodes/fn03_spots/mix.wav",
+ "beats": [
+  {
+   "id": "b01",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "My ranking of all 14 new Fortnite Infinite spots.",
+   "start": 0.05,
+   "end": 3.03,
+   "words": [
+    {
+     "text": "My",
+     "start": 0.065,
+     "end": 0.303
+    },
+    {
+     "text": "ranking",
+     "start": 0.303,
+     "end": 0.728
+    },
+    {
+     "text": "of",
+     "start": 0.728,
+     "end": 0.903
+    },
+    {
+     "text": "all",
+     "start": 0.903,
+     "end": 1.078
+    },
+    {
+     "text": "14",
+     "start": 1.078,
+     "end": 1.454
+    },
+    {
+     "text": "new",
+     "start": 1.454,
+     "end": 1.629
+    },
+    {
+     "text": "Fortnite",
+     "start": 1.629,
+     "end": 2.179
+    },
+    {
+     "text": "Infinite",
+     "start": 2.179,
+     "end": 2.667
+    },
+    {
+     "text": "spots",
+     "start": 2.667,
+     "end": 3.03
+    }
+   ],
+   "line": "L01",
+   "red": [
+    "14"
+   ],
+   "ph": "\u2026 ma\u026a \u0279\u02c8\u00e6\u014bk\u026a\u014b \u028cv \u02c8\u0254\u02d0l f\u02c8\u0254\u02d0\u0279ti\u02d0n n\u02c8u\u02d0 f\u02c8\u0254\u02d0\u0279tna\u026at \u02c8\u026anf\u026an\u0259t sp\u02c8\u0251\u02d0ts.",
+   "slot": "HOOK",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.1
+   },
+   "chip": "MY RANKING",
+   "visual": "Frame 0 is the tier board, caught 2 frames after it has slammed down. `tableWide`, day. Top of the frame, y 232 to 470: the title \"ALL 14 NEW SPOTS, RANKED\" in huge yellow Luckiest Guy on 2 lines, and under it \"FORTNITE INFINITE\" in white Nunito Black. Under the title the board in its HOOK size, already holding 13 face-down cards: 2 in S, 4 in A, 3 in B, 2 in C, 2 in D. The board is squashed 4%, a line of dust kicks out along its bottom edge, and the cards hang 10 px above their slots, falling back. The 14th card, twice the size of the others, floats tilted in front of the right half of the board with its edges glowing red. Its back shows a big \"?\" and the words \"LAST PICK\". Below the board the diorama lies empty: no pins yet. So with the sound off, frame 0 already says \"tier list, 14 spots, one mystery\". Over the line, on the word \"14\", the 13 cards hop in a wave from left to right and the row letters pulse from S down to D. The camera pushes in 6%.",
+   "sound": "a heavy slam on frame 0, then a rising riser."
+  },
+  {
+   "id": "b02",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "My last pick will make you mad.",
+   "start": 3.185,
+   "end": 4.524,
+   "words": [
+    {
+     "text": "My",
+     "start": 3.2,
+     "end": 3.382
+    },
+    {
+     "text": "last",
+     "start": 3.382,
+     "end": 3.613
+    },
+    {
+     "text": "pick",
+     "start": 3.613,
+     "end": 3.795
+    },
+    {
+     "text": "will",
+     "start": 3.795,
+     "end": 3.977
+    },
+    {
+     "text": "make",
+     "start": 3.977,
+     "end": 4.207
+    },
+    {
+     "text": "you",
+     "start": 4.207,
+     "end": 4.341
+    },
+    {
+     "text": "mad",
+     "start": 4.341,
+     "end": 4.524
+    }
+   ],
+   "line": "L02",
+   "red": [
+    "mad"
+   ],
+   "ph": "\u2026 ma\u026a l\u02c8\u00e6st p\u02c8\u026ak w\u026al m\u02cce\u026ak ju\u02d0 m\u02c8\u00e6d.",
+   "slot": "HOOK",
+   "chip": "MY RANKING",
+   "visual": "Same shot. The LAST PICK card swings to the middle of the stage zone and shakes harder on every word. Red light leaks from cracks in its back. The 13 cards on the board lean away from it. On \"mad\" it spins once and is still face-down.",
+   "sound": "a rattle that gets faster, the riser climbs."
+  },
+  {
+   "id": "b03",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 4.659,
+   "end": 4.919,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 4.659,
+     "end": 4.919
+    }
+   ],
+   "line": "H1",
+   "gate": false,
+   "knock": false,
+   "slot": "HOOK",
+   "chip": "MY RANKING",
+   "visual": "All 13 cards blast off the board and dive into the diorama. Each one lands as a grey \"?\" pin with a small `dustRing`, in a wave from north to south. The LAST PICK card dives last and lands as a red \"?\" pin on the biggest toy town. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The title drops away. The empty board shrinks up to its RUN size. A small red \"?\" tile parks at the right end of the chip row and the tab appears: \"MY RANKING \u00b7 0/14\".",
+   "sound": "the HUSS sample, 14 quick pin pops, the riser cuts."
+  },
+  {
+   "id": "b04",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "D tier.",
+   "start": 5.319,
+   "end": 5.843,
+   "words": [
+    {
+     "text": "D",
+     "start": 5.334,
+     "end": 5.549
+    },
+    {
+     "text": "tier",
+     "start": 5.549,
+     "end": 5.843
+    }
+   ],
+   "line": "L03",
+   "red": [],
+   "ph": "\u2026 d\u02c8i\u02d0 t\u02c8\u026a\u0279.",
+   "slot": "D TIER",
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row D lights blue. The map note fades in at y 1500: \"OUR OWN MAP \u00b7 PINS ARE NOT REAL POSITIONS\". It stays to the end of L05.",
+   "sound": "low drum hit."
+  },
+  {
+   "id": "b05",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Ruins Reef is a lagoon with the fewest chests on the map.",
+   "start": 6.018,
+   "end": 8.72,
+   "words": [
+    {
+     "text": "Ruins",
+     "start": 6.033,
+     "end": 6.341
+    },
+    {
+     "text": "Reef",
+     "start": 6.341,
+     "end": 6.542
+    },
+    {
+     "text": "is",
+     "start": 6.542,
+     "end": 6.691
+    },
+    {
+     "text": "a",
+     "start": 6.691,
+     "end": 6.84
+    },
+    {
+     "text": "lagoon",
+     "start": 6.84,
+     "end": 7.148
+    },
+    {
+     "text": "with",
+     "start": 7.148,
+     "end": 7.35
+    },
+    {
+     "text": "the",
+     "start": 7.35,
+     "end": 7.498
+    },
+    {
+     "text": "fewest",
+     "start": 7.498,
+     "end": 7.859
+    },
+    {
+     "text": "chests",
+     "start": 7.859,
+     "end": 8.221
+    },
+    {
+     "text": "on",
+     "start": 8.221,
+     "end": 8.369
+    },
+    {
+     "text": "the",
+     "start": 8.369,
+     "end": 8.518
+    },
+    {
+     "text": "map",
+     "start": 8.518,
+     "end": 8.72
+    }
+   ],
+   "line": "L04",
+   "red": [
+    "fewest"
+   ],
+   "ph": "\u2026 \u0279\u02c8u\u02d0\u026anz \u0279\u02c8i\u02d0f \u026az \u0250 l\u0250\u0261\u02c8u\u02d0n w\u026a\u00f0\u00f0\u0259 fj\u02c8u\u02d0\u026ast t\u0283\u02c8\u025bsts \u0254n\u00f0\u0259 m\u02c8\u00e6p.",
+   "slot": "D TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 1/14, pin 1 in the west shallows. Name card: \"RUINS REEF\". The broken-arch cut-out pops up standing in the water, and a ring of bright turquoise spreads around it on the sea. One single `chest` sits on the sand next to it and nothing else. On \"fewest\", the plate: \"FEWEST CHESTS \u00b7 14TH OF 14\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". The chest's lid flaps once in the wind. Slam into row D, slot 1. The pin turns blue with a \"D\". Tab: 1/14.",
+   "sound": "a lonely wind, one creak, then the thunk."
+  },
+  {
+   "id": "b06",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Ripe Retreat has the second fewest.",
+   "start": 8.995,
+   "end": 10.642,
+   "words": [
+    {
+     "text": "Ripe",
+     "start": 9.01,
+     "end": 9.256
+    },
+    {
+     "text": "Retreat",
+     "start": 9.256,
+     "end": 9.605
+    },
+    {
+     "text": "has",
+     "start": 9.605,
+     "end": 9.8
+    },
+    {
+     "text": "the",
+     "start": 9.8,
+     "end": 9.944
+    },
+    {
+     "text": "second",
+     "start": 9.944,
+     "end": 10.293
+    },
+    {
+     "text": "fewest",
+     "start": 10.293,
+     "end": 10.642
+    }
+   ],
+   "line": "L05",
+   "red": [
+    "second"
+   ],
+   "ph": "\u2026 \u0279\u02c8a\u026ap \u0279\u1d7bt\u0279\u02c8i\u02d0t h\u0250z \u00f0\u0259 s\u02c8\u025bk\u0259nd fj\u02c8u\u02d0\u026ast.",
+   "slot": "D TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 2/14, pin 2 in the northern farmland. This one is fast. Name card: \"RIPE RETREAT\". The plain shed cut-out pops up with 2 `chest` props in front of it. Plate, on \"second\": \"2ND FEWEST \u00b7 13TH OF 14\". The sub-line from L04 stays. Slam into row D, slot 2. Tab: 2/14. Do not draw a factory, bananas or a resort (fact-check C4).",
+   "sound": "pop, thunk."
+  },
+  {
+   "id": "b07",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "C tier.",
+   "start": 10.917,
+   "end": 11.505,
+   "words": [
+    {
+     "text": "C",
+     "start": 10.932,
+     "end": 11.175
+    },
+    {
+     "text": "tier",
+     "start": 11.175,
+     "end": 11.505
+    }
+   ],
+   "line": "L06",
+   "red": [],
+   "ph": "\u2026 s\u02c8i\u02d0 t\u02c8\u026a\u0279.",
+   "slot": "C TIER",
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row C lights green. The map note is gone.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b08",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Signal Summit is snow and satellite dishes, way up north.",
+   "start": 11.68,
+   "end": 14.435,
+   "words": [
+    {
+     "text": "Signal",
+     "start": 11.695,
+     "end": 12.033
+    },
+    {
+     "text": "Summit",
+     "start": 12.033,
+     "end": 12.321
+    },
+    {
+     "text": "is",
+     "start": 12.321,
+     "end": 12.46
+    },
+    {
+     "text": "snow",
+     "start": 12.46,
+     "end": 12.698
+    },
+    {
+     "text": "and",
+     "start": 12.698,
+     "end": 12.887
+    },
+    {
+     "text": "satellite",
+     "start": 12.887,
+     "end": 13.324
+    },
+    {
+     "text": "dishes",
+     "start": 13.324,
+     "end": 13.612
+    },
+    {
+     "text": "way",
+     "start": 13.742,
+     "end": 13.973
+    },
+    {
+     "text": "up",
+     "start": 13.973,
+     "end": 14.143
+    },
+    {
+     "text": "north",
+     "start": 14.143,
+     "end": 14.435
+    }
+   ],
+   "line": "L07",
+   "red": [
+    "snow"
+   ],
+   "slot": "C TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 3/14, pin 3 on the northern snowy ridge. Name card: \"SIGNAL SUMMIT\". 3 `dish` props pop up on the peak one after another and start to turn, each with a blinking red light. Fine snow drifts across the stage zone (`makeParticles`). Plate, on \"snow\": \"SNOW + SATELLITE DISHES\". On \"way up north\", the camera pulls back 25% so the pin is seen alone on the ridge at the top edge of the diorama, far from every other pin. Slam into row C, slot 1. Tab: 3/14.",
+   "sound": "cold wind, 3 soft beeps, thunk."
+  },
+  {
+   "id": "b09",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Burdies is a gas station with a free Rift.",
+   "start": 14.71,
+   "end": 16.698,
+   "words": [
+    {
+     "text": "Burdies",
+     "start": 14.725,
+     "end": 15.025
+    },
+    {
+     "text": "is",
+     "start": 15.025,
+     "end": 15.169
+    },
+    {
+     "text": "a",
+     "start": 15.169,
+     "end": 15.314
+    },
+    {
+     "text": "gas",
+     "start": 15.314,
+     "end": 15.51
+    },
+    {
+     "text": "station",
+     "start": 15.51,
+     "end": 15.913
+    },
+    {
+     "text": "with",
+     "start": 15.913,
+     "end": 16.109
+    },
+    {
+     "text": "a",
+     "start": 16.109,
+     "end": 16.254
+    },
+    {
+     "text": "free",
+     "start": 16.254,
+     "end": 16.45
+    },
+    {
+     "text": "Rift",
+     "start": 16.45,
+     "end": 16.698
+    }
+   ],
+   "line": "L08",
+   "red": [
+    "rift"
+   ],
+   "ph": "\u2026 b\u02c8\u025c\u02d0diz \u026az \u0250 \u0261\u02c8\u00e6s st\u02c8e\u026a\u0283\u0259n w\u026a\u00f0 \u0250 f\u0279\u02c8i\u02d0 \u0279\u02c8\u026aft\u0283.",
+   "slot": "C TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 4/14, pin 4 at the foot of the wall. The wall rises behind the stage. Name card: \"BURDIES\". The fuel-pump cut-out pops up beside a plain box shop with a flat canopy. No sign and no logo on either. A `person` pictogram stands at the pump. On \"free\", a green tick `tagPill`: \"FREE\". On \"Rift\", the `riftSwirl` opens above the forecourt and the pictogram is pulled straight up into it and is gone. Plate: \"GAS STATION \u00b7 FREE RIFT\". Slam into row C, slot 2. Tab: 4/14.",
+   "sound": "a pump ding, a rising zip, thunk."
+  },
+  {
+   "id": "b10",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "B tier.",
+   "start": 16.973,
+   "end": 17.516,
+   "words": [
+    {
+     "text": "B",
+     "start": 16.988,
+     "end": 17.212
+    },
+    {
+     "text": "tier",
+     "start": 17.212,
+     "end": 17.516
+    }
+   ],
+   "line": "L09",
+   "red": [],
+   "ph": "\u2026 b\u02c8i\u02d0 t\u02c8\u026a\u0279.",
+   "slot": "B TIER",
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row B lights yellow.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b11",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Bluebell Bluffs has a vault at the far south end.",
+   "start": 17.691,
+   "end": 20.006,
+   "words": [
+    {
+     "text": "Bluebell",
+     "start": 17.706,
+     "end": 18.078
+    },
+    {
+     "text": "Bluffs",
+     "start": 18.078,
+     "end": 18.396
+    },
+    {
+     "text": "has",
+     "start": 18.396,
+     "end": 18.604
+    },
+    {
+     "text": "a",
+     "start": 18.604,
+     "end": 18.757
+    },
+    {
+     "text": "vault",
+     "start": 18.757,
+     "end": 19.02
+    },
+    {
+     "text": "at",
+     "start": 19.02,
+     "end": 19.174
+    },
+    {
+     "text": "the",
+     "start": 19.174,
+     "end": 19.327
+    },
+    {
+     "text": "far",
+     "start": 19.327,
+     "end": 19.535
+    },
+    {
+     "text": "south",
+     "start": 19.535,
+     "end": 19.798
+    },
+    {
+     "text": "end",
+     "start": 19.798,
+     "end": 20.006
+    }
+   ],
+   "line": "L10",
+   "red": [
+    "vault"
+   ],
+   "ph": "\u2026 bl\u02c8u\u02d0b\u025bl bl\u02c8\u028cfs h\u0250z \u0250 v\u02c8\u0254lt \u00e6t \u00f0\u0259 f\u02c8\u0251\u02d0\u0279 s\u02c8a\u028a\u03b8 \u02c8\u025bnd.",
+   "slot": "B TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 5/14, pin 5 on the south coast, the sea behind it. Name card: \"BLUEBELL BLUFFS\". The `flowerField` spreads out from the pin as a carpet of swaying blue dots, and the bluebell cut-out pops up in the middle. On \"vault\", a `vaultDoor` in its mound rises out of the field at the edge of the flowers. It stays shut. A thin line of light runs round its edge once. Plate: \"VAULT \u00b7 FAR SOUTH\". Slam into row B, slot 1. Tab: 5/14.",
+   "sound": "a soft chime run for the flowers, a stone thud for the door, thunk."
+  },
+  {
+   "id": "b12",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Flaming Fields is a chili farm with its own boss.",
+   "start": 20.281,
+   "end": 22.69,
+   "words": [
+    {
+     "text": "Flaming",
+     "start": 20.296,
+     "end": 20.711
+    },
+    {
+     "text": "Fields",
+     "start": 20.711,
+     "end": 21.019
+    },
+    {
+     "text": "is",
+     "start": 21.019,
+     "end": 21.168
+    },
+    {
+     "text": "a",
+     "start": 21.168,
+     "end": 21.317
+    },
+    {
+     "text": "chili",
+     "start": 21.317,
+     "end": 21.626
+    },
+    {
+     "text": "farm",
+     "start": 21.626,
+     "end": 21.881
+    },
+    {
+     "text": "with",
+     "start": 21.881,
+     "end": 22.083
+    },
+    {
+     "text": "its",
+     "start": 22.083,
+     "end": 22.286
+    },
+    {
+     "text": "own",
+     "start": 22.286,
+     "end": 22.488
+    },
+    {
+     "text": "boss",
+     "start": 22.488,
+     "end": 22.69
+    }
+   ],
+   "line": "L11",
+   "red": [
+    "boss"
+   ],
+   "ph": "\u2026 fl\u02c8e\u026am\u026a\u014b f\u02c8i\u02d0ldz \u026az \u0250 t\u0283\u02c8\u026ali f\u02c8\u0251\u02d0\u0279m w\u026a\u00f0 \u026ats \u02c8o\u028an b\u02c8\u0254s.",
+   "slot": "B TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 6/14, pin 6 in the western farmland. Name card: \"FLAMING FIELDS\". A `silo` pops up with the chili cut-out standing on its roof, a small flame flickering at the chili's tip. Rows of red dots (`flowerField` in red) run across the field. On \"boss\", the `guard` cut-out slams up in front of the silo with a ground shake, and a plain `tagPill` lands over its head: \"BOSS\". Plate: \"CHILI FARM + BOSS\". Slam into row B, slot 2. Tab: 6/14.",
+   "sound": "a sizzle, a heavy footfall, thunk."
+  },
+  {
+   "id": "b13",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Slurp Station gives you a free hire with explosives.",
+   "start": 22.965,
+   "end": 25.548,
+   "words": [
+    {
+     "text": "Slurp",
+     "start": 22.98,
+     "end": 23.241
+    },
+    {
+     "text": "Station",
+     "start": 23.241,
+     "end": 23.666
+    },
+    {
+     "text": "gives",
+     "start": 23.666,
+     "end": 23.927
+    },
+    {
+     "text": "you",
+     "start": 23.927,
+     "end": 24.079
+    },
+    {
+     "text": "a",
+     "start": 24.079,
+     "end": 24.231
+    },
+    {
+     "text": "free",
+     "start": 24.231,
+     "end": 24.438
+    },
+    {
+     "text": "hire",
+     "start": 24.438,
+     "end": 24.699
+    },
+    {
+     "text": "with",
+     "start": 24.699,
+     "end": 24.906
+    },
+    {
+     "text": "explosives",
+     "start": 24.906,
+     "end": 25.548
+    }
+   ],
+   "line": "L12",
+   "red": [
+    "free"
+   ],
+   "ph": "\u2026 sl\u02c8\u025c\u02d0p st\u02c8e\u026a\u0283\u0259n \u0261\u02c8\u026avz ju\u02d0 \u0250 f\u0279\u02c8i\u02d0 h\u02c8a\u026a\u025a w\u026a\u00f0 \u025bkspl\u02c8o\u028as\u026avz.",
+   "slot": "B TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 7/14, pin 7 in the north-east, the wall behind. Name card: \"SLURP STATION\". 3 barrel cut-outs pop up, each with a blue drop on it. A `person` pictogram steps out from behind them. On \"free\", a green tick `tagPill` over its head: \"FREE HIRE\". On \"explosives\", it lobs a `bomb` cut-out in a high arc. The bomb lands on empty ground and bursts into a star-shaped puff. Nobody is hit. Plate: \"FREE HIRE \u00b7 EXPLOSIVES\". Slam into row B, slot 3. Tab: 7/14.",
+   "sound": "a bubbly glug, a fuse hiss, a cartoon pop, thunk."
+  },
+  {
+   "id": "b14",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "A tier.",
+   "start": 25.823,
+   "end": 26.315,
+   "words": [
+    {
+     "text": "A",
+     "start": 25.838,
+     "end": 26.041
+    },
+    {
+     "text": "tier",
+     "start": 26.041,
+     "end": 26.315
+    }
+   ],
+   "line": "L13",
+   "red": [],
+   "ph": "\u2026 \u02c8e\u026a t\u02c8\u026a\u0279.",
+   "slot": "A TIER",
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row A lights orange. The red \"?\" tile in the chip row pulses once.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b15",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Biters Bay has a giant metal shark with loot in its mouth.",
+   "start": 26.49,
+   "end": 29.591,
+   "words": [
+    {
+     "text": "Biters",
+     "start": 26.505,
+     "end": 26.89
+    },
+    {
+     "text": "Bay",
+     "start": 26.89,
+     "end": 27.104
+    },
+    {
+     "text": "has",
+     "start": 27.104,
+     "end": 27.319
+    },
+    {
+     "text": "a",
+     "start": 27.319,
+     "end": 27.477
+    },
+    {
+     "text": "giant",
+     "start": 27.477,
+     "end": 27.918
+    },
+    {
+     "text": "metal",
+     "start": 27.918,
+     "end": 28.246
+    },
+    {
+     "text": "shark",
+     "start": 28.246,
+     "end": 28.517
+    },
+    {
+     "text": "with",
+     "start": 28.517,
+     "end": 28.732
+    },
+    {
+     "text": "loot",
+     "start": 28.732,
+     "end": 28.947
+    },
+    {
+     "text": "in",
+     "start": 28.947,
+     "end": 29.105
+    },
+    {
+     "text": "its",
+     "start": 29.105,
+     "end": 29.32
+    },
+    {
+     "text": "mouth",
+     "start": 29.32,
+     "end": 29.591
+    }
+   ],
+   "line": "L14",
+   "red": [
+    "shark"
+   ],
+   "ph": "\u2026 b\u02c8a\u026a\u027e\u025az b\u02c8e\u026a h\u0250z \u0250 d\u0292\u02c8a\u026a\u0259nt m\u02c8\u025b\u027e\u0259l \u0283\u02c8\u0251\u02d0\u0279k w\u026a\u00f0 l\u02c8u\u02d0t \u026an \u026ats m\u02c8a\u028a\u03b8.",
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 8/14, pin 8 on the north-west shore, but with the camera on `sharkHero`: low, close, from the sea side. Name card: \"BITERS BAY\". The `sharkJaw` stands on the beach, shut. On \"shark\", the plate: \"METAL SHARK \u00b7 LOOT INSIDE\". Over the rest of the line the jaws grind open until they gape, and 2 `chest` props glow gold deep inside the mouth. A `person` pictogram tiptoes up the beach toward them. The card does not slam yet.",
+   "sound": "grinding metal, a soft treasure shimmer."
+  },
+  {
+   "id": "b16",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And it bites.",
+   "start": 29.866,
+   "end": 30.459,
+   "words": [
+    {
+     "text": "And",
+     "start": 29.881,
+     "end": 30.058
+    },
+    {
+     "text": "it",
+     "start": 30.058,
+     "end": 30.189
+    },
+    {
+     "text": "bites",
+     "start": 30.189,
+     "end": 30.459
+    }
+   ],
+   "line": "L15",
+   "red": [
+    "bites"
+   ],
+   "ph": "\u2026 \u00e6nd \u026at b\u02c8a\u026ats.",
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "Same shot, pushed in 10%. The pictogram leans into the mouth and reaches for a chest. The upper jaw twitches once.",
+   "sound": "the music drops out. One metal creak."
+  },
+  {
+   "id": "b17",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 30.614,
+   "end": 30.874,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 30.614,
+     "end": 30.874
+    }
+   ],
+   "line": "H2",
+   "gate": false,
+   "knock": false,
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "The jaws snap shut. The pictogram has jumped back just in time and lands on the sand as `personSweat`, one sweat drop on its head. Sand kicks up in a `dustRing`. Punch-in on the teeth. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The plate flips to \"IT BITES\". Straight after the hit, the name card slams into row A, slot 1, and the pin turns orange with an \"A\". Tab: 8/14. Do not show the pictogram caught, hurt or eliminated, and put no timer or damage number on screen (fact-check C10).",
+   "sound": "the HUSS sample, a metal clang, thunk."
+  },
+  {
+   "id": "b18",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Weeping Waters has a giant stone face and a free healer.",
+   "start": 31.334,
+   "end": 34.227,
+   "words": [
+    {
+     "text": "Weeping",
+     "start": 31.349,
+     "end": 31.671
+    },
+    {
+     "text": "Waters",
+     "start": 31.671,
+     "end": 31.993
+    },
+    {
+     "text": "has",
+     "start": 31.993,
+     "end": 32.204
+    },
+    {
+     "text": "a",
+     "start": 32.204,
+     "end": 32.36
+    },
+    {
+     "text": "giant",
+     "start": 32.36,
+     "end": 32.793
+    },
+    {
+     "text": "stone",
+     "start": 32.793,
+     "end": 33.116
+    },
+    {
+     "text": "face",
+     "start": 33.116,
+     "end": 33.382
+    },
+    {
+     "text": "and",
+     "start": 33.382,
+     "end": 33.593
+    },
+    {
+     "text": "a",
+     "start": 33.593,
+     "end": 33.749
+    },
+    {
+     "text": "free",
+     "start": 33.749,
+     "end": 33.96
+    },
+    {
+     "text": "healer",
+     "start": 33.96,
+     "end": 34.227
+    }
+   ],
+   "line": "L16",
+   "red": [
+    "healer"
+   ],
+   "ph": "\u2026 w\u02c8i\u02d0p\u026a\u014b w\u02c8\u0254\u02d0\u027e\u025az h\u0250z \u0250 d\u0292\u02c8a\u026a\u0259nt st\u02c8o\u028an f\u02c8e\u026as \u00e6nd \u0250 f\u0279\u02c8i\u02d0 h\u02c8i\u02d0l\u025a.",
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 9/14, pin 9 in the north-east. Name card: \"WEEPING WATERS\". The stone-face cut-out, 6 units tall, rises slowly out of the ground behind the pin. One blue tear rolls down its cheek and drops into a small glowing `pool` at its foot, with a ripple. On \"free\", a green tick `tagPill`: \"FREE HIRE\". On \"healer\", a `person` pictogram with a green cross on its chest pops up beside a second, plain pictogram, and green `plusBits` float up from the plain one. Plate: \"STONE FACE \u00b7 FREE HEALER\". Slam into row A, slot 2. Tab: 9/14.",
+   "sound": "a low stone hum, one water drop, a soft heal chime, thunk."
+  },
+  {
+   "id": "b19",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Wallside Watch sits under the wall, with a vault next door.",
+   "start": 34.502,
+   "end": 36.92,
+   "words": [
+    {
+     "text": "Wallside",
+     "start": 34.517,
+     "end": 34.878
+    },
+    {
+     "text": "Watch",
+     "start": 34.878,
+     "end": 35.1
+    },
+    {
+     "text": "sits",
+     "start": 35.1,
+     "end": 35.322
+    },
+    {
+     "text": "under",
+     "start": 35.322,
+     "end": 35.544
+    },
+    {
+     "text": "the",
+     "start": 35.544,
+     "end": 35.673
+    },
+    {
+     "text": "wall",
+     "start": 35.673,
+     "end": 35.849
+    },
+    {
+     "text": "with",
+     "start": 35.979,
+     "end": 36.149
+    },
+    {
+     "text": "a",
+     "start": 36.149,
+     "end": 36.275
+    },
+    {
+     "text": "vault",
+     "start": 36.275,
+     "end": 36.49
+    },
+    {
+     "text": "next",
+     "start": 36.49,
+     "end": 36.75
+    },
+    {
+     "text": "door",
+     "start": 36.75,
+     "end": 36.92
+    }
+   ],
+   "line": "L17",
+   "red": [
+    "wall"
+   ],
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 10/14 on `wallStage`. Name card: \"WALLSIDE WATCH\". The town's small lit houses sit in the stage zone, and the wall climbs out of the top of the frame behind the board, its amber lamps in a row. On \"wall\", the lamps flare once from left to right. On \"vault\", a `vaultDoor` in its mound just outside the town gets a line of light round its edge. It stays shut. A small pin label on one plain box hut north of the town (new, a single box house): \"WALLY'S REPAIRS\". Plate: \"UNDER THE WALL \u00b7 VAULT NEARBY\". Slam into row A, slot 3. Tab: 10/14.",
+   "sound": "a deep wall boom, a stone thud, thunk."
+  },
+  {
+   "id": "b20",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Peely's Point has a boss who drops a thermal rifle.",
+   "start": 37.195,
+   "end": 39.806,
+   "words": [
+    {
+     "text": "Peely's",
+     "start": 37.21,
+     "end": 37.538
+    },
+    {
+     "text": "Point",
+     "start": 37.538,
+     "end": 37.865
+    },
+    {
+     "text": "has",
+     "start": 37.865,
+     "end": 38.079
+    },
+    {
+     "text": "a",
+     "start": 38.079,
+     "end": 38.237
+    },
+    {
+     "text": "boss",
+     "start": 38.237,
+     "end": 38.452
+    },
+    {
+     "text": "who",
+     "start": 38.452,
+     "end": 38.61
+    },
+    {
+     "text": "drops",
+     "start": 38.61,
+     "end": 38.937
+    },
+    {
+     "text": "a",
+     "start": 38.937,
+     "end": 39.095
+    },
+    {
+     "text": "thermal",
+     "start": 39.095,
+     "end": 39.422
+    },
+    {
+     "text": "rifle",
+     "start": 39.422,
+     "end": 39.806
+    }
+   ],
+   "line": "L18",
+   "red": [
+    "thermal"
+   ],
+   "ph": "\u2026 p\u02c8i\u02d0liz p\u02c8\u0254\u026ant h\u0250z \u0250 b\u02c8\u0254s h\u02ccu\u02d0 d\u0279\u02c8\u0251\u02d0ps \u0250 \u03b8\u02c8\u025c\u02d0m\u0259l \u0279\u02c8a\u026af\u0259l.",
+   "slot": "A TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 11/14, pin 11 at the north-west toy town. Name card: \"PEELY'S POINT\". The plain banana cut-out pops up over the town like a sign. On \"boss\", the `guard` cut-out slams up in the square, with the \"BOSS\" `tagPill`. On \"drops\", the guard tips over backward and a long `blaster` cut-out pops out of it, spinning up to the middle of the stage. On \"thermal\", the `scopeRing` draws round a `person` pictogram at the far end of the street, and the pictogram glows orange inside the ring. Plate: \"BOSS DROP \u00b7 THERMAL SCOPE RIFLE\". Slam into row A, slot 4. Row A is full. Tab: 11/14.",
+   "sound": "footfall, a toppling thud, a rising electronic hum, thunk."
+  },
+  {
+   "id": "b21",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "S tier.",
+   "start": 40.081,
+   "end": 40.605,
+   "words": [
+    {
+     "text": "S",
+     "start": 40.096,
+     "end": 40.312
+    },
+    {
+     "text": "tier",
+     "start": 40.312,
+     "end": 40.605
+    }
+   ],
+   "line": "L19",
+   "red": [],
+   "ph": "\u2026 \u02c8\u025bs t\u02c8\u026a\u0279.",
+   "slot": "S TIER",
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row S lights red-pink and the whole board flashes once. The red \"?\" tile pulses again.",
+   "sound": "drum hit, the highest step, with a short shine."
+  },
+  {
+   "id": "b22",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Rifted Relics has the second most chests, plus 2 Infinite Ruins nearby.",
+   "start": 40.78,
+   "end": 44.116,
+   "words": [
+    {
+     "text": "Rifted",
+     "start": 40.795,
+     "end": 41.104
+    },
+    {
+     "text": "Relics",
+     "start": 41.104,
+     "end": 41.412
+    },
+    {
+     "text": "has",
+     "start": 41.412,
+     "end": 41.585
+    },
+    {
+     "text": "the",
+     "start": 41.585,
+     "end": 41.712
+    },
+    {
+     "text": "second",
+     "start": 41.712,
+     "end": 42.02
+    },
+    {
+     "text": "most",
+     "start": 42.02,
+     "end": 42.284
+    },
+    {
+     "text": "chests",
+     "start": 42.284,
+     "end": 42.592
+    },
+    {
+     "text": "plus",
+     "start": 42.722,
+     "end": 42.959
+    },
+    {
+     "text": "2",
+     "start": 42.959,
+     "end": 43.108
+    },
+    {
+     "text": "Infinite",
+     "start": 43.108,
+     "end": 43.493
+    },
+    {
+     "text": "Ruins",
+     "start": 43.493,
+     "end": 43.78
+    },
+    {
+     "text": "nearby",
+     "start": 43.78,
+     "end": 44.116
+    }
+   ],
+   "line": "L20",
+   "red": [
+    "chests"
+   ],
+   "slot": "S TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 12/14, pin 12 east of the middle. Name card: \"RIFTED RELICS\". The broken-columns cut-out pops up. On \"chests\", 8 `chest` props pop out of the ground one after another in a spiral round the pin, each a little faster than the last. Plate: \"#2 FOR CHESTS \u00b7 2 INFINITE RUINS\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". On \"2 Infinite Ruins\", the camera widens 15% and 2 `tower` props rise, one on each side of the pin, their rings of light turning. A pin label on each: \"INFINITE RUINS\". Slam into row S, slot 1. Tab: 12/14.",
+   "sound": "8 quick pops rising in pitch, 2 low hums, thunk."
+  },
+  {
+   "id": "b23",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Pitcher's Pit has a boss and a vault at 1 ballpark.",
+   "start": 44.391,
+   "end": 46.881,
+   "words": [
+    {
+     "text": "Pitcher's",
+     "start": 44.406,
+     "end": 44.772
+    },
+    {
+     "text": "Pit",
+     "start": 44.772,
+     "end": 44.977
+    },
+    {
+     "text": "has",
+     "start": 44.977,
+     "end": 45.181
+    },
+    {
+     "text": "a",
+     "start": 45.181,
+     "end": 45.332
+    },
+    {
+     "text": "boss",
+     "start": 45.332,
+     "end": 45.536
+    },
+    {
+     "text": "and",
+     "start": 45.536,
+     "end": 45.741
+    },
+    {
+     "text": "a",
+     "start": 45.741,
+     "end": 45.891
+    },
+    {
+     "text": "vault",
+     "start": 45.891,
+     "end": 46.15
+    },
+    {
+     "text": "at",
+     "start": 46.15,
+     "end": 46.3
+    },
+    {
+     "text": "1",
+     "start": 46.3,
+     "end": 46.462
+    },
+    {
+     "text": "ballpark",
+     "start": 46.462,
+     "end": 46.881
+    }
+   ],
+   "line": "L21",
+   "red": [
+    "ballpark"
+   ],
+   "ph": "\u2026 p\u02c8\u026at\u0283\u025az p\u02c8\u026at h\u0250z \u0250 b\u02c8\u0254s \u00e6nd \u0250 v\u02c8\u0254lt \u00e6t w\u02c8\u028cn b\u02c8\u0254\u02d0lp\u0251\u02d0\u0279k.",
+   "slot": "S TIER",
+   "chip": "FACT",
+   "visual": "Spot beat 13/14, pin 13 in the south-east. Name card: \"PITCHER'S PIT\". The `ballDiamond` unrolls on the ground under the pin: a tan diamond with 4 white bases. On \"boss\", the `guard` cut-out slams up on the mound in the middle, with the \"BOSS\" `tagPill`. On \"vault\", a `vaultDoor` in its mound rises behind home base, shut, with a line of light round its edge. On \"1 ballpark\", a white outline draws once round the whole diamond, taking in both. Plate: \"BOSS + VAULT \u00b7 1 BALLPARK\". Slam into row S, slot 2. Tab: 13/14. The board now holds 13 tiles.",
+   "sound": "a bat crack, footfall, stone thud, thunk."
+  },
+  {
+   "id": "b24",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "That leaves Hungry Heights.",
+   "start": 47.176,
+   "end": 48.237,
+   "words": [
+    {
+     "text": "That",
+     "start": 47.191,
+     "end": 47.379
+    },
+    {
+     "text": "leaves",
+     "start": 47.379,
+     "end": 47.616
+    },
+    {
+     "text": "Hungry",
+     "start": 47.616,
+     "end": 47.951
+    },
+    {
+     "text": "Heights",
+     "start": 47.951,
+     "end": 48.237
+    }
+   ],
+   "line": "L22",
+   "red": [
+    "hungry"
+   ],
+   "ph": "\u2026 \u00f0\u00e6t l\u02c8i\u02d0vz h\u02c8\u028c\u014b\u0261\u0279i h\u02c8a\u026ats.",
+   "slot": "THE LAST PICK",
+   "chip": "MY RANKING",
+   "visual": "The light slides to cold dusk. The red \"?\" tile leaps out of the chip row, grows into the name card in the stage zone and flips face-up: the skyline icon and \"HUNGRY HEIGHTS\". At the same time the camera whips to `townStage`, and the 5 `skyline` towers push up out of the south-east toy town with their windows lit. The red \"?\" pin on the town flips to the skyline icon.",
+   "sound": "a card flip, a low rumble as the towers rise. The music goes darker."
+  },
+  {
+   "id": "b25",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "The biggest town, with the most chests on the map.",
+   "start": 48.392,
+   "end": 50.396,
+   "words": [
+    {
+     "text": "The",
+     "start": 48.407,
+     "end": 48.545
+    },
+    {
+     "text": "biggest",
+     "start": 48.545,
+     "end": 48.881
+    },
+    {
+     "text": "town",
+     "start": 48.881,
+     "end": 49.117
+    },
+    {
+     "text": "with",
+     "start": 49.247,
+     "end": 49.4
+    },
+    {
+     "text": "the",
+     "start": 49.4,
+     "end": 49.512
+    },
+    {
+     "text": "most",
+     "start": 49.512,
+     "end": 49.745
+    },
+    {
+     "text": "chests",
+     "start": 49.745,
+     "end": 50.018
+    },
+    {
+     "text": "on",
+     "start": 50.018,
+     "end": 50.131
+    },
+    {
+     "text": "the",
+     "start": 50.131,
+     "end": 50.243
+    },
+    {
+     "text": "map",
+     "start": 50.243,
+     "end": 50.396
+    }
+   ],
+   "line": "L23",
+   "red": [
+    "most"
+   ],
+   "slot": "THE LAST PICK",
+   "chip": "FACT",
+   "visual": "Same shot. On \"biggest\", a pin label over the towers: \"BIGGEST TOWN\". On \"most chests\", 12 `chest` props pop up on the rooftops and along the main street, fast, like popcorn. Plate: \"BIGGEST TOWN \u00b7 #1 FOR CHESTS\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". Then the name card lifts off and floats up to the board, past D, C, B and A. Row S lights, a third slot opens next to its 2 tiles with a glowing outline, and the card stops 20 px above that slot. It hangs there as the line ends.",
+   "sound": "12 pops, then a rising shimmer as the card climbs toward S."
+  },
+  {
+   "id": "b26",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "D tier.",
+   "start": 50.711,
+   "end": 51.235,
+   "words": [
+    {
+     "text": "D",
+     "start": 50.726,
+     "end": 50.942
+    },
+    {
+     "text": "tier",
+     "start": 50.942,
+     "end": 51.235
+    }
+   ],
+   "line": "L24",
+   "red": [
+    "d"
+   ],
+   "ph": "\u2026 d\u02c8i\u02d0 t\u02c8\u026a\u0279.",
+   "slot": "THE LAST PICK",
+   "amb": "none",
+   "ambFade": 0.25,
+   "chip": "MY RANKING",
+   "visual": "Row S goes dark. The card tilts, as if looking down. Then it drops, straight down past A, B and C, leaving a red streak.",
+   "sound": "the shimmer cuts dead. A falling whistle."
+  },
+  {
+   "id": "b27",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS! HUSS!",
+   "start": 51.37,
+   "end": 51.84,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 51.37,
+     "end": 51.63
+    },
+    {
+     "text": "HUSS!",
+     "start": 51.58,
+     "end": 51.84
+    }
+   ],
+   "line": "H3",
+   "gate": false,
+   "knock": false,
+   "slot": "THE LAST PICK",
+   "chip": "MY RANKING",
+   "visual": "Hit 1: the card slams into row D, slot 3. The whole board jolts 14 px, every other tile hops, and a crack of light runs along row D. Punch-in, \"HUSS!\" stamp. Hit 2: cut to the town. The pin's head flips to a blue \"D\". Punch-in on the pin, second \"HUSS!\" stamp, 0.3 s slow motion. Tab: 14/14.",
+   "sound": "the HUSS sample twice, a deep slam on the first, a glassy ping on the second, a sub drop."
+  },
+  {
+   "id": "b28",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "No vault, and I think the whole lobby lands there.",
+   "start": 52.33,
+   "end": 54.61,
+   "words": [
+    {
+     "text": "No",
+     "start": 52.345,
+     "end": 52.587
+    },
+    {
+     "text": "vault",
+     "start": 52.587,
+     "end": 52.893
+    },
+    {
+     "text": "and",
+     "start": 53.023,
+     "end": 53.204
+    },
+    {
+     "text": "I",
+     "start": 53.204,
+     "end": 53.337
+    },
+    {
+     "text": "think",
+     "start": 53.337,
+     "end": 53.565
+    },
+    {
+     "text": "the",
+     "start": 53.565,
+     "end": 53.698
+    },
+    {
+     "text": "whole",
+     "start": 53.698,
+     "end": 53.926
+    },
+    {
+     "text": "lobby",
+     "start": 53.926,
+     "end": 54.154
+    },
+    {
+     "text": "lands",
+     "start": 54.154,
+     "end": 54.429
+    },
+    {
+     "text": "there",
+     "start": 54.429,
+     "end": 54.61
+    }
+   ],
+   "line": "L25",
+   "red": [
+    "lobby"
+   ],
+   "slot": "THE LAST PICK",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.1
+   },
+   "ambFade": 0.6,
+   "chip": "MY RANKING",
+   "visual": "`townStage`, slow push-in. On \"no vault\", a `banner` in the stage zone: \"NO VAULT IN TOWN\", and under it in small grey type: \"3 Infinite Ruins nearby\". Both stay to the end of the line. On \"I think\", about 60 `playerDots` rain down from the top of the stage zone into the streets and onto the rooftops (`matchDots`), until the town is crowded. A pin label on the swarm, in violet: \"MY GUESS\". There is no reason plate and no green tick on this line, because the second half is opinion.",
+   "sound": "a soft patter of 60 landings, a rising crowd murmur."
+  },
+  {
+   "id": "b29",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Which one would you drop at? Comment it.",
+   "start": 54.805,
+   "end": 56.557,
+   "words": [
+    {
+     "text": "Which",
+     "start": 54.82,
+     "end": 55.015
+    },
+    {
+     "text": "one",
+     "start": 55.015,
+     "end": 55.169
+    },
+    {
+     "text": "would",
+     "start": 55.169,
+     "end": 55.324
+    },
+    {
+     "text": "you",
+     "start": 55.324,
+     "end": 55.438
+    },
+    {
+     "text": "drop",
+     "start": 55.438,
+     "end": 55.633
+    },
+    {
+     "text": "at?",
+     "start": 55.633,
+     "end": 55.747
+    },
+    {
+     "text": "Comment",
+     "start": 56.097,
+     "end": 56.423
+    },
+    {
+     "text": "it",
+     "start": 56.423,
+     "end": 56.557
+    }
+   ],
+   "line": "L26",
+   "red": [
+    "drop",
+    "comment"
+   ],
+   "slot": "ENDING",
+   "chip": "MY RANKING",
+   "visual": "The light comes back to day. The camera rises to `tableWide`. The board grows to its FINAL size in 0.3 s and every tile turns into a full card with its icon and its name: S: Rifted Relics, Pitcher's Pit. A: Biters Bay, Weeping Waters, Wallside Watch, Peely's Point. B: Bluebell Bluffs, Flaming Fields, Slurp Station. C: Signal Summit, Burdies. D: Ruins Reef, Ripe Retreat, Hungry Heights. Under the board the footer line (2.4). Below the captions, a `banner` at y 1290 to 1370: \"WHICH ONE WOULD YOU DROP AT?\". Behind it the diorama, with all 14 pins showing their tier letters in their tier colours. On \"Comment\", the `commentIcon` pops in at the lower left with its arrow pointing down toward the comment button. From the moment the board reaches full size, nothing on it moves again. This is the frame to pause on.",
+   "sound": "one big board thunk, the music comes back up, a ping on the comment icon."
+  },
+  {
+   "id": "b30",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And tell me where I'm wrong.",
+   "start": 56.732,
+   "end": 57.73,
+   "words": [
+    {
+     "text": "And",
+     "start": 56.747,
+     "end": 56.918
+    },
+    {
+     "text": "tell",
+     "start": 56.918,
+     "end": 57.09
+    },
+    {
+     "text": "me",
+     "start": 57.09,
+     "end": 57.216
+    },
+    {
+     "text": "where",
+     "start": 57.216,
+     "end": 57.387
+    },
+    {
+     "text": "I'm",
+     "start": 57.387,
+     "end": 57.559
+    },
+    {
+     "text": "wrong",
+     "start": 57.559,
+     "end": 57.73
+    }
+   ],
+   "line": "L27",
+   "red": [
+    "wrong"
+   ],
+   "ph": "\u2026 \u00e6nd t\u02c8\u025bl m\u02cci\u02d0 w\u02cc\u025b\u0279 a\u026am \u0279\u02c8\u0254\u014b.",
+   "slot": "ENDING",
+   "chip": "MY RANKING",
+   "visual": "Same frame. A red `stamp` lands at an angle under the banner, centred at y 1455: \"TELL ME WHERE I'M WRONG\". The Hungry Heights card in row D glows red once. It does not move. Hold the finished board for 1.0 s after the last word. In the last 6 frames, all 14 cards flip face-down, the Hungry Heights card lifts out of row D back to its floating place in front of the board, the board drops to its HOOK size and the title snaps in above it. The cut lands on frame 0's slam, so the video loops.",
+   "sound": "stamp thud, a held note, then the slam of frame 0."
+  }
+ ],
+ "words": [
+  {
+   "text": "My",
+   "start": 0.065,
+   "end": 0.303,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "ranking",
+   "start": 0.303,
+   "end": 0.728,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "of",
+   "start": 0.728,
+   "end": 0.903,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "all",
+   "start": 0.903,
+   "end": 1.078,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "14",
+   "start": 1.078,
+   "end": 1.454,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "new",
+   "start": 1.454,
+   "end": 1.629,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Fortnite",
+   "start": 1.629,
+   "end": 2.179,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "Infinite",
+   "start": 2.179,
+   "end": 2.667,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "spots",
+   "start": 2.667,
+   "end": 3.03,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "My",
+   "start": 3.2,
+   "end": 3.382,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "last",
+   "start": 3.382,
+   "end": 3.613,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "pick",
+   "start": 3.613,
+   "end": 3.795,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "will",
+   "start": 3.795,
+   "end": 3.977,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "make",
+   "start": 3.977,
+   "end": 4.207,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "you",
+   "start": 4.207,
+   "end": 4.341,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "mad",
+   "start": 4.341,
+   "end": 4.524,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "HUSS!",
+   "start": 4.659,
+   "end": 4.919,
+   "beat": "b03",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "D",
+   "start": 5.334,
+   "end": 5.549,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 5.549,
+   "end": 5.843,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Ruins",
+   "start": 6.033,
+   "end": 6.341,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Reef",
+   "start": 6.341,
+   "end": 6.542,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 6.542,
+   "end": 6.691,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 6.691,
+   "end": 6.84,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "lagoon",
+   "start": 6.84,
+   "end": 7.148,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "with",
+   "start": 7.148,
+   "end": 7.35,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "the",
+   "start": 7.35,
+   "end": 7.498,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "fewest",
+   "start": 7.498,
+   "end": 7.859,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "chests",
+   "start": 7.859,
+   "end": 8.221,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "on",
+   "start": 8.221,
+   "end": 8.369,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "the",
+   "start": 8.369,
+   "end": 8.518,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "map",
+   "start": 8.518,
+   "end": 8.72,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "Ripe",
+   "start": 9.01,
+   "end": 9.256,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Retreat",
+   "start": 9.256,
+   "end": 9.605,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 9.605,
+   "end": 9.8,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 9.8,
+   "end": 9.944,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "second",
+   "start": 9.944,
+   "end": 10.293,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "fewest",
+   "start": 10.293,
+   "end": 10.642,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "C",
+   "start": 10.932,
+   "end": 11.175,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 11.175,
+   "end": 11.505,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Signal",
+   "start": 11.695,
+   "end": 12.033,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Summit",
+   "start": 12.033,
+   "end": 12.321,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 12.321,
+   "end": 12.46,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "snow",
+   "start": 12.46,
+   "end": 12.698,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "and",
+   "start": 12.698,
+   "end": 12.887,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "satellite",
+   "start": 12.887,
+   "end": 13.324,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "dishes",
+   "start": 13.324,
+   "end": 13.612,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "way",
+   "start": 13.742,
+   "end": 13.973,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "up",
+   "start": 13.973,
+   "end": 14.143,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "north",
+   "start": 14.143,
+   "end": 14.435,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Burdies",
+   "start": 14.725,
+   "end": 15.025,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "is",
+   "start": 15.025,
+   "end": 15.169,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "a",
+   "start": 15.169,
+   "end": 15.314,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "gas",
+   "start": 15.314,
+   "end": 15.51,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "station",
+   "start": 15.51,
+   "end": 15.913,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "with",
+   "start": 15.913,
+   "end": 16.109,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "a",
+   "start": 16.109,
+   "end": 16.254,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "free",
+   "start": 16.254,
+   "end": 16.45,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Rift",
+   "start": 16.45,
+   "end": 16.698,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "B",
+   "start": 16.988,
+   "end": 17.212,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 17.212,
+   "end": 17.516,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Bluebell",
+   "start": 17.706,
+   "end": 18.078,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Bluffs",
+   "start": 18.078,
+   "end": 18.396,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 18.396,
+   "end": 18.604,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 18.604,
+   "end": 18.757,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "vault",
+   "start": 18.757,
+   "end": 19.02,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "at",
+   "start": 19.02,
+   "end": 19.174,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "the",
+   "start": 19.174,
+   "end": 19.327,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "far",
+   "start": 19.327,
+   "end": 19.535,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "south",
+   "start": 19.535,
+   "end": 19.798,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "end",
+   "start": 19.798,
+   "end": 20.006,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Flaming",
+   "start": 20.296,
+   "end": 20.711,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Fields",
+   "start": 20.711,
+   "end": 21.019,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 21.019,
+   "end": 21.168,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 21.168,
+   "end": 21.317,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "chili",
+   "start": 21.317,
+   "end": 21.626,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "farm",
+   "start": 21.626,
+   "end": 21.881,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "with",
+   "start": 21.881,
+   "end": 22.083,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "its",
+   "start": 22.083,
+   "end": 22.286,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "own",
+   "start": 22.286,
+   "end": 22.488,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "boss",
+   "start": 22.488,
+   "end": 22.69,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Slurp",
+   "start": 22.98,
+   "end": 23.241,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Station",
+   "start": 23.241,
+   "end": 23.666,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "gives",
+   "start": 23.666,
+   "end": 23.927,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "you",
+   "start": 23.927,
+   "end": 24.079,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "a",
+   "start": 24.079,
+   "end": 24.231,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "free",
+   "start": 24.231,
+   "end": 24.438,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "hire",
+   "start": 24.438,
+   "end": 24.699,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "with",
+   "start": 24.699,
+   "end": 24.906,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "explosives",
+   "start": 24.906,
+   "end": 25.548,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "A",
+   "start": 25.838,
+   "end": 26.041,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 26.041,
+   "end": 26.315,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Biters",
+   "start": 26.505,
+   "end": 26.89,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Bay",
+   "start": 26.89,
+   "end": 27.104,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 27.104,
+   "end": 27.319,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 27.319,
+   "end": 27.477,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "giant",
+   "start": 27.477,
+   "end": 27.918,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "metal",
+   "start": 27.918,
+   "end": 28.246,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "shark",
+   "start": 28.246,
+   "end": 28.517,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "with",
+   "start": 28.517,
+   "end": 28.732,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "loot",
+   "start": 28.732,
+   "end": 28.947,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "in",
+   "start": 28.947,
+   "end": 29.105,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "its",
+   "start": 29.105,
+   "end": 29.32,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "mouth",
+   "start": 29.32,
+   "end": 29.591,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "And",
+   "start": 29.881,
+   "end": 30.058,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "it",
+   "start": 30.058,
+   "end": 30.189,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "bites",
+   "start": 30.189,
+   "end": 30.459,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "HUSS!",
+   "start": 30.614,
+   "end": 30.874,
+   "beat": "b17",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "Weeping",
+   "start": 31.349,
+   "end": 31.671,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Waters",
+   "start": 31.671,
+   "end": 31.993,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 31.993,
+   "end": 32.204,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 32.204,
+   "end": 32.36,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "giant",
+   "start": 32.36,
+   "end": 32.793,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "stone",
+   "start": 32.793,
+   "end": 33.116,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "face",
+   "start": 33.116,
+   "end": 33.382,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "and",
+   "start": 33.382,
+   "end": 33.593,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "a",
+   "start": 33.593,
+   "end": 33.749,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "free",
+   "start": 33.749,
+   "end": 33.96,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "healer",
+   "start": 33.96,
+   "end": 34.227,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Wallside",
+   "start": 34.517,
+   "end": 34.878,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Watch",
+   "start": 34.878,
+   "end": 35.1,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "sits",
+   "start": 35.1,
+   "end": 35.322,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "under",
+   "start": 35.322,
+   "end": 35.544,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "the",
+   "start": 35.544,
+   "end": 35.673,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "wall",
+   "start": 35.673,
+   "end": 35.849,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "with",
+   "start": 35.979,
+   "end": 36.149,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "a",
+   "start": 36.149,
+   "end": 36.275,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "vault",
+   "start": 36.275,
+   "end": 36.49,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "next",
+   "start": 36.49,
+   "end": 36.75,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "door",
+   "start": 36.75,
+   "end": 36.92,
+   "beat": "b19",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "Peely's",
+   "start": 37.21,
+   "end": 37.538,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Point",
+   "start": 37.538,
+   "end": 37.865,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 37.865,
+   "end": 38.079,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 38.079,
+   "end": 38.237,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "boss",
+   "start": 38.237,
+   "end": 38.452,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "who",
+   "start": 38.452,
+   "end": 38.61,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "drops",
+   "start": 38.61,
+   "end": 38.937,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "a",
+   "start": 38.937,
+   "end": 39.095,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "thermal",
+   "start": 39.095,
+   "end": 39.422,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "rifle",
+   "start": 39.422,
+   "end": 39.806,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "S",
+   "start": 40.096,
+   "end": 40.312,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 40.312,
+   "end": 40.605,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Rifted",
+   "start": 40.795,
+   "end": 41.104,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Relics",
+   "start": 41.104,
+   "end": 41.412,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 41.412,
+   "end": 41.585,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 41.585,
+   "end": 41.712,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "second",
+   "start": 41.712,
+   "end": 42.02,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "most",
+   "start": 42.02,
+   "end": 42.284,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "chests",
+   "start": 42.284,
+   "end": 42.592,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "plus",
+   "start": 42.722,
+   "end": 42.959,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "2",
+   "start": 42.959,
+   "end": 43.108,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "Infinite",
+   "start": 43.108,
+   "end": 43.493,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Ruins",
+   "start": 43.493,
+   "end": 43.78,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "nearby",
+   "start": 43.78,
+   "end": 44.116,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "Pitcher's",
+   "start": 44.406,
+   "end": 44.772,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Pit",
+   "start": 44.772,
+   "end": 44.977,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "has",
+   "start": 44.977,
+   "end": 45.181,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "a",
+   "start": 45.181,
+   "end": 45.332,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "boss",
+   "start": 45.332,
+   "end": 45.536,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "and",
+   "start": 45.536,
+   "end": 45.741,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "a",
+   "start": 45.741,
+   "end": 45.891,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "vault",
+   "start": 45.891,
+   "end": 46.15,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "at",
+   "start": 46.15,
+   "end": 46.3,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "1",
+   "start": 46.3,
+   "end": 46.462,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "ballpark",
+   "start": 46.462,
+   "end": 46.881,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "That",
+   "start": 47.191,
+   "end": 47.379,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "leaves",
+   "start": 47.379,
+   "end": 47.616,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Hungry",
+   "start": 47.616,
+   "end": 47.951,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Heights",
+   "start": 47.951,
+   "end": 48.237,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "The",
+   "start": 48.407,
+   "end": 48.545,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "biggest",
+   "start": 48.545,
+   "end": 48.881,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "town",
+   "start": 48.881,
+   "end": 49.117,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "with",
+   "start": 49.247,
+   "end": 49.4,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "the",
+   "start": 49.4,
+   "end": 49.512,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "most",
+   "start": 49.512,
+   "end": 49.745,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "chests",
+   "start": 49.745,
+   "end": 50.018,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "on",
+   "start": 50.018,
+   "end": 50.131,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "the",
+   "start": 50.131,
+   "end": 50.243,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "map",
+   "start": 50.243,
+   "end": 50.396,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "D",
+   "start": 50.726,
+   "end": 50.942,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tier",
+   "start": 50.942,
+   "end": 51.235,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "HUSS!",
+   "start": 51.37,
+   "end": 51.63,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "HUSS!",
+   "start": 51.58,
+   "end": 51.84,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 1
+  },
+  {
+   "text": "No",
+   "start": 52.345,
+   "end": 52.587,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "vault",
+   "start": 52.587,
+   "end": 52.893,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "and",
+   "start": 53.023,
+   "end": 53.204,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "I",
+   "start": 53.204,
+   "end": 53.337,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "think",
+   "start": 53.337,
+   "end": 53.565,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "the",
+   "start": 53.565,
+   "end": 53.698,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "whole",
+   "start": 53.698,
+   "end": 53.926,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "lobby",
+   "start": 53.926,
+   "end": 54.154,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "lands",
+   "start": 54.154,
+   "end": 54.429,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "there",
+   "start": 54.429,
+   "end": 54.61,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "Which",
+   "start": 54.82,
+   "end": 55.015,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "one",
+   "start": 55.015,
+   "end": 55.169,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "would",
+   "start": 55.169,
+   "end": 55.324,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "you",
+   "start": 55.324,
+   "end": 55.438,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "drop",
+   "start": 55.438,
+   "end": 55.633,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "at?",
+   "start": 55.633,
+   "end": 55.747,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Comment",
+   "start": 56.097,
+   "end": 56.423,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "it",
+   "start": 56.423,
+   "end": 56.557,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "And",
+   "start": 56.747,
+   "end": 56.918,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "tell",
+   "start": 56.918,
+   "end": 57.09,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "me",
+   "start": 57.09,
+   "end": 57.216,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "where",
+   "start": 57.216,
+   "end": 57.387,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "I'm",
+   "start": 57.387,
+   "end": 57.559,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "wrong",
+   "start": 57.559,
+   "end": 57.73,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  }
+ ],
+ "music": [
+  {
+   "t": -0.03,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 4.579,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 5.239,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 16.893,
+   "mode": "cine_heart"
+  },
+  {
+   "t": 29.786,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 31.254,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 40.001,
+   "mode": "cine_heart"
+  },
+  {
+   "t": 47.096,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 48.312,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 50.631,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 52.25,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 54.725,
+   "mode": "cine_swell"
+  }
+ ],
+ "markers": {
+  "l01_slam": 0.05,
+  "l01_push": 0.05,
+  "l01_wave": 1.078,
+  "l01_pulse": 1.078,
+  "l02_swing": 3.185,
+  "l02_shake1": 3.2,
+  "l02_shake2": 3.382,
+  "l02_shake3": 3.613,
+  "l02_shake4": 3.795,
+  "l02_shake5": 3.977,
+  "l02_shake6": 4.207,
+  "l02_spin": 4.341,
+  "h1_hit": 4.659,
+  "h1_pins": 4.699,
+  "h1_redpin": 5.159,
+  "h1_board": 4.959,
+  "h1_tab": 5.109,
+  "l03_tier": 5.319,
+  "l03_note": 5.319,
+  "l04_pin": 6.018,
+  "l04_icon": 6.138,
+  "l04_card": 6.018,
+  "l04_reason": 7.498,
+  "l04_lift": 8.42,
+  "l04_slam": 8.72,
+  "l04_lid": 7.848,
+  "l04_sub": 7.498,
+  "l05_pin": 8.995,
+  "l05_icon": 9.115,
+  "l05_card": 8.995,
+  "l05_reason": 9.944,
+  "l05_lift": 10.342,
+  "l05_slam": 10.642,
+  "l06_tier": 10.917,
+  "l06_noteoff": 10.917,
+  "l07_pin": 11.68,
+  "l07_icon": 11.8,
+  "l07_card": 11.68,
+  "l07_reason": 12.46,
+  "l07_lift": 14.135,
+  "l07_slam": 14.435,
+  "l07_dish1": 11.88,
+  "l07_dish2": 12.13,
+  "l07_dish3": 12.38,
+  "l07_snow": 11.88,
+  "l07_pullback": 13.742,
+  "l08_pin": 14.71,
+  "l08_icon": 14.83,
+  "l08_card": 14.71,
+  "l08_reason": 16.45,
+  "l08_lift": 16.398,
+  "l08_slam": 16.698,
+  "l08_person": 14.91,
+  "l08_free": 16.254,
+  "l08_rift": 16.45,
+  "l08_pulled": 16.6,
+  "l09_tier": 16.973,
+  "l10_pin": 17.691,
+  "l10_icon": 17.811,
+  "l10_card": 17.691,
+  "l10_reason": 18.757,
+  "l10_lift": 19.706,
+  "l10_slam": 20.006,
+  "l10_flowers": 17.791,
+  "l10_door": 18.757,
+  "l10_glint": 19.327,
+  "l11_pin": 20.281,
+  "l11_icon": 20.401,
+  "l11_card": 20.281,
+  "l11_reason": 22.488,
+  "l11_lift": 22.39,
+  "l11_slam": 22.69,
+  "l11_silo": 20.401,
+  "l11_flame": 20.581,
+  "l11_boss": 22.488,
+  "l12_pin": 22.965,
+  "l12_icon": 23.085,
+  "l12_card": 22.965,
+  "l12_reason": 24.231,
+  "l12_lift": 25.248,
+  "l12_slam": 25.548,
+  "l12_barrels": 23.085,
+  "l12_person": 23.315,
+  "l12_free": 24.231,
+  "l12_bomb": 24.906,
+  "l12_burst": 25.456,
+  "l13_tier": 25.823,
+  "l13_qpulse": 25.823,
+  "l14_pin": 26.49,
+  "l14_icon": 26.61,
+  "l14_card": 26.49,
+  "l14_reason": 28.246,
+  "l14_open": 28.246,
+  "l14_chests": 28.732,
+  "l14_tiptoe": 28.947,
+  "l15_push": 29.866,
+  "l15_reach": 30.189,
+  "l15_twitch": 30.289,
+  "h2_hit": 30.614,
+  "h2_plate": 30.614,
+  "h2_slam": 31.064,
+  "l16_pin": 31.334,
+  "l16_icon": 31.454,
+  "l16_card": 31.334,
+  "l16_reason": 33.96,
+  "l16_lift": 33.927,
+  "l16_slam": 34.227,
+  "l16_rise": 31.434,
+  "l16_tear": 32.793,
+  "l16_drop": 33.466,
+  "l16_free": 33.749,
+  "l16_heal": 33.96,
+  "l17_pin": 34.502,
+  "l17_icon": 34.622,
+  "l17_card": 34.502,
+  "l17_reason": 35.673,
+  "l17_lift": 36.62,
+  "l17_slam": 36.92,
+  "l17_lamps": 35.673,
+  "l17_vault": 36.275,
+  "l17_repairs": 36.49,
+  "l18_pin": 37.195,
+  "l18_icon": 37.315,
+  "l18_card": 37.195,
+  "l18_reason": 39.095,
+  "l18_lift": 39.506,
+  "l18_slam": 39.806,
+  "l18_banana": 37.315,
+  "l18_boss": 38.237,
+  "l18_drop": 38.61,
+  "l18_scope": 39.095,
+  "l19_tier": 40.081,
+  "l19_flash": 40.081,
+  "l19_qpulse": 40.081,
+  "l20_pin": 40.78,
+  "l20_icon": 40.9,
+  "l20_card": 40.78,
+  "l20_reason": 42.284,
+  "l20_lift": 43.816,
+  "l20_slam": 44.116,
+  "l20_chests": 42.284,
+  "l20_widen": 42.959,
+  "l20_towers": 42.959,
+  "l21_pin": 44.391,
+  "l21_icon": 44.511,
+  "l21_card": 44.391,
+  "l21_reason": 46.462,
+  "l21_lift": 46.581,
+  "l21_slam": 46.881,
+  "l21_diamond": 44.491,
+  "l21_boss": 45.332,
+  "l21_vault": 45.891,
+  "l21_outline": 46.3,
+  "l22_dusk": 47.176,
+  "l22_leap": 47.176,
+  "l22_flip": 47.426,
+  "l22_whip": 47.176,
+  "l22_towers": 47.276,
+  "l22_pinflip": 47.616,
+  "l23_biggest": 48.545,
+  "l23_chests": 49.512,
+  "l23_reason": 49.512,
+  "l23_lift": 50.018,
+  "l23_srow": 50.243,
+  "l23_hang": 50.396,
+  "l24_dark": 50.711,
+  "l24_tilt": 50.711,
+  "l24_drop": 50.942,
+  "h3_hit1": 51.37,
+  "h3_hit2": 51.58,
+  "h3_cut": 51.58,
+  "l25_push": 52.33,
+  "l25_banner": 52.345,
+  "l25_rain": 53.204,
+  "l25_guess": 53.926,
+  "l26_day": 54.805,
+  "l26_rise": 54.805,
+  "l26_final": 55.105,
+  "l26_banner": 55.105,
+  "l26_comment": 56.097,
+  "l27_stamp": 57.559,
+  "l27_glow": 57.859,
+  "l27_hold": 57.73,
+  "l27_loop": 59.03
+ },
+ "title": "Ranking all 14 new spots in Fortnite Infinite",
+ "amb": [
+  {
+   "t": 0.0,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.1
+   }
+  },
+  {
+   "t": 50.611,
+   "bed": "none"
+  },
+  {
+   "t": 52.23,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.1
+   }
+  }
+ ]
+}
