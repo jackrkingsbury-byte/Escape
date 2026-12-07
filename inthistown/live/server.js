@@ -1,0 +1,965 @@
+#!/usr/bin/env node
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+//  In This Town… HUSS! HUSS!  —  TikTok LIVE overlay server
+//
+//  One small Node program that runs on the creator's own PC and does four jobs:
+//
+//   1. Serves the overlay page (public/index.html) and the control page (public/control.html),
+//      plus READ-ONLY copies of the shared engine files the overlay imports in the browser:
+//        /src/…                → ../src            (characters.js, cast.js, kits, lib …)
+//        /node_modules/three/… → three (live/node_modules first, then ../node_modules)
+//        /node_modules/@fontsource/… → same lookup (fonts used by ../src/world.js)
+//        /assets/…             → ../assets         (Nunito Black, Luckiest Guy)
+//        /audio/…              → ../audio          (sfx/huss_1..3.wav = the real HUSS takes)
+//      Nothing outside this folder is ever written to.
+//
+//   2. Runs a WebSocket hub at ws://localhost:PORT/ws. Every message is one JSON object:
+//        {type:'status', mode:'live'|'demo'|'connecting'|'offline', room?, error?}
+//        {type:'chat',   id, user:{id,name,nickname,avatar?}, text, ts}
+//        {type:'gift',   id, user, gift:{id,name,coins,count,image?,totalCoins}, ts}
+//        {type:'like',   user, count, total, ts}
+//        {type:'follow', user, ts}      {type:'share', user, ts}
+//        {type:'control', action:'accept'|'deny'|'skip'|'pause'|'resume'|'party'|'clear'}
+//      plus helpers: {type:'config', config} on connect, and {type:'overlayState', …} which the
+//      overlay reports (queue length etc.) and the server forwards to control pages.
+//
+//   3. Connects to the creator's TikTok LIVE with the unofficial 'tiktok-live-connector'
+//      package (reads the public chat/gifts by username — NO login, NO password) and keeps
+//      reconnecting with back-off. Optionally also listens to TikFinity's local WebSocket.
+//
+//   4. A DEMO simulator for offline testing. It is impossible to run while a real LIVE source
+//      is connected: connecting to a real LIVE stops the demo at once, every simulated event is
+//      dropped while live, and status mode is 'demo' whenever it runs (the overlay then shows a
+//      big DEMO badge). Viewers can never be shown a fake gift.
+//
+//  Usage:  npm start                (connect to the LIVE set in config.json)
+//          npm run demo             (= node server.js --demo : offline test, never connects)
+//          node server.js --tikfinity      also listen to TikFinity (ws://localhost:21213)
+//          node server.js --user someone   override the username from config.json
+//          node server.js --port 9000      override the port
+//          node server.js --verbose        print every event in the console
+//          node server.js --config x.json  use another settings file
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { WebSocketServer, WebSocket } from 'ws';
+
+// ───────────────────────────────────────────────────────────────────────────── paths
+const HERE = path.dirname(fileURLToPath(import.meta.url));          // …/inthistown/live
+const TOWN = path.resolve(HERE, '..');                               // …/inthistown
+const PUBLIC_DIR = path.join(HERE, 'public');
+
+// ───────────────────────────────────────────────────────────────────────────── tiny logger
+const ts = () => new Date().toTimeString().slice(0, 8);
+const log = (...a) => console.log(`[${ts()}]`, ...a);
+const warn = (...a) => console.warn(`[${ts()}] !`, ...a);
+
+// ───────────────────────────────────────────────────────────────────────────── command line
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(`--${name}`);
+const opt = (name) => { const i = argv.indexOf(`--${name}`); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null; };
+const ARGS = {
+  demo: flag('demo'),
+  tikfinity: flag('tikfinity'),
+  verbose: flag('verbose'),
+  user: opt('user'),
+  port: opt('port'),
+};
+const CONFIG_FILE = opt('config') ? path.resolve(opt('config')) : path.join(HERE, 'config.json');   // --config other.json
+if (flag('help') || flag('h')) {
+  console.log('npm start  |  npm run demo  |  node server.js [--demo] [--tikfinity] [--user NAME] [--port N] [--verbose]');
+  process.exit(0);
+}
+
+// ───────────────────────────────────────────────────────────────────────────── config
+// Defaults for every option (config.json only needs the ones you want to change).
+const DEFAULTS = {
+  port: 8787,
+  tiktokUsername: '',
+  lanAccess: true,                     // listen on the Wi-Fi too, so a phone can open /control
+  controlPin: '',                      // optional PIN the control page must send
+  tikfinity: { enabled: false, url: 'ws://localhost:21213/' },
+  signApiKey: '',                      // optional Euler Stream key (NOT a TikTok login)
+  join: { mode: 'any', command: '!join', maxQueue: 40 },
+  timing: { turnMinSeconds: 12, turnMaxSeconds: 18, partySeconds: 10, maxCitizens: 30 },
+  gifts: { vipEnabled: true, partyMinCoins: 99 },
+  likes: { likesPerLantern: 50 },
+  tts: { enabled: true, engine: 'browser', voice: '', rate: 1.0, pitch: 1.0, volume: 1.0, readComments: true, maxChars: 80, profanityFilter: true },
+  audio: { huss: true, volume: 0.9 },
+  graphics: { maxPixelRatio: 1.5, postProcessing: false, showHelp: true },
+  rules: {},
+  demo: { viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
+};
+
+function deepMerge(base, over) {
+  if (Array.isArray(base) || typeof base !== 'object' || base === null) return over === undefined ? base : over;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over || {})) {
+    out[k] = (v && typeof v === 'object' && !Array.isArray(v) && typeof base[k] === 'object' && base[k] !== null) ? deepMerge(base[k], v) : v;
+  }
+  return out;
+}
+
+function loadConfig() {
+  let raw = '{}';
+  try { raw = fs.readFileSync(CONFIG_FILE, 'utf8'); }
+  catch { warn(`config.json not found next to server.js — using default settings.`); }
+  let parsed;
+  try { parsed = JSON.parse(raw.replace(/^﻿/, '')); }        // tolerate a BOM from Notepad
+  catch (e) {
+    const m = /position (\d+)/.exec(e.message);
+    let where = '';
+    if (m) { const pos = +m[1]; const line = raw.slice(0, pos).split('\n').length; where = ` (around line ${line})`; }
+    console.error(`\n  ERROR: config.json has a typo${where}: ${e.message}\n` +
+      `    Common causes: a missing comma between lines, a comma after the last item, or “smart quotes”.\n` +
+      `    Fix it in Notepad (or VS Code), save, and run npm start again.\n`);
+    process.exit(1);
+  }
+  const cfg = deepMerge(DEFAULTS, parsed);
+  if (ARGS.port) cfg.port = Number(ARGS.port);
+  if (ARGS.user) cfg.tiktokUsername = ARGS.user;
+  if (ARGS.tikfinity) cfg.tikfinity.enabled = true;
+  cfg.port = Number(cfg.port) || 8787;
+  cfg.tiktokUsername = normalizeUsername(cfg.tiktokUsername);
+  return cfg;
+}
+
+/** "@name", "https://www.tiktok.com/@name/live" or "name" → "name" (or '' if it is a placeholder). */
+function normalizeUsername(u) {
+  let s = String(u || '').trim();
+  s = s.replace(/^https?:\/\/(www\.)?tiktok\.com\//i, '').replace(/\/live.*$/i, '').replace(/^@/, '').replace(/[/?#].*$/, '').trim();
+  if (!s || /^(your[_-]?username|username|changeme)$/i.test(s)) return '';
+  return s;
+}
+
+const CONFIG = loadConfig();
+
+/** What the browser is allowed to see: everything except secrets. */
+function publicConfig() {
+  const { controlPin, signApiKey, _readme, ...rest } = CONFIG;
+  return { ...rest, pinRequired: !!controlPin, demoOnly: ARGS.demo };
+}
+
+// ───────────────────────────────────────────────────────────────────────────── shared state
+const state = {
+  tiktok: { enabled: false, connected: false, trying: false, roomId: '', error: '' },
+  tikfinity: { enabled: false, connected: false, trying: false, error: '' },
+  demoActive: false,
+  overlayState: null,          // last report from the overlay (queue length, current visitor …)
+  counts: { chat: 0, gift: 0, like: 0, follow: 0, share: 0 },
+};
+
+const isLiveConnected = () => state.tiktok.connected || state.tikfinity.connected;
+
+/** Work out the one status the overlay should show. */
+function currentStatus() {
+  let mode = 'offline', room, error;
+  if (isLiveConnected()) {
+    mode = 'live';
+    room = state.tiktok.connected ? `@${CONFIG.tiktokUsername}` : 'TikFinity';
+  } else if (state.demoActive) {
+    mode = 'demo';
+  } else if (state.tiktok.trying || state.tikfinity.trying) {
+    mode = 'connecting';
+    room = state.tiktok.enabled ? `@${CONFIG.tiktokUsername}` : undefined;
+  }
+  if (!isLiveConnected()) error = state.tiktok.error || state.tikfinity.error || undefined;
+  const s = { type: 'status', mode };
+  if (room) s.room = room;
+  if (error) s.error = error;
+  // extra details for the control page (the overlay can ignore them)
+  s.demoAvailable = !isLiveConnected();
+  s.sources = {
+    tiktok: { enabled: state.tiktok.enabled, connected: state.tiktok.connected, user: CONFIG.tiktokUsername || null },
+    tikfinity: { enabled: state.tikfinity.enabled, connected: state.tikfinity.connected },
+  };
+  s.overlays = countClients('overlay');
+  return s;
+}
+
+let lastStatusKey = '';
+function broadcastStatus(force = false) {
+  const s = currentStatus();
+  const key = JSON.stringify(s);
+  if (!force && key === lastStatusKey) return;
+  lastStatusKey = key;
+  broadcast(s);
+}
+
+// ───────────────────────────────────────────────────────────────────────────── HTTP (static files)
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.map': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf',
+  '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4',
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.hdr': 'application/octet-stream', '.ktx2': 'image/ktx2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+/** Find a package folder: this folder's node_modules first, then the engine's (../node_modules). */
+function moduleDir(name) {
+  for (const base of [path.join(HERE, 'node_modules'), path.join(TOWN, 'node_modules')]) {
+    const d = path.join(base, name);
+    if (fs.existsSync(d)) return d;
+  }
+  return null;
+}
+
+// URL prefix → folder on disk (+ which file types may be served from it). All read-only.
+const ROUTES = [
+  { prefix: '/src/', dir: () => path.join(TOWN, 'src'), exts: ['.js', '.mjs', '.json', '.png', '.jpg', '.webp', '.glb', '.hdr', '.ktx2', '.svg'] },
+  { prefix: '/node_modules/three/', dir: () => moduleDir('three'), exts: ['.js', '.mjs', '.json', '.map', '.wasm', '.png', '.jpg', '.hdr', '.ktx2', '.glb'] },
+  { prefix: '/node_modules/@fontsource/', dir: () => moduleDir('@fontsource'), exts: ['.woff2', '.woff', '.css'] },
+  { prefix: '/assets/', dir: () => path.join(TOWN, 'assets'), exts: null },
+  { prefix: '/audio/', dir: () => path.join(TOWN, 'audio'), exts: ['.wav', '.mp3', '.ogg', '.m4a', '.json'] },
+];
+MIME['.wasm'] = 'application/wasm';
+
+/** Resolve `rel` inside `base` and refuse anything that tries to climb out (../, absolute, dotfiles). */
+function safeJoin(base, rel) {
+  if (!base) return null;
+  const parts = rel.split('/').filter(Boolean);
+  if (parts.some((p) => p === '..' || p.startsWith('.') || p.includes('\\') || p.includes('\0') || p.includes(':'))) return null;
+  const full = path.resolve(base, ...parts);
+  const root = path.resolve(base);
+  if (full !== root && !full.startsWith(root + path.sep)) return null;
+  return full;
+}
+
+function sendFile(res, file, method) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return notFound(res);
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Content-Length': st.size,
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (method === 'HEAD') return res.end();
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  });
+}
+
+function sendJSON(res, obj, code = 200) {
+  const body = JSON.stringify(obj, null, 2);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(body);
+}
+
+function notFound(res) {
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('404 – not found');
+}
+
+const PLACEHOLDER_HTML = `<!doctype html><meta charset="utf-8"><title>In This Town LIVE</title>
+<body style="margin:0;background:#1b1426;color:#ffe9c7;font:24px/1.4 system-ui;display:grid;place-items:center;height:100vh;text-align:center">
+<div><h1>In This Town… HUSS! HUSS!</h1><p>The server is running, but <code>public/index.html</code> (the overlay) is missing.</p>
+<p><a style="color:#ffb35c" href="/control">Open the control page</a></p></div>`;
+
+function handleHttp(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, 'http://local').pathname); }
+  catch { res.writeHead(400); return res.end('bad url'); }
+
+  // special pages / endpoints
+  if (pathname === '/' || pathname === '/index.html' || pathname === '/overlay') {
+    const f = path.join(PUBLIC_DIR, 'index.html');
+    if (fs.existsSync(f)) return sendFile(res, f, req.method);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(PLACEHOLDER_HTML);
+  }
+  if (pathname === '/control' || pathname === '/control/') return sendFile(res, path.join(PUBLIC_DIR, 'control.html'), req.method);
+  if (pathname === '/config.json') return sendJSON(res, publicConfig());
+  if (pathname === '/status.json') return sendJSON(res, { ...currentStatus(), overlayState: state.overlayState, counts: state.counts });
+  if (pathname === '/tts') return handleTts(req, res);
+  if (pathname === '/tts/voices') return handleTtsVoices(req, res);
+
+  // read-only engine routes
+  for (const r of ROUTES) {
+    if (pathname.startsWith(r.prefix)) {
+      const file = safeJoin(r.dir(), pathname.slice(r.prefix.length));
+      if (!file) return notFound(res);
+      if (r.exts && !r.exts.includes(path.extname(file).toLowerCase())) return notFound(res);
+      return sendFile(res, file, req.method);
+    }
+  }
+  // everything else: this folder's public/ directory
+  const file = safeJoin(PUBLIC_DIR, pathname);
+  if (!file) return notFound(res);
+  return sendFile(res, file, req.method);
+}
+
+// ───────────────────────────────────────────────────────────────────────────── Windows narrator (optional)
+// Browser sources in OBS / LIVE Studio sometimes have no speechSynthesis voices. As a fallback the overlay
+// can fetch GET /tts?text=…  → a WAV made by Windows' own built-in voice (System.Speech, offline).
+// The text is passed through an environment variable, never pasted into the command, so it cannot inject.
+const TTS_DIR = path.join(os.tmpdir(), 'inthistown-tts');
+const ttsCache = new Map();          // text-hash → wav path (most recent last)
+let ttsChain = Promise.resolve();    // one PowerShell at a time
+
+function runPowerShell(script, env, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
+      { env: { ...process.env, ...env }, windowsHide: true });
+    let out = '', errText = '';
+    ps.stdout.on('data', (d) => { out += d; });
+    ps.stderr.on('data', (d) => { errText += d; });
+    const t = setTimeout(() => { ps.kill(); reject(new Error('PowerShell timed out')); }, timeoutMs);
+    ps.on('error', (e) => { clearTimeout(t); reject(e); });
+    ps.on('close', (code) => { clearTimeout(t); code === 0 ? resolve(out) : reject(new Error(errText.trim() || `PowerShell exit ${code}`)); });
+  });
+}
+
+const PS_SPEAK = `Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+if ($env:ITT_TTS_VOICE) { try { $s.SelectVoice($env:ITT_TTS_VOICE) } catch {} }
+$s.Rate = [int]$env:ITT_TTS_RATE
+$s.Volume = 100
+$s.SetOutputToWaveFile($env:ITT_TTS_OUT)
+$s.Speak($env:ITT_TTS_TEXT)
+$s.Dispose()`;
+const PS_VOICES = `Add-Type -AssemblyName System.Speech
+$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name }`;
+
+async function handleTts(req, res) {
+  if (process.platform !== 'win32') return sendJSON(res, { error: 'The Windows narrator is only available on Windows. Use tts.engine "browser".' }, 501);
+  const u = new URL(req.url, 'http://local');
+  const text = String(u.searchParams.get('text') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 220);
+  if (!text) return sendJSON(res, { error: 'missing text' }, 400);
+  const voice = String(u.searchParams.get('voice') || CONFIG.tts.voice || '').slice(0, 80);
+  const rate = Math.max(-10, Math.min(10, Math.round(((Number(u.searchParams.get('rate')) || CONFIG.tts.rate || 1) - 1) * 10)));
+  const key = crypto.createHash('sha1').update(`${voice}|${rate}|${text}`).digest('hex');
+  try {
+    let file = ttsCache.get(key);
+    if (!file || !fs.existsSync(file)) {
+      fs.mkdirSync(TTS_DIR, { recursive: true });
+      file = path.join(TTS_DIR, `${key}.wav`);
+      const job = ttsChain.then(() => runPowerShell(PS_SPEAK, { ITT_TTS_TEXT: text, ITT_TTS_OUT: file, ITT_TTS_VOICE: voice, ITT_TTS_RATE: String(rate) }));
+      ttsChain = job.catch(() => {});
+      await job;
+      ttsCache.set(key, file);
+      while (ttsCache.size > 60) { const [k, f] = ttsCache.entries().next().value; ttsCache.delete(k); fs.rm(f, { force: true }, () => {}); }
+    } else { ttsCache.delete(key); ttsCache.set(key, file); }
+    return sendFile(res, file, req.method);
+  } catch (e) {
+    warn('Windows narrator failed:', e.message.split('\n')[0]);
+    return sendJSON(res, { error: e.message.split('\n')[0] }, 500);
+  }
+}
+
+async function handleTtsVoices(req, res) {
+  if (process.platform !== 'win32') return sendJSON(res, { voices: [], note: 'Windows only' });
+  try { return sendJSON(res, { voices: (await runPowerShell(PS_VOICES, {})).split(/\r?\n/).map((s) => s.trim()).filter(Boolean) }); }
+  catch (e) { return sendJSON(res, { voices: [], error: e.message.split('\n')[0] }, 500); }
+}
+
+// ───────────────────────────────────────────────────────────────────────────── WebSocket hub
+const server = http.createServer(handleHttp);
+const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+
+server.on('upgrade', (req, socket, head) => {
+  let url;
+  try { url = new URL(req.url, 'http://local'); } catch { socket.destroy(); return; }
+  if (url.pathname !== '/ws') { socket.destroy(); return; }
+  // Only pages served by THIS server may connect (stops random websites from pressing buttons).
+  const origin = req.headers.origin;
+  if (origin && origin !== 'null') {
+    let ok = false;
+    try { ok = new URL(origin).host === req.headers.host; } catch {}
+    if (!ok) { socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy(); return; }
+  }
+  wss.handleUpgrade(req, socket, head, (ws) => {
+    const role = url.searchParams.get('role');
+    ws.role = ['overlay', 'control'].includes(role) ? role : 'viewer';
+    ws.isAlive = true;
+    wss.emit('connection', ws, req);
+  });
+});
+
+function send(ws, obj) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+function broadcast(obj, filter = null) {
+  const msg = JSON.stringify(obj);
+  for (const ws of wss.clients) if (ws.readyState === WebSocket.OPEN && (!filter || filter(ws))) ws.send(msg);
+}
+function countClients(role) { let n = 0; for (const ws of wss.clients) if (ws.role === role && ws.readyState === WebSocket.OPEN) n++; return n; }
+
+const CONTROL_ACTIONS = new Set(['accept', 'deny', 'skip', 'pause', 'resume', 'party', 'clear']);
+const DEMO_ACTIONS = new Set(['start', 'stop', 'viewer', 'chat', 'gift', 'biggift', 'like', 'follow', 'share', 'burst']);
+
+wss.on('connection', (ws, req) => {
+  const who = req.socket.remoteAddress?.replace('::ffff:', '') || '?';
+  log(`${ws.role === 'overlay' ? 'Overlay' : ws.role === 'control' ? 'Control page' : 'Page'} connected (${who})`);
+  send(ws, { type: 'config', config: publicConfig() });
+  send(ws, currentStatus());
+  if (state.overlayState) send(ws, { type: 'overlayState', ...state.overlayState });
+  broadcastStatus();
+
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('close', () => {
+    log(`${ws.role === 'overlay' ? 'Overlay' : ws.role === 'control' ? 'Control page' : 'Page'} disconnected (${who})`);
+    if (ws.role === 'overlay' && countClients('overlay') === 0) { state.overlayState = null; broadcast({ type: 'overlayState', connected: false }); }
+    broadcastStatus();
+  });
+  ws.on('message', (data) => {
+    let m;
+    try { m = JSON.parse(String(data)); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    handleClientMessage(ws, m);
+  });
+});
+
+function pinOk(m) { return !CONFIG.controlPin || String(m.pin || '') === String(CONFIG.controlPin); }
+
+function handleClientMessage(ws, m) {
+  switch (m.type) {
+    // A button on the control page (or a hotkey) → relay to every overlay.
+    case 'control': {
+      if (!CONTROL_ACTIONS.has(m.action)) return;
+      if (!pinOk(m)) return send(ws, { type: 'notice', level: 'error', text: 'Wrong control PIN.' });
+      log(`Host control: ${m.action.toUpperCase()}`);
+      broadcast({ type: 'control', action: m.action });
+      return;
+    }
+    // The overlay tells us what it is doing, so the control page can show the queue.
+    case 'overlayState': {
+      if (ws.role !== 'overlay') return;
+      const clean = (v, n = 40) => (typeof v === 'string' ? v.slice(0, n) : undefined);
+      const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : undefined);
+      state.overlayState = {
+        connected: true,
+        queue: num(m.queue), citizens: num(m.citizens), denied: num(m.denied),
+        current: clean(m.current), paused: !!m.paused, phase: clean(m.phase, 20), rule: clean(m.rule, 120),
+      };
+      broadcast({ type: 'overlayState', ...state.overlayState }, (c) => c.role !== 'overlay');
+      return;
+    }
+    // Demo simulator commands. Refused whenever a real LIVE is connected.
+    case 'demo': {
+      if (!DEMO_ACTIONS.has(m.action)) return;
+      if (!pinOk(m)) return send(ws, { type: 'notice', level: 'error', text: 'Wrong control PIN.' });
+      if (isLiveConnected()) return send(ws, { type: 'notice', level: 'error', text: 'Demo is locked: you are connected to a real LIVE, so test events can never be shown to viewers.' });
+      if (m.action === 'start') return demo.start('control page');
+      if (m.action === 'stop') {
+        if (ARGS.demo) return send(ws, { type: 'notice', level: 'info', text: 'Started with --demo: the demo stays on. Close the server window and run npm start to go live.' });
+        return demo.stop('control page');
+      }
+      if (!state.demoActive) return send(ws, { type: 'notice', level: 'error', text: 'Press “Start demo” first.' });
+      demo.trigger(m.action);
+      return;
+    }
+    case 'ping': return send(ws, { type: 'pong', t: m.t });
+    default: return;
+  }
+}
+
+// keep-alive: drop dead sockets (e.g. a phone that went to sleep)
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    try { ws.ping(); } catch {}
+  }
+}, 20000).unref();
+
+// ───────────────────────────────────────────────────────────────────────────── event pipeline
+// Every source (TikTok, TikFinity, demo) ends up here. This is the single gate that makes sure a
+// simulated event can never reach the overlay while a real LIVE is connected.
+let evtCounter = 0;
+const recentIds = new Map();                         // id → time, to drop duplicates after reconnects
+function seen(id) {
+  if (!id) return false;
+  if (recentIds.has(id)) return true;
+  recentIds.set(id, Date.now());
+  if (recentIds.size > 3000) { const cutoff = Date.now() - 10 * 60 * 1000; for (const [k, t] of recentIds) { if (t < cutoff || recentIds.size > 2500) recentIds.delete(k); else break; } }
+  return false;
+}
+
+function emitEvent(evt, origin) {
+  if (origin === 'demo') {
+    if (isLiveConnected() || !state.demoActive) return;          // the safety gate
+    evt.sim = true;
+  } else if (state.demoActive) {
+    demo.stop('a real LIVE event arrived');                         // real data always wins
+  }
+  if (!evt.user || !evt.user.name) return;
+  evt.ts = evt.ts || Date.now();
+  if (evt.type === 'chat' || evt.type === 'gift') {
+    evt.id = evt.id ? `${origin}-${evt.id}` : `${origin}-${Date.now().toString(36)}-${(++evtCounter).toString(36)}`;
+  }
+  state.counts[evt.type] = (state.counts[evt.type] || 0) + 1;
+  if (ARGS.verbose || evt.type === 'gift' || evt.type === 'follow') {
+    const who = `@${evt.user.name}`;
+    const tag = origin === 'demo' ? '[demo] ' : '';
+    if (evt.type === 'chat') log(`${tag}CHAT   ${who}: ${evt.text}`);
+    else if (evt.type === 'gift') log(`${tag}GIFT   ${who} sent ${evt.gift.count}× ${evt.gift.name} (${evt.gift.totalCoins} coins)`);
+    else if (evt.type === 'like') log(`${tag}LIKE   ${who} +${evt.count} likes (total ${evt.total})`);
+    else if (evt.type === 'follow') log(`${tag}FOLLOW ${who} followed`);
+    else if (evt.type === 'share') log(`${tag}SHARE  ${who} shared`);
+  }
+  broadcast(evt);
+}
+
+// ── normalising TikTok data (works for tiktok-live-connector v2 proto objects AND the flat v1/TikFinity shape)
+const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, max);
+const firstUrl = (img) => (img && Array.isArray(img.urlList) && img.urlList[0]) || (img && Array.isArray(img.url_list) && img.url_list[0]) || undefined;
+
+function normUser(u, flat = {}) {
+  const src = u || {};
+  const name = cleanText(src.uniqueId || src.displayId || flat.uniqueId || src.nickname || flat.nickname, 40);
+  const user = {
+    id: cleanText(src.userId || src.id || flat.userId || name, 40),
+    name,
+    nickname: cleanText(src.nickname || flat.nickname || name, 40),
+  };
+  const avatar = src.profilePictureUrl || flat.profilePictureUrl || firstUrl(src.avatarThumb) || firstUrl(src.avatarMedium) || firstUrl(src.profilePicture);
+  if (avatar && /^https:\/\//.test(avatar)) user.avatar = String(avatar).slice(0, 600);
+  return user;
+}
+
+function normChat(d) {
+  return { type: 'chat', id: d.common?.msgId || d.msgId, user: normUser(d.user, d), text: cleanText(d.content ?? d.comment, 300) };
+}
+
+/** Returns {key, final, event} or null. Streakable gifts (type 1) are only final when repeatEnd is set. */
+function normGift(d) {
+  const g = d.gift || d.giftDetails || {};
+  const ext = d.extendedGiftInfo || {};
+  const giftId = String(d.giftId ?? g.id ?? ext.id ?? '');
+  const name = cleanText(g.name || g.giftName || ext.name || d.giftName || 'Gift', 40);
+  const coins = Number(g.diamondCount ?? g.diamond_count ?? ext.diamond_count ?? d.diamondCount ?? 0) || 0;
+  const giftType = Number(g.type ?? g.giftType ?? ext.type ?? d.giftType ?? 0);
+  const count = Math.max(1, Number(d.repeatCount ?? d.repeat_count ?? 1) || 1);
+  const streakable = giftType === 1;
+  const final = !streakable || !!d.repeatEnd;
+  const image = firstUrl(g.image) || firstUrl(g.icon) || firstUrl(ext.image) || d.giftPictureUrl;
+  const user = normUser(d.user, d);
+  const gift = { id: giftId, name, coins, count, totalCoins: coins * count };
+  if (image && /^https:\/\//.test(image)) gift.image = String(image).slice(0, 600);
+  const key = `${user.id}:${giftId}:${d.groupId || ''}`;
+  return { key, final, streakable, event: { type: 'gift', id: d.common?.msgId || d.msgId, user, gift } };
+}
+
+// Gift streaks: TikTok sends many updates while a viewer holds the gift button and one final update.
+// We only show the final one. If the final update gets lost (connection hiccup) we still show the
+// streak 8 s after its last update — those gifts were really sent, so this is not a fake.
+const pendingStreaks = new Map();     // key → {event, timer, origin}
+const finishedStreaks = new Map();    // key → {count, t}
+function handleGift(parsed, origin) {
+  if (!parsed) return;
+  const { key, final, event } = parsed;
+  const done = finishedStreaks.get(key);
+  if (done && Date.now() - done.t < 15000 && event.gift.count <= done.count && parsed.streakable) return; // late duplicate
+  const prev = pendingStreaks.get(key);
+  if (prev) clearTimeout(prev.timer);
+  if (final) {
+    pendingStreaks.delete(key);
+    if (parsed.streakable) finishedStreaks.set(key, { count: event.gift.count, t: Date.now() });
+    if (finishedStreaks.size > 500) finishedStreaks.clear();
+    if (seen(event.id && `g-${event.id}`)) return;
+    emitEvent(event, origin);
+    return;
+  }
+  const timer = setTimeout(() => {
+    pendingStreaks.delete(key);
+    finishedStreaks.set(key, { count: event.gift.count, t: Date.now() });
+    event.id = undefined;
+    emitEvent(event, origin);
+  }, 8000);
+  pendingStreaks.set(key, { event, timer, origin });
+}
+
+function normLike(d) {
+  const count = Math.max(1, Number(d.count ?? d.likeCount ?? 1) || 1);
+  const total = Number(d.total ?? d.totalLikeCount ?? 0) || 0;
+  return { type: 'like', user: normUser(d.user, d), count, total };
+}
+
+// ───────────────────────────────────────────────────────────────────────────── TikTok LIVE source
+let connectorModule = null;
+async function loadConnector() {
+  if (!connectorModule) connectorModule = await import('tiktok-live-connector');
+  return connectorModule;
+}
+
+function describeError(err) {
+  if (!err) return 'unknown error';
+  let msg = err.message || String(err);
+  if (Array.isArray(err.errors) && err.errors.length) msg += ' — ' + err.errors.map((e) => e?.message || String(e)).join(' | ');
+  if (err.cause?.message) msg += ` (${err.cause.message})`;
+  return msg.replace(/\s+/g, ' ').slice(0, 300);
+}
+
+const tiktok = {
+  conn: null,
+  timer: null,
+  failures: 0,
+  offlineNotices: 0,
+  stopped: false,
+
+  start() {
+    if (!CONFIG.tiktokUsername) {
+      warn('No TikTok username in config.json → not connecting to TikTok. (Open config.json and set "tiktokUsername".)');
+      return;
+    }
+    state.tiktok.enabled = true;
+    this.attempt();
+  },
+
+  schedule(seconds, why) {
+    clearTimeout(this.timer);
+    if (this.stopped) return;
+    state.tiktok.trying = true;
+    if (why) log(why);
+    broadcastStatus();
+    this.timer = setTimeout(() => this.attempt(), seconds * 1000);
+  },
+
+  dropConnection() {
+    const c = this.conn;
+    this.conn = null;
+    if (!c) return;
+    try { c.removeAllListeners(); } catch {}
+    c.on?.('error', () => {});                       // swallow late errors from the old connection
+    c.disconnect?.().catch?.(() => {});
+  },
+
+  async attempt() {
+    if (this.stopped) return;
+    this.dropConnection();
+    state.tiktok.trying = true;
+    broadcastStatus();
+    const user = CONFIG.tiktokUsername;
+    if (this.failures === 0 && this.offlineNotices === 0) log(`Connecting to @${user}'s LIVE…`);
+
+    let lib;
+    try { lib = await loadConnector(); }
+    catch (e) {
+      state.tiktok.error = 'tiktok-live-connector is not installed — run npm install';
+      warn(`Could not load tiktok-live-connector (${describeError(e)}). Did you run "npm install" in the live folder?`);
+      return this.schedule(60);
+    }
+    const { TikTokLiveConnection, WebcastEvent, ControlEvent } = lib;
+
+    let conn;
+    try {
+      conn = new TikTokLiveConnection(user, {
+        processInitialData: false,        // don't replay old chat/gifts from before we connected
+        enableExtendedGiftInfo: false,
+        fetchRoomInfoOnConnect: true,     // tells us cleanly when the LIVE has not started
+        signApiKey: CONFIG.signApiKey || undefined,
+        webClientOptions: { timeout: { request: 15000 } },
+        wsClientOptions: { handshakeTimeout: 15000 },
+      });
+    } catch (e) {
+      state.tiktok.error = describeError(e);
+      warn(`Invalid TikTok username "${user}": ${state.tiktok.error}`);
+      return this.schedule(300);
+    }
+    this.conn = conn;
+
+    // ── events (only from this exact connection object)
+    const mine = () => this.conn === conn;
+    conn.on(WebcastEvent.CHAT, (d) => { if (!mine()) return; const e = normChat(d); if (!seen(e.id && `c-${e.id}`)) emitEvent(e, 'tiktok'); });
+    conn.on(WebcastEvent.GIFT, (d) => { if (mine()) handleGift(normGift(d), 'tiktok'); });
+    conn.on(WebcastEvent.LIKE, (d) => { if (mine()) emitEvent(normLike(d), 'tiktok'); });
+    conn.on(WebcastEvent.FOLLOW, (d) => { if (mine()) emitEvent({ type: 'follow', user: normUser(d.user, d) }, 'tiktok'); });
+    conn.on(WebcastEvent.SHARE, (d) => { if (mine()) emitEvent({ type: 'share', user: normUser(d.user, d) }, 'tiktok'); });
+    conn.on(WebcastEvent.STREAM_END, () => {
+      if (!mine()) return;
+      state.tiktok.connected = false;
+      state.tiktok.error = 'The LIVE has ended';
+      this.dropConnection();
+      this.offlineNotices = 1;
+      this.schedule(30, 'The LIVE has ended. Waiting for the next one (checking every 30 s)…');
+    });
+    conn.on(ControlEvent.DISCONNECTED, ({ code, reason } = {}) => {
+      // a close DURING connect() is handled by the catch below; here we only handle a drop after success
+      if (!mine() || !state.tiktok.connected) return;
+      state.tiktok.connected = false;
+      state.tiktok.error = 'Disconnected from the LIVE';
+      this.dropConnection();
+      this.failures = 1;
+      this.schedule(5, `Disconnected from the LIVE${code ? ` (code ${code}${reason ? `, ${reason}` : ''})` : ''} — reconnecting in 5 s…`);
+    });
+    conn.on(ControlEvent.ERROR, ({ info, exception } = {}) => {
+      if (ARGS.verbose && mine()) warn(`TikTok connector: ${info || ''} ${describeError(exception)}`);
+    });
+
+    // ── connect (with our own hard timeout in case the network silently hangs)
+    let timeoutId;
+    try {
+      const state0 = await Promise.race([
+        conn.connect(),
+        new Promise((_, rej) => { timeoutId = setTimeout(() => rej(Object.assign(new Error('Connection timed out after 45 s'), { code: 'ITT_TIMEOUT' })), 45000); }),
+      ]);
+      clearTimeout(timeoutId);
+      if (!mine()) return;
+      this.failures = 0;
+      this.offlineNotices = 0;
+      state.tiktok.connected = true;
+      state.tiktok.trying = false;
+      state.tiktok.error = '';
+      state.tiktok.roomId = String(state0?.roomId || conn.roomId || '');
+      log(`>>> Connected to @${user}'s LIVE${state.tiktok.roomId ? ` (room ${state.tiktok.roomId})` : ''}. Real events only from now on.`);
+      if (state.demoActive) demo.stop('connected to a real LIVE');
+      broadcastStatus();
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (!mine()) return;
+      this.dropConnection();
+      this.handleConnectError(err, lib);
+    }
+  },
+
+  handleConnectError(err, lib) {
+    const msg = describeError(err);
+    const name = err?.constructor?.name || err?.name || '';
+    const isOffline = (lib.UserOfflineError && err instanceof lib.UserOfflineError) || /UserOffline|isn't online|not online|offline|not live|LIVE has ended/i.test(`${name} ${msg}`);
+    const isRate = (lib.SignatureRateLimitError && err instanceof lib.SignatureRateLimitError) || /rate.?limit|429/i.test(msg);
+    const isNet = /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|socket hang up|timed out|timeout|getaddrinfo|network/i.test(msg) || err?.code === 'ITT_TIMEOUT';
+    const isNoUser = /user.?not.?found|does not exist|couldn'?t find|19881007|InvalidUniqueId/i.test(`${name} ${msg}`);
+
+    if (isOffline) {
+      state.tiktok.error = 'LIVE not started yet';
+      this.failures = 0;
+      this.offlineNotices++;
+      const tip = this.offlineNotices === 1 ? ` (start your LIVE in TikTok LIVE Studio or the app; this window will connect by itself)` : '';
+      return this.schedule(30, `LIVE not started yet — retrying in 30 s${tip}`);
+    }
+    this.failures++;
+    if (isRate) {
+      state.tiktok.error = 'Too many connection attempts (rate limited)';
+      return this.schedule(90, `TikTok/sign-server rate limit hit — waiting 90 s before trying again. (${msg})`);
+    }
+    const wait = Math.min(60, 5 * 2 ** Math.min(this.failures - 1, 4)) + Math.floor(Math.random() * 3);
+    if (isNoUser) {
+      state.tiktok.error = `TikTok user @${CONFIG.tiktokUsername} not found`;
+      return this.schedule(Math.max(wait, 60), `TikTok could not find @${CONFIG.tiktokUsername}. Check "tiktokUsername" in config.json (no @, no spaces). Retrying in ${Math.max(wait, 60)} s… (${msg})`);
+    }
+    if (isNet) {
+      state.tiktok.error = "Can't reach TikTok";
+      return this.schedule(wait, `Can't reach TikTok — check the PC's internet connection (or a firewall/VPN). Retrying in ${wait} s… (${msg})`);
+    }
+    state.tiktok.error = msg.slice(0, 120);
+    return this.schedule(wait, `Could not connect to the LIVE: ${msg}. Retrying in ${wait} s…`);
+  },
+
+  stop() { this.stopped = true; clearTimeout(this.timer); this.dropConnection(); },
+};
+
+// ───────────────────────────────────────────────────────────────────────────── TikFinity source (optional)
+// TikFinity (desktop app) re-broadcasts the LIVE on ws://localhost:21213 as {event, data} messages with
+// the flat TikTok-Live-Connector v1 field names. Useful if the built-in connector is broken one day.
+const tikfinity = {
+  ws: null, timer: null, stopped: false, warned: false,
+  start() {
+    if (!CONFIG.tikfinity.enabled) return;
+    state.tikfinity.enabled = true;
+    this.open();
+  },
+  open() {
+    if (this.stopped) return;
+    state.tikfinity.trying = true;
+    broadcastStatus();
+    let ws;
+    try { ws = new WebSocket(CONFIG.tikfinity.url, { handshakeTimeout: 5000 }); }
+    catch (e) { state.tikfinity.error = `Bad TikFinity url: ${e.message}`; return this.retry(); }
+    this.ws = ws;
+    ws.on('open', () => {
+      state.tikfinity.connected = true; state.tikfinity.trying = false; state.tikfinity.error = ''; this.warned = false;
+      log(`>>> Connected to TikFinity (${CONFIG.tikfinity.url}). Its events are real LIVE events.`);
+      if (state.demoActive) demo.stop('connected to TikFinity');
+      broadcastStatus();
+    });
+    ws.on('message', (raw) => {
+      let m; try { m = JSON.parse(String(raw)); } catch { return; }
+      this.handle(m?.event, m?.data || {});
+    });
+    ws.on('error', (e) => {
+      if (!this.warned) { warn(`TikFinity not reachable at ${CONFIG.tikfinity.url} (${e.code || e.message}). Is TikFinity open? Retrying every 5 s quietly…`); this.warned = true; }
+      state.tikfinity.error = 'TikFinity not reachable';
+    });
+    ws.on('close', () => {
+      if (state.tikfinity.connected) log('TikFinity disconnected — retrying in 5 s…');
+      state.tikfinity.connected = false;
+      this.retry();
+    });
+  },
+  retry() { clearTimeout(this.timer); if (!this.stopped) { state.tikfinity.trying = true; broadcastStatus(); this.timer = setTimeout(() => this.open(), 5000); } },
+  handle(event, d) {
+    switch (event) {
+      case 'chat': { const e = normChat(d); if (!seen(e.id && `c-${e.id}`)) emitEvent(e, 'tikfinity'); return; }
+      case 'gift': return handleGift(normGift(d), 'tikfinity');
+      case 'like': return emitEvent(normLike(d), 'tikfinity');
+      case 'follow': return emitEvent({ type: 'follow', user: normUser(d.user, d) }, 'tikfinity');
+      case 'share': return emitEvent({ type: 'share', user: normUser(d.user, d) }, 'tikfinity');
+      case 'social': {
+        const t = String(d.displayType || d.label || '').toLowerCase();
+        if (t.includes('follow')) return emitEvent({ type: 'follow', user: normUser(d.user, d) }, 'tikfinity');
+        if (t.includes('share')) return emitEvent({ type: 'share', user: normUser(d.user, d) }, 'tikfinity');
+        return;
+      }
+      default: return;
+    }
+  },
+  stop() { this.stopped = true; clearTimeout(this.timer); try { this.ws?.terminate(); } catch {} },
+};
+
+// ───────────────────────────────────────────────────────────────────────────── DEMO simulator
+// Only ever runs while NO real LIVE source is connected. Everything it makes is tagged sim:true and
+// the status is mode:'demo', so the overlay draws its big DEMO badge.
+const DEMO_FIRST = ['pixel', 'huss', 'mega', 'tiny', 'sir', 'lady', 'captain', 'turbo', 'sleepy', 'crispy', 'noodle', 'cosmic', 'lil', 'big', 'sneaky', 'golden', 'frosty', 'zen', 'bouncy', 'mystic'];
+const DEMO_LAST = ['pigeon', 'gamer', 'toast', 'llama', 'bean', 'wizard', 'panda', 'nugget', 'ninja', 'pickle', 'otter', 'muffin', 'yeti', 'donut', 'cactus', 'goblin', 'banana', 'kiwi', 'falcon', 'blob'];
+const DEMO_COMMENTS = ['!join', '!join', '!join please', 'let me in please 🙏', 'HUSS HUSS', 'hi from the UK 👋', 'can I join?', 'is this town real??', 'PLEASE let me in', 'huss!',
+  'first time here 😂', 'i brought snacks 🍕', 'what are the rules?', 'LET ME IN', 'hello town', 'this is so funny 😭', 'pls pls pls', 'am I next?', 'I love this town ❤️', 'ok',
+  'HUSS! HUSS!', 'my name has an E', 'Merry Christmas! 🎄', 'do I get in if I say please?', 'yo', 'wave 👋', 'i have 6 letters', '!join 🎉'];
+const DEMO_GIFTS_SMALL = [{ id: '5655', name: 'Rose', coins: 1 }, { id: '5487', name: 'Finger Heart', coins: 5 }, { id: '5879', name: 'Doughnut', coins: 30 }, { id: '6064', name: 'GG', coins: 1 }];
+const DEMO_GIFTS_BIG = [{ id: '5660', name: 'Hand Hearts', coins: 100 }, { id: '6267', name: 'Corgi', coins: 299 }, { id: '5827', name: 'Galaxy', coins: 1000 }];
+
+const demo = {
+  timer: null,
+  viewers: [],                     // {user, lastSeen}
+  likeTotal: 0,
+  rnd: (a) => a[Math.floor(Math.random() * a.length)],
+
+  start(why) {
+    if (isLiveConnected()) { warn('Demo refused: a real LIVE is connected.'); return false; }
+    if (state.demoActive) return true;
+    state.demoActive = true;
+    log(`>>> DEMO mode ON (${why}). Simulated viewers, chat and gifts — the overlay shows a DEMO badge.`);
+    broadcastStatus();
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 1000);
+    for (let i = 0; i < 4; i++) setTimeout(() => this.trigger('viewer'), 400 + i * 900);
+    return true;
+  },
+
+  stop(why) {
+    if (!state.demoActive) return;
+    state.demoActive = false;
+    clearInterval(this.timer);
+    this.timer = null;
+    log(`>>> DEMO mode OFF (${why}).`);
+    broadcastStatus();
+    broadcast({ type: 'control', action: 'clear', reason: 'demo-ended' });   // remove the simulated people
+  },
+
+  newUser() {
+    const name = `${this.rnd(DEMO_FIRST)}_${this.rnd(DEMO_LAST)}${Math.random() < 0.45 ? Math.floor(Math.random() * 99) : ''}`;
+    const nickname = name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    const user = { id: `demo-${crypto.randomBytes(4).toString('hex')}`, name, nickname };
+    this.viewers.push({ user, lastSeen: Date.now() });
+    if (this.viewers.length > 80) this.viewers.shift();
+    return user;
+  },
+  someUser() { return this.viewers.length && Math.random() < 0.75 ? this.rnd(this.viewers).user : this.newUser(); },
+
+  trigger(kind) {
+    if (!state.demoActive || isLiveConnected()) return;
+    switch (kind) {
+      case 'viewer': {
+        const user = this.newUser();
+        return emitEvent({ type: 'chat', user, text: Math.random() < 0.6 ? this.rnd(['!join', '!join', '!join please', '!join 🎉', 'HUSS HUSS !join']) : this.rnd(DEMO_COMMENTS) }, 'demo');
+      }
+      case 'chat': return emitEvent({ type: 'chat', user: this.someUser(), text: this.rnd(DEMO_COMMENTS) }, 'demo');
+      case 'gift':
+      case 'biggift': {
+        const g = this.rnd(kind === 'gift' ? DEMO_GIFTS_SMALL : DEMO_GIFTS_BIG);
+        const count = kind === 'gift' && g.coins <= 5 ? 1 + Math.floor(Math.random() * 5) : 1;
+        return emitEvent({ type: 'gift', user: this.someUser(), gift: { ...g, count, totalCoins: g.coins * count } }, 'demo');
+      }
+      case 'like': {
+        const count = 1 + Math.floor(Math.random() * 15);
+        this.likeTotal += count;
+        return emitEvent({ type: 'like', user: this.someUser(), count, total: this.likeTotal }, 'demo');
+      }
+      case 'follow': return emitEvent({ type: 'follow', user: this.someUser() }, 'demo');
+      case 'share': return emitEvent({ type: 'share', user: this.someUser() }, 'demo');
+      case 'burst': for (let i = 0; i < 10; i++) setTimeout(() => this.trigger('viewer'), i * 250); return;
+      default: return;
+    }
+  },
+
+  // once a second: roll dice for each kind of event using the per-minute rates from config.json
+  tick() {
+    const r = CONFIG.demo;
+    const roll = (perMin) => Math.random() < (Number(perMin) || 0) / 60;
+    if (roll(r.viewersPerMinute)) this.trigger('viewer');
+    if (roll(r.chatPerMinute)) this.trigger('chat');
+    if (roll(r.giftsPerMinute)) this.trigger(Math.random() < 0.25 ? 'biggift' : 'gift');
+    if (roll(r.likesPerMinute)) this.trigger('like');
+    if (roll(r.followsPerMinute)) this.trigger('follow');
+    if (roll((Number(r.followsPerMinute) || 0) / 2)) this.trigger('share');
+  },
+};
+
+// ───────────────────────────────────────────────────────────────────────────── start-up
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+  }
+  return out;
+}
+
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n  ERROR: Port ${CONFIG.port} is already in use.\n    Probably the overlay is already running in another window — close that window first.\n    (Or change "port" in config.json and use the new number in your overlay link.)\n`);
+  } else {
+    console.error(`\n  ERROR: Could not start the web server: ${e.message}\n`);
+  }
+  process.exit(1);
+});
+
+const HOST = CONFIG.lanAccess ? '0.0.0.0' : '127.0.0.1';
+server.listen(CONFIG.port, HOST, () => {
+  const p = CONFIG.port;
+  const lan = CONFIG.lanAccess ? lanAddresses() : [];
+  console.log('');
+  console.log('  ┌──────────────────────────────────────────────────────────────┐');
+  console.log('  │   IN THIS TOWN… HUSS! HUSS!   —   LIVE overlay server          │');
+  console.log('  └──────────────────────────────────────────────────────────────┘');
+  console.log(`   Overlay (add as browser/link source, 1080x1920):  http://localhost:${p}/`);
+  console.log(`   Control page on this PC:                           http://localhost:${p}/control`);
+  for (const ip of lan) console.log(`   Control page on your phone (same Wi-Fi):           http://${ip}:${p}/control`);
+  if (CONFIG.controlPin) console.log('   Control PIN is ON (see config.json).');
+  console.log('   Keep this window open while you stream. Press Ctrl+C to stop.');
+  console.log('');
+
+  if (ARGS.demo) {
+    log('Started with --demo: NOT connecting to TikTok. This is for testing only.');
+    demo.start('--demo');
+  } else {
+    tiktok.start();
+    if (!CONFIG.tiktokUsername && !CONFIG.tikfinity.enabled) log('Open the control page and press “Start demo” to test without a LIVE.');
+  }
+  if (!ARGS.demo) tikfinity.start();
+  broadcastStatus(true);
+});
+
+// regular status refresh (also keeps the 'overlays' count on the control page honest)
+setInterval(() => broadcastStatus(), 5000).unref();
+
+function shutdown() {
+  console.log('\n  Stopping... bye!');
+  tiktok.stop();
+  tikfinity.stop();
+  demo.stop('server stopping');
+  for (const ws of wss.clients) try { ws.close(1001, 'server stopping'); } catch {}
+  server.close();
+  setTimeout(() => process.exit(0), 600).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+process.on('unhandledRejection', (e) => warn('Unexpected error (the server keeps running):', describeError(e)));
+process.on('uncaughtException', (e) => warn('Unexpected error (the server keeps running):', describeError(e)));

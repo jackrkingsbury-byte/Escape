@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1426">
+<title>Town Control</title>
+<!--
+  Host control page for the In This Town LIVE overlay.
+  Open it on the streaming PC (second screen) or on a phone on the same Wi-Fi:
+      http://localhost:8787/control      or      http://<PC-IP>:8787/control   (the server window prints the address)
+  Buttons send {type:'control', action} to the server, which relays them to the overlay.
+  Keyboard: A accept · D deny · S skip · P pause/resume  (works while this page is focused)
+-->
+<style>
+  @font-face { font-family: "ITT Luckiest"; src: url(/assets/fonts/LuckiestGuy-Regular.ttf) format("truetype"); font-display: swap; }
+  @font-face { font-family: "ITT Nunito"; font-weight: 900; src: url(/assets/fonts/Nunito-Black.ttf) format("truetype"); font-display: swap; }
+  :root {
+    --bg: #1b1426; --panel: #2a1f3a; --panel2: #34274a; --ink: #ffeedd; --dim: #b9a7c9;
+    --orange: #ff9d3c; --green: #2fbf62; --red: #ef4949; --amber: #f2b33d; --purple: #9b6bff; --grey: #6f6680; --blue: #3d8bff;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "ITT Nunito", "Arial Black", system-ui, sans-serif; font-weight: 900;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    max-width: 760px; margin: 0 auto; min-height: 100vh;
+    background: radial-gradient(120% 60% at 50% -10%, #4a2a3c 0%, var(--bg) 60%);
+  }
+  h1 { font-family: "ITT Luckiest", Impact, sans-serif; font-weight: 400; letter-spacing: .02em; margin: 2px 0 10px;
+       font-size: clamp(22px, 6vw, 34px); color: var(--orange); text-shadow: 0 3px 0 #00000055; line-height: 1.05; }
+  h1 small { display: block; font-family: "ITT Nunito", sans-serif; font-size: 13px; color: var(--dim); letter-spacing: 0; text-shadow: none; }
+
+  /* status row */
+  .status { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font-size: 16px;
+          background: var(--grey); color: #fff; text-transform: uppercase; letter-spacing: .04em; }
+  .pill .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  .pill.live { background: var(--green); } .pill.live .dot { animation: blink 1s infinite; }
+  .pill.connecting { background: var(--amber); color: #2a1a00; } .pill.connecting .dot { background: #2a1a00; animation: blink .6s infinite; }
+  .pill.demo { background: var(--purple); }
+  .pill.offline { background: var(--grey); }
+  .pill.lost { background: var(--red); }
+  @keyframes blink { 50% { opacity: .25; } }
+  .sub { font-size: 14px; color: var(--dim); font-weight: 700; }
+  .err { color: #ffb3a8; }
+
+  /* overlay stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--panel); border-radius: 14px; padding: 10px 12px; text-align: center; }
+  .stat b { display: block; font-size: clamp(26px, 8vw, 40px); line-height: 1; font-family: "ITT Luckiest", Impact, sans-serif; font-weight: 400; color: var(--orange); }
+  .stat span { font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  .now { background: var(--panel); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 16px; min-height: 44px;
+         overflow-wrap: anywhere; }
+  .now .rule { display: block; color: var(--dim); font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+  /* big buttons */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  button { font: inherit; border: 0; cursor: pointer; color: #fff; border-radius: var(--radius); touch-action: manipulation; }
+  .big { min-height: 108px; font-family: "ITT Luckiest", Impact, sans-serif; font-weight: 400; font-size: clamp(26px, 8vw, 40px);
+         letter-spacing: .03em; box-shadow: 0 6px 0 #00000055; position: relative; transition: transform .06s, filter .2s; }
+  .big:active, .big.flash { transform: translateY(4px); box-shadow: 0 2px 0 #00000055; filter: brightness(1.25); }
+  .big kbd { position: absolute; top: 8px; right: 12px; font: 900 13px "ITT Nunito", sans-serif; opacity: .75;
+             border: 2px solid #ffffff88; border-radius: 6px; padding: 0 6px; }
+  .accept { background: var(--green); } .deny { background: var(--red); }
+  .skip { background: var(--blue); } .pause { background: var(--amber); color: #2a1a00; }
+  .pause kbd { border-color: #2a1a0088; }
+  .party { background: linear-gradient(135deg, #ff5fa2, #ff9d3c 60%, #ffd23c); }
+  .clear { background: var(--panel2); color: var(--ink); }
+  .grid .wide { grid-column: span 2; }
+  .note { font-size: 13px; color: var(--dim); font-weight: 700; margin: 8px 2px 0; }
+  button:disabled { opacity: .35; cursor: not-allowed; filter: grayscale(.6); }
+
+  /* demo panel */
+  details { margin-top: 18px; background: var(--panel); border-radius: var(--radius); padding: 4px 14px 14px; }
+  summary { cursor: pointer; padding: 10px 0; font-size: 18px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "▸ "; color: var(--purple); }
+  details[open] summary::before { content: "▾ "; }
+  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .demo-grid button { min-height: 52px; background: var(--panel2); font-size: 16px; }
+  .demo-grid button.on { background: var(--purple); }
+  .lock { background: #3a1d24; color: #ffc9c0; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; font-weight: 700; }
+
+  /* log + pin */
+  .log { margin-top: 18px; font: 700 13px/1.5 ui-monospace, Consolas, monospace; color: var(--dim); background: #120d1a;
+         border-radius: 12px; padding: 10px 12px; max-height: 210px; overflow: auto; }
+  .log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .gift { color: #ffd76a; } .log .follow { color: #8fe3a8; } .log .ctl { color: var(--orange); } .log .bad { color: #ff9c8f; }
+  .pin { display: none; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .pin.show { display: flex; }
+  .pin input { font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 12px; border: 0; width: 140px; background: var(--panel2); color: var(--ink); }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(140%); background: #000c; color: #fff;
+           padding: 12px 18px; border-radius: 14px; font-size: 15px; max-width: calc(100% - 32px); transition: transform .25s; z-index: 5; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: #a3222ce8; }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(4, 1fr); } .grid .wide { grid-column: span 2; } }
+</style>
+</head>
+<body>
+  <h1>In This Town… Control <small>Host buttons for the LIVE overlay</small></h1>
+
+  <div class="status">
+    <span id="pill" class="pill lost"><span class="dot"></span><span id="pillText">Server not connected</span></span>
+    <span id="overlays" class="sub"></span>
+  </div>
+  <div id="statusLine" class="sub" style="margin:-4px 0 12px"></div>
+
+  <div id="pinRow" class="pin">
+    <span class="sub">Control PIN:</span>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sQueue">–</b><span>in queue</span></div>
+    <div class="stat"><b id="sCitizens">–</b><span>citizens</span></div>
+    <div class="stat"><b id="sDenied">–</b><span>denied</span></div>
+  </div>
+  <div class="now" id="now">Waiting for the overlay…</div>
+
+  <div class="grid">
+    <button class="big accept" data-action="accept">Accept<kbd>A</kbd></button>
+    <button class="big deny" data-action="deny">Deny<kbd>D</kbd></button>
+    <button class="big skip" data-action="skip">Skip<kbd>S</kbd></button>
+    <button class="big pause" id="pauseBtn" data-action="pause">Pause<kbd>P</kbd></button>
+    <button class="big party wide" data-action="party">Town party</button>
+    <button class="big clear wide" data-action="clear" id="clearBtn">Clear town</button>
+  </div>
+  <p class="note">Accept / Deny override the verdict for the person at the gate. “Clear town” asks first.</p>
+
+  <details id="demoBox">
+    <summary>Demo / test mode</summary>
+    <div id="demoLock" class="lock" hidden>Locked: you are connected to a real LIVE. Test events can't be sent, so viewers never see a fake gift.</div>
+    <div class="demo-grid">
+      <button data-demo="start" id="demoStart">Start demo</button>
+      <button data-demo="stop" id="demoStop">Stop demo</button>
+      <button data-demo="viewer">+ Viewer (!join)</button>
+      <button data-demo="burst">+10 viewers</button>
+      <button data-demo="chat">Random comment</button>
+      <button data-demo="gift">Small gift</button>
+      <button data-demo="biggift">Big gift (party)</button>
+      <button data-demo="like">Likes</button>
+      <button data-demo="follow">Follow</button>
+      <button data-demo="share">Share</button>
+    </div>
+    <p class="note">Demo events are only simulated. The overlay shows a big DEMO badge while this runs.</p>
+  </details>
+
+  <div class="log" id="log"><div>Recent events show up here.</div></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  let ws = null, retry = 0, cfg = {}, status = null, overlay = null, localPaused = false;
+
+  // ── PIN (only if config.json has controlPin set); remembered on this device
+  const pinInput = $('pin');
+  try { pinInput.value = localStorage.getItem('itt-pin') || ''; } catch {}
+  pinInput.addEventListener('input', () => { try { localStorage.setItem('itt-pin', pinInput.value); } catch {} });
+
+  // ── WebSocket with auto-reconnect
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws?role=control`);
+    ws.onopen = () => { retry = 0; };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } onMessage(m); };
+    ws.onclose = () => {
+      setPill('lost', 'Server not connected');
+      $('statusLine').textContent = 'Is the server window (npm start) still open? Reconnecting…';
+      setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+    };
+  }
+  function send(obj) {
+    if (!ws || ws.readyState !== 1) { toast('Not connected to the server', true); return false; }
+    if (cfg.pinRequired) obj.pin = pinInput.value;
+    ws.send(JSON.stringify(obj));
+    return true;
+  }
+
+  // ── incoming messages
+  function onMessage(m) {
+    switch (m.type) {
+      case 'config': cfg = m.config || {}; $('pinRow').classList.toggle('show', !!cfg.pinRequired); break;
+      case 'status': status = m; renderStatus(); break;
+      case 'overlayState': overlay = m.connected === false ? null : m; renderOverlay(); break;
+      case 'notice': toast(m.text, m.level === 'error'); addLog(m.text, 'bad'); break;
+      case 'control': addLog(`HOST: ${String(m.action).toUpperCase()}`, 'ctl'); break;
+      case 'chat': addLog(`${tag(m)}@${m.user.name}: ${m.text}`); break;
+      case 'gift': addLog(`${tag(m)}GIFT @${m.user.name} → ${m.gift.count}× ${m.gift.name} (${m.gift.totalCoins ?? m.gift.coins * m.gift.count} coins)`, 'gift'); break;
+      case 'follow': addLog(`${tag(m)}FOLLOW @${m.user.name}`, 'follow'); break;
+      case 'share': addLog(`${tag(m)}SHARE @${m.user.name}`); break;
+      case 'like': likeTick(m); break;
+    }
+  }
+  const tag = (m) => (m.sim ? '[demo] ' : '');
+  let likeBuf = 0, likeTimer = null, likeTotal = 0;
+  function likeTick(m) {        // likes arrive in bursts: summarise them once every few seconds
+    likeBuf += m.count || 1; likeTotal = m.total || likeTotal;
+    if (!likeTimer) likeTimer = setTimeout(() => { addLog(`${tag(m)}+${likeBuf} likes (total ${likeTotal})`); likeBuf = 0; likeTimer = null; }, 3000);
+  }
+
+  function setPill(cls, text) { $('pill').className = `pill ${cls}`; $('pillText').textContent = text; }
+
+  function renderStatus() {
+    const s = status || {};
+    const labels = { live: `LIVE ${s.room || ''}`, demo: 'DEMO mode', connecting: `Connecting ${s.room || ''}`, offline: 'Offline' };
+    setPill(s.mode || 'offline', labels[s.mode] || s.mode);
+    let line = '';
+    if (s.mode === 'live') line = 'Connected to your LIVE. Only real chat, gifts, likes and follows are shown.';
+    else if (s.mode === 'demo') line = 'Simulated viewers for testing. Not connected to a LIVE.';
+    else if (s.mode === 'connecting') line = s.error ? `${s.error}. The server keeps retrying by itself.` : 'Trying to reach your LIVE…';
+    else line = s.error ? s.error : 'Not connected to a LIVE. Set tiktokUsername in config.json, or use Demo mode to test.';
+    $('statusLine').textContent = line;
+    $('statusLine').classList.toggle('err', s.mode !== 'live' && s.mode !== 'demo' && !!s.error);
+    $('overlays').textContent = s.overlays ? `Overlay open ✓ (${s.overlays})` : 'Overlay not open';
+    $('overlays').style.color = s.overlays ? '#8fe3a8' : '#ffb3a8';
+
+    // demo panel: locked while a real LIVE is connected
+    const locked = s.demoAvailable === false;
+    $('demoLock').hidden = !locked;
+    document.querySelectorAll('[data-demo]').forEach((b) => {
+      const a = b.dataset.demo;
+      b.disabled = locked || (a === 'start' ? s.mode === 'demo' : a === 'stop' ? s.mode !== 'demo' || cfg.demoOnly : s.mode !== 'demo');
+    });
+    $('demoStart').classList.toggle('on', s.mode === 'demo');
+    if (s.mode === 'demo' || (cfg.demoOnly && !locked)) $('demoBox').open = true;
+  }
+
+  function renderOverlay() {
+    const o = overlay;
+    const n = (v) => (v === undefined || v === null ? '–' : v);
+    $('sQueue').textContent = n(o && o.queue);
+    $('sCitizens').textContent = n(o && o.citizens);
+    $('sDenied').textContent = n(o && o.denied);
+    if (!o) { $('now').textContent = 'Waiting for the overlay… (open it in OBS / LIVE Studio or a browser tab)'; }
+    else {
+      const who = o.current ? `At the gate: @${o.current}` : 'Nobody at the gate';
+      $('now').innerHTML = '';
+      $('now').append(document.createTextNode(o.paused ? `PAUSED · ${who}` : who));
+      if (o.rule) { const r = document.createElement('span'); r.className = 'rule'; r.textContent = o.rule; $('now').append(r); }
+    }
+    const paused = o ? !!o.paused : localPaused;
+    $('pauseBtn').firstChild.textContent = paused ? 'Resume' : 'Pause';
+    $('pauseBtn').dataset.action = paused ? 'resume' : 'pause';
+  }
+
+  // ── buttons + hotkeys
+  function control(action, btn) {
+    if (action === 'clear' && !confirm('Clear the whole town (queue and citizens)?')) return;
+    if (send({ type: 'control', action })) {
+      if (action === 'pause' || action === 'resume') { localPaused = action === 'pause'; if (!overlay) renderOverlay(); }
+      if (navigator.vibrate) navigator.vibrate(30);
+      if (btn) { btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 150); }
+    }
+  }
+  document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => control(b.dataset.action, b)));
+  document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => send({ type: 'demo', action: b.dataset.demo })));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    const map = { a: 'accept', d: 'deny', s: 'skip' };
+    if (map[k]) { e.preventDefault(); control(map[k], document.querySelector(`[data-action="${map[k]}"]`)); }
+    if (k === 'p') { e.preventDefault(); const b = $('pauseBtn'); control(b.dataset.action, b); }
+  });
+
+  // ── log + toast
+  function addLog(text, cls = '') {
+    const box = $('log');
+    if (box.firstChild && box.firstChild.textContent === 'Recent events show up here.') box.innerHTML = '';
+    const d = document.createElement('div');
+    d.textContent = `${new Date().toTimeString().slice(0, 8)}  ${text}`;
+    if (cls) d.className = cls;
+    box.prepend(d);
+    while (box.childNodes.length > 60) box.lastChild.remove();
+  }
+  let toastTimer = null;
+  function toast(text, isErr) {
+    const t = $('toast'); t.textContent = text; t.className = `toast show${isErr ? ' error' : ''}`;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = 'toast'; }, 3500);
+  }
+
+  renderOverlay();
+  connect();
+})();
+</script>
+</body>
+</html>
