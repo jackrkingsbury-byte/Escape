@@ -1,0 +1,84 @@
+{
+  "_readme": "Settings for the In This Town LIVE overlay. Every option is explained in README.md (section 'config.json explained'). Save this file and restart 'npm start' after changing it.",
+
+  "port": 8787,
+  "tiktokUsername": "alexlivealert",
+  "lanAccess": true,
+  "controlPin": "",
+
+  "tikfinity": {
+    "enabled": false,
+    "url": "ws://localhost:21213/"
+  },
+
+  "signApiKey": "",
+
+  "join": {
+    "mode": "any",
+    "command": "!join",
+    "maxQueue": 40
+  },
+
+  "timing": {
+    "turnMinSeconds": 12,
+    "turnMaxSeconds": 18,
+    "partySeconds": 10,
+    "maxCitizens": 30
+  },
+
+  "gifts": {
+    "vipEnabled": true,
+    "partyMinCoins": 99
+  },
+
+  "likes": {
+    "likesPerLantern": 50
+  },
+
+  "tts": {
+    "enabled": true,
+    "voice": "",
+    "rate": 1.0,
+    "pitch": 1.0,
+    "volume": 1.0,
+    "readComments": true,
+    "maxChars": 80,
+    "profanityFilter": true
+  },
+
+  "audio": {
+    "huss": true,
+    "volume": 0.9
+  },
+
+  "graphics": {
+    "maxPixelRatio": 1.5,
+    "postProcessing": false,
+    "showHelp": true
+  },
+
+  "rules": {
+    "letterE": true,
+    "saidPlease": true,
+    "longName": true,
+    "shortName": true,
+    "emoji": true,
+    "joinedLastMinute": true,
+    "startsWithVowel": true,
+    "hasNumber": true,
+    "saidHuss": true,
+    "askedQuestion": true,
+    "allCapsComment": true,
+    "doubleLetter": true,
+    "seasonal": true,
+    "silly": true
+  },
+
+  "demo": {
+    "viewersPerMinute": 14,
+    "chatPerMinute": 30,
+    "giftsPerMinute": 2,
+    "likesPerMinute": 20,
+    "followsPerMinute": 1
+  }
+}

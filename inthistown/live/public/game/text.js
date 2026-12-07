@@ -1,0 +1,96 @@
+// Text helpers: profanity filter, safe display strings, TTS cleanup, emoji detection.
+//
+// Everything a viewer typed (comment, nickname) goes through cleanForDisplay() before it is drawn and through
+// cleanForSpeech() before the narrator reads it. The word list is deliberately short and blunt: it catches the
+// common English swears/slurs and their l33t spellings. Matching is per word (after folding l33t/repeats), so
+// "Scunthorpe" or "class" are not hit. Masked words are drawn as "★★★★" and spoken as "beep".
+
+const BAD = [
+  'fuck', 'fuk', 'fck', 'fucker', 'fucking', 'motherfucker', 'shit', 'shitty', 'bullshit', 'bitch', 'bitches', 'bastard',
+  'asshole', 'arsehole', 'ass', 'arse', 'dick', 'dickhead', 'cock', 'cunt', 'pussy', 'twat', 'wanker', 'wank', 'prick',
+  'slut', 'whore', 'hoe', 'bollocks', 'piss', 'pissed', 'damn', 'goddamn', 'crap', 'tits', 'boobs', 'porn', 'sex', 'sexy',
+  'nude', 'nudes', 'horny', 'cum', 'jizz', 'dildo', 'rape', 'rapist', 'nazi', 'hitler', 'kys', 'retard', 'retarded',
+  'nigger', 'nigga', 'niga', 'nibba', 'faggot', 'fag', 'dyke', 'tranny', 'spic', 'chink', 'kike', 'paki', 'coon', 'gook',
+  'wetback', 'beaner', 'raghead', 'towelhead', 'simp', 'stfu', 'wtf', 'milf', 'onlyfans', 'pedo', 'pedophile',
+];
+// prefixes that are bad wherever they start a word ("fuckkkk", "shitpost", "niggas")
+const BAD_PREFIX = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'motherf', 'dickh', 'pussy', 'whore', 'slut', 'rapis', 'pedo'];
+const BAD_SET = new Set(BAD);
+
+const LEET = { '0': 'o', '1': 'i', '!': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '+': 't', '8': 'b', '9': 'g', '|': 'i' };
+/** fold a word for matching: lower case, l33t → letters, strip non-letters, squeeze repeats ("fuuuuck" → "fuck") */
+function fold(w) {
+  let s = '';
+  for (const ch of w.toLowerCase()) s += LEET[ch] ?? ch;
+  s = s.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
+  return s.replace(/(.)\1+/g, '$1');
+}
+function foldKeep(w) {   // same but keeps doubles ("ass" must stay "ass")
+  let s = '';
+  for (const ch of w.toLowerCase()) s += LEET[ch] ?? ch;
+  return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
+}
+export function isBadWord(w) {
+  const a = foldKeep(w), b = fold(w);
+  if (!a) return false;
+  if (BAD_SET.has(a) || BAD_SET.has(b)) return true;
+  // drop a trailing plural / -ing / -er
+  for (const s of [a, b]) for (const suf of ['s', 'es', 'ing', 'in', 'er', 'ers', 'ed', 'y']) if (s.endsWith(suf) && BAD_SET.has(s.slice(0, -suf.length))) return true;
+  return BAD_PREFIX.some((p) => a.startsWith(p) || b.startsWith(p));
+}
+
+/** Does any word in the text match the bad list? */
+export function hasProfanity(text = '') { return String(text).split(/[\s.,;:!?"'()[\]{}<>/\\-]+/).some(isBadWord); }
+
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b\S+\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|ru|link|shop)(?:\/\S*)?\b/gi;
+/** mask bad words (keeps punctuation/emoji), drop links, collapse whitespace, cut to `max` characters */
+export function cleanForDisplay(text = '', max = 90) {
+  let s = String(text ?? '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, ' ');
+  s = s.replace(URL_RE, '🔗');
+  s = s.replace(/[^\s]+/g, (w) => {
+    // keep leading/trailing punctuation & emoji, test the core
+    const m = w.match(/^([^\p{L}\p{N}@$!|+]*)(.*?)([^\p{L}\p{N}]*)$/u);
+    const core = m ? m[2] : w;
+    if (core && isBadWord(core)) return (m ? m[1] : '') + '★'.repeat(Math.min(5, Math.max(3, core.length))) + (m ? m[3] : '');
+    return w;
+  });
+  s = s.replace(/(.)\1{5,}/gu, '$1$1$1$1').replace(/\s+/g, ' ').trim();     // "aaaaaaaa" → "aaaa"
+  const chars = [...s];
+  if (chars.length > max) s = chars.slice(0, max - 1).join('').trimEnd() + '…';
+  return s;
+}
+
+/** a name tag string: nickname (or @handle), filtered, max 18 chars */
+export function cleanName(user) {
+  const raw = (user && (user.nickname || user.name || user.uniqueId)) || 'viewer';
+  let s = cleanForDisplay(raw, 18);
+  if (!s || /^★+$/.test(s.replace(/\s/g, ''))) s = (user && user.name && !hasProfanity(user.name)) ? cleanForDisplay(user.name, 18) : 'viewer';
+  return s || 'viewer';
+}
+
+const EMOJI_RE = /\p{Extended_Pictographic}/u;
+const EMOJI_ALL = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}‍️⃣]/gu;
+export function hasEmoji(text = '') { return EMOJI_RE.test(String(text)); }
+
+/** text for the narrator: filtered (bad words → "beep"), no emoji/links/symbol spam, ≤ max chars, ends at a word */
+export function cleanForSpeech(text = '', max = 110) {
+  let s = String(text ?? '').replace(URL_RE, ' link ').replace(EMOJI_ALL, ' ');
+  s = s.replace(/[^\s]+/g, (w) => (isBadWord(w.replace(/[^\p{L}\p{N}@$!|+]/gu, '')) ? 'beep' : w));
+  s = s.replace(/[#*_~^<>{}[\]\\|=`]+/g, ' ').replace(/(.)\1{3,}/gu, '$1$1$1').replace(/\s+/g, ' ').trim();
+  if (s.length > max) { s = s.slice(0, max); const sp = s.lastIndexOf(' '); if (sp > max * 0.6) s = s.slice(0, sp); s += '…'; }
+  return s;
+}
+
+/** letters only (any script) — for "name length" style rules */
+export const lettersOf = (s = '') => [...String(s)].filter((c) => /\p{L}/u.test(c));
+
+/** escape for innerHTML */
+export function esc(s = '') {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/** is this comment the join command? ("!join", "! join", "!JOIN pls") */
+export function isJoinCommand(text = '', cmd = '!join') {
+  const c = String(cmd || '!join').toLowerCase().replace(/\s+/g, '');
+  return String(text).toLowerCase().replace(/\s+/g, '').startsWith(c);
+}
