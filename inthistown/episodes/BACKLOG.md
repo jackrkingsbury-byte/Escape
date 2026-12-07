@@ -80,3 +80,5 @@ falling into a black hole). No guns/shooters.
 - ep30 result after 6 days: 39,938 views, 11,062 likes, 55 shares, 27.9% engagement, 12.5 s average watch (prev best 1,433 views).
 | fn01 | What's Behind the Wall? 4 Theories, Ranked | Fortnite Infinite theory, graphics only | Buffer post 6b15d8ab16ab0e50cab38956, scheduled Mon 7 Dec 19:00 SAST |
 - fn01: 57.4 s, all original Three.js graphics (src/fn01), facts in episodes/fn01_wall/factcheck.md, video videos/fn01_whats_behind_the_wall.mp4.
+| fn02 | Everything New in Fortnite Infinite in 60 Seconds | Fortnite Infinite countdown, graphics only | Buffer post 6b169fd756674f72f925cc9a, scheduled Tue 8 Dec 12:30 SAST |
+- fn02: 55.5 s, src/fn02 (built from the fn01 kit), facts in episodes/fn02_new/factcheck.md, video videos/fn02_everything_new_infinite.mp4.
