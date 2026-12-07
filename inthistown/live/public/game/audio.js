@@ -27,6 +27,17 @@ export class Sound {
     }));
   }
   get blocked() { return !!this.ctx && this.ctx.state === 'suspended'; }
+  /** WAV/MP3 bytes → AudioBuffer (null on failure) */
+  async decode(bytes) { if (!this.ctx || !bytes) return null; try { return await this.ctx.decodeAudioData(bytes); } catch { return null; } }
+  /** play a narrator clip through the same output as the sound effects (so OBS captures it). Returns the source. */
+  playVoice(buf, gain = 1, onEnd = null) {
+    if (!this.ctx || !buf) { onEnd && onEnd(); return null; }
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const g = this.ctx.createGain(); g.gain.value = gain;
+    s.connect(g).connect(this.master); s.onended = () => onEnd && onEnd();
+    s.start();
+    return s;
+  }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : (this.cfg.sound.volume ?? 0.9); }
 
@@ -88,15 +99,25 @@ export class Sound {
 
 // ═════════════════════════════════════════════ narrator ═════════════════════════════════════════════════════════════
 /**
- * Narrator = speechSynthesis with a queue. say() resolves when the line finished (or after a safety timeout, so the
- * game never hangs if the browser has no voices — e.g. some OBS builds). With TTS off it resolves after a
- * reading-time estimate, so the on-screen text still gets its time.
+ * Narrator. say() resolves when the line finished (or after a safety timeout, so the game never hangs if there is no
+ * voice). With TTS off it resolves after a reading-time estimate, so the on-screen text still gets its time.
+ *
+ * Two engines (config.json tts.engine):
+ *   'browser'  speechSynthesis. Simple, but in OBS the voice plays straight to the PC speakers, NOT through
+ *              "Control audio via OBS", and some LIVE Studio / OBS builds have no voices at all.
+ *   'windows'  the server's GET /tts (Windows' own offline voice, System.Speech) → a WAV played through WebAudio, i.e.
+ *              exactly like the HUSS sample, so it reaches the stream. Lines are fetched a little ahead (prepare()).
+ *   'auto'     (default) 'windows' inside OBS (window.obsstudio) when the server can speak; otherwise the browser
+ *              voice if there is one; otherwise 'windows' if available.
  */
 export class Narrator {
-  constructor(cfg) {
-    this.cfg = cfg;
+  constructor(cfg, sound = null) {
+    this.cfg = cfg; this.sound = sound;
     this.synth = window.speechSynthesis || null;
     this.voice = null;
+    this.engine = 'browser';
+    this.cache = new Map();     // text → Promise<AudioBuffer|null>   (windows engine)
+    this.gen = 0;               // bumped by stop(), so a clip that arrives late is not played
     this.enabled = !!cfg.tts.enabled && !!this.synth;
     if (this.synth) {
       const pickVoice = () => {
@@ -111,13 +132,72 @@ export class Narrator {
       this.synth.addEventListener?.('voiceschanged', pickVoice);
     }
   }
-  setEnabled(on) { this.enabled = !!on && !!this.synth; if (!this.enabled) this.stop(); }
-  stop() { try { this.synth && this.synth.cancel(); } catch { /* ignore */ } }
+  /** pick the engine (see above). Never throws; safe to skip (then it is 'browser'). */
+  async init() {
+    const want = String(this.cfg.tts.engine || 'auto').toLowerCase();
+    let serverOk = null;
+    const server = async () => {
+      if (serverOk === null) {
+        try { const r = await fetch('/tts/voices', { cache: 'no-store' }); const j = await r.json(); serverOk = Array.isArray(j.voices) && j.voices.length > 0; }
+        catch { serverOk = false; }
+      }
+      return serverOk;
+    };
+    if (!this.cfg.tts.enabled) this.engine = 'browser';
+    else if (want === 'browser') this.engine = 'browser';
+    else if (want === 'windows') this.engine = (await server()) ? 'windows' : 'browser';
+    else if (window.obsstudio && (await server())) this.engine = 'windows';
+    else if (await this.browserHasVoices(1500)) this.engine = 'browser';
+    else this.engine = (await server()) ? 'windows' : 'browser';
+    this.enabled = !!this.cfg.tts.enabled && (this.engine === 'windows' || !!this.synth);
+    console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}`);
+  }
+  browserHasVoices(ms) {
+    return new Promise((resolve) => {
+      if (!this.synth) return resolve(false);
+      const t0 = performance.now();
+      const poll = () => { if (this.synth.getVoices().length) resolve(true); else if (performance.now() - t0 > ms) resolve(false); else setTimeout(poll, 100); };
+      poll();
+    });
+  }
+  setEnabled(on) { this.enabled = !!on && (this.engine === 'windows' || !!this.synth); if (!this.enabled) this.stop(); }
+  stop() {
+    this.gen++;
+    try { this.synth && this.synth.cancel(); } catch { /* ignore */ }
+    try { this.clip && this.clip.stop(); } catch { /* ignore */ }
+    this.clip = null;
+  }
+  /** windows engine: start fetching a line now so it is ready when it is said */
+  prepare(text) { if (text && this.enabled && this.engine === 'windows') this._wav(text); }
+  _wav(text) {
+    let p = this.cache.get(text);
+    if (!p) {
+      const q = new URLSearchParams({ text, rate: String(this.cfg.tts.rate ?? 1) });
+      if (this.cfg.tts.voice) q.set('voice', this.cfg.tts.voice);
+      p = fetch('/tts?' + q).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b && this.sound ? this.sound.decode(b) : null)).catch(() => null);
+      this.cache.set(text, p);
+      while (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
+    }
+    return p;
+  }
   /** estimated seconds to read `text` aloud */
   static estimate(text) { return 0.6 + String(text).length * 0.062; }
   say(text, { rate, pitch, minTime = 0 } = {}) {
     const est = Narrator.estimate(text);
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
+    if (this.engine === 'windows') {
+      return new Promise((resolve) => {
+        const gen = this.gen;
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
+        this._wav(text).then((buf) => {
+          if (done || gen !== this.gen || !buf) return finish();
+          const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
+          this.clip = this.sound.playVoice(buf, vol, finish);
+        });
+      });
+    }
     return new Promise((resolve) => {
       let done = false;
       const finish = () => { if (!done) { done = true; resolve(); } };

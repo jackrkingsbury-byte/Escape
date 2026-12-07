@@ -92,8 +92,8 @@
   .pin.show { display: flex; }
   .pin input { font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 12px; border: 0; width: 140px; background: var(--panel2); color: var(--ink); }
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(140%); background: #000c; color: #fff;
-           padding: 12px 18px; border-radius: 14px; font-size: 15px; max-width: calc(100% - 32px); transition: transform .25s; z-index: 5; }
-  .toast.show { transform: translateX(-50%) translateY(0); }
+           padding: 12px 18px; border-radius: 14px; font-size: 15px; max-width: calc(100% - 32px); transition: transform .25s, opacity .25s; opacity: 0; pointer-events: none; z-index: 5; }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
   .toast.error { background: #a3222ce8; }
   @media (min-width: 640px) { .grid { grid-template-columns: repeat(4, 1fr); } .grid .wide { grid-column: span 2; } }
 </style>
@@ -115,7 +115,7 @@
   <div class="stats">
     <div class="stat"><b id="sQueue">–</b><span>in queue</span></div>
     <div class="stat"><b id="sCitizens">–</b><span>citizens</span></div>
-    <div class="stat"><b id="sDenied">–</b><span>denied</span></div>
+    <div class="stat"><b id="sDenied">–</b><span id="sThirdLabel">lanterns lit</span></div>
   </div>
   <div class="now" id="now">Waiting for the overlay…</div>
 
@@ -234,13 +234,16 @@
     const n = (v) => (v === undefined || v === null ? '–' : v);
     $('sQueue').textContent = n(o && o.queue);
     $('sCitizens').textContent = n(o && o.citizens);
-    $('sDenied').textContent = n(o && o.denied);
+    const showDenied = o && o.denied !== undefined && o.denied !== null;
+    $('sDenied').textContent = n(o && (showDenied ? o.denied : o.lanterns));
+    $('sThirdLabel').textContent = showDenied ? 'denied' : 'lanterns lit';
     if (!o) { $('now').textContent = 'Waiting for the overlay… (open it in OBS / LIVE Studio or a browser tab)'; }
     else {
-      const who = o.current ? `At the gate: @${o.current}` : 'Nobody at the gate';
+      const who = o.current ? `At the gate: ${o.current}` : 'Nobody at the gate';
       $('now').innerHTML = '';
       $('now').append(document.createTextNode(o.paused ? `PAUSED · ${who}` : who));
-      if (o.rule) { const r = document.createElement('span'); r.className = 'rule'; r.textContent = o.rule; $('now').append(r); }
+      const extra = [o.phase && `(${o.phase})`, o.rule, o.next && o.next.length ? `Next: ${o.next.join(', ')}` : ''].filter(Boolean).join(' · ');
+      if (extra) { const r = document.createElement('span'); r.className = 'rule'; r.textContent = extra; $('now').append(r); }
     }
     const paused = o ? !!o.paused : localPaused;
     $('pauseBtn').firstChild.textContent = paused ? 'Resume' : 'Pause';

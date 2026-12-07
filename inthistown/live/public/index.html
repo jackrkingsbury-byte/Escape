@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In This Town – LIVE overlay</title>
+<!--
+  "In this town… are you accepted?" — TikTok LIVE overlay (browser source).
+  Add http://localhost:8787/ as a Browser Source, 1080×1920 (portrait). At 1920×1080 the 9:16 scene is centred
+  and the sides stay transparent. Hotkeys when the overlay is focused (OBS: right-click → Interact):
+    A accept · D deny · S skip · P pause/resume · M mute narrator
+  Same actions from http://localhost:8787/control (phone / second screen).
+  URL options: see game/config.js (e.g. ?tts=0 ?scale=0.75 ?shadows=0 ?bloom=1 ?debug=1).
+-->
+<style>
+  @font-face { font-family: "ITT Luckiest"; src: url(/assets/fonts/LuckiestGuy-Regular.ttf) format("truetype"); font-display: block; }
+  @font-face { font-family: "ITT Nunito"; font-weight: 900; src: url(/assets/fonts/Nunito-Black.ttf) format("truetype"); font-display: block; }
+  :root {
+    --gold: #ffd23f; --cream: #fff3d6; --ink: #2a160a; --pink: #ff4fa3; --teal: #3ee0c8; --ok: #33d16a; --no: #ff4545;
+    --title: "ITT Luckiest", "Luckiest Guy", Impact, sans-serif; --body: "ITT Nunito", "Nunito", "Arial Black", sans-serif;
+    /* vertical layout of the 9:16 stage (px of 1920). TikTok's own UI covers ~0-140 (top) and ~1350-1920 (chat) */
+    --badge-top: 150px; --card-top: 286px; --help-top: 1478px; --banner-top: 1290px;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: var(--body); -webkit-font-smoothing: antialiased; user-select: none; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: #2e2a63; }
+  #scene { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  .outline { paint-order: stroke fill; -webkit-text-stroke: 10px var(--ink); }
+
+  /* ── DEMO badge: big, always visible while not connected to a real LIVE ── */
+  #demo { position: absolute; top: var(--badge-top); left: 50%; transform: translateX(-50%) rotate(-2deg); display: none; z-index: 50;
+    align-items: center; gap: 22px; padding: 8px 30px 10px; border-radius: 22px; color: #1a1a1a; white-space: nowrap;
+    background: repeating-linear-gradient(-45deg, #ffd23f 0 26px, #ffbf00 26px 52px); border: 8px solid #1a1a1a;
+    box-shadow: 0 10px 0 rgba(0,0,0,.35); }
+  #demo b { display: block; font: 84px/1 var(--title); letter-spacing: 5px; padding-top: 8px; }
+  #demo small { display: block; width: 470px; white-space: normal; overflow-wrap: anywhere; text-align: left; font: 900 27px/1.12 var(--body); }
+  body.notlive #demo { display: flex; }
+  /* the badge is ~110 px tall, so the rule card only moves down a little and the gate sign stays visible */
+  body.notlive { --card-top: 290px; }
+
+  #chip { position: absolute; top: 162px; left: 26px; padding: 8px 18px; border-radius: 30px; background: rgba(20,12,30,.72); color: #fff;
+    font: 900 26px var(--body); display: none; align-items: center; gap: 10px; }
+  #chip i { width: 16px; height: 16px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 12px #ff3b5c; }
+  body.live #chip { display: flex; }
+  #err { position: absolute; top: 1426px; left: 40px; right: 40px; font: 900 22px var(--body); color: #ffd0d0; text-align: center; text-shadow: 0 2px 4px #000; display: none; }
+
+  /* ── the rule card / prompt (wooden board) ── */
+  .board { position: absolute; left: 50%; top: var(--card-top); width: 960px; transform: translateX(-50%); box-sizing: border-box; text-align: center;
+    padding: 22px 34px 26px; border-radius: 34px; color: var(--cream);
+    background: linear-gradient(#8a5530, #6b3f22); border: 7px solid #3a2212; box-shadow: 0 14px 0 rgba(30,15,5,.55), inset 0 3px 0 rgba(255,220,170,.35);
+    transition: transform .35s cubic-bezier(.3,1.6,.5,1), opacity .25s; }
+  .board.hide { opacity: 0; transform: translateX(-50%) translateY(-40px) scale(.9); }
+  #rule .hdr { font: 54px/1 var(--title); color: var(--gold); letter-spacing: 2px; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+  #rule .txt { margin-top: 10px; font: 900 56px/1.08 var(--body); color: #fff; -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; }
+  #rule .why { margin-top: 14px; display: none; padding: 10px 22px; border-radius: 22px; font: 900 44px/1.1 var(--body); color: #fff; }
+  #rule .why.ok { display: inline-block; background: #1f9a4a; } #rule .why.no { display: inline-block; background: #c62a2a; }
+  #rule .why.vip { display: inline-block; background: linear-gradient(#ffd23f,#e3a91b); color: var(--ink); }
+  #prompt .txt { font: 900 50px/1.1 var(--body); color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+  #prompt .sub { margin-top: 6px; font: 900 32px/1.1 var(--body); color: var(--gold); }
+  #prompt { padding: 18px 30px 20px; }
+
+  /* ── stamp over the gate ── */
+  #stamp { position: absolute; left: 50%; top: 790px; transform: translate(-50%, -50%) rotate(-10deg) scale(0); opacity: 0; z-index: 30;
+    font: 150px/1 var(--title); padding: 20px 40px 6px; border: 14px solid currentColor; border-radius: 30px; background: rgba(255,255,255,.12);
+    text-shadow: 0 6px 0 rgba(0,0,0,.35); letter-spacing: 4px; white-space: nowrap; }
+  #stamp.ok { color: var(--ok); } #stamp.no { color: var(--no); } #stamp.vip { color: var(--gold); }
+  #stamp.show { animation: stampIn .45s cubic-bezier(.2,1.8,.4,1) forwards; }
+  #stamp.out { transition: opacity .4s, transform .4s; opacity: 0 !important; transform: translate(-50%, -50%) rotate(-10deg) scale(1.3) !important; }
+  @keyframes stampIn { 0% { transform: translate(-50%,-50%) rotate(-24deg) scale(3); opacity: 0; } 60% { opacity: 1; } 100% { transform: translate(-50%,-50%) rotate(-10deg) scale(1); opacity: 1; } }
+  .huss { position: absolute; font: 112px/1 var(--title); color: #fff; -webkit-text-stroke: 12px #d81b60; paint-order: stroke fill; z-index: 31;
+    transform: translate(-50%,-50%) scale(0); animation: hussPop .9s cubic-bezier(.2,1.8,.4,1) forwards; text-shadow: 0 8px 0 rgba(0,0,0,.3); white-space: nowrap; }
+  @keyframes hussPop { 0% { transform: translate(-50%,-50%) scale(0) rotate(var(--r)); } 25% { transform: translate(-50%,-50%) scale(1.25) rotate(var(--r)); }
+    70% { transform: translate(-50%,-50%) scale(1) rotate(var(--r)); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.05) rotate(var(--r)); opacity: 0; } }
+
+  /* ── speech bubble + name tags (positioned every frame from 3D) ── */
+  #bubble { position: absolute; left: 0; top: 0; max-width: 700px; padding: 18px 28px 20px; border-radius: 36px; background: #fff; color: #1c1420;
+    font: 900 44px/1.12 var(--body); text-align: center; border: 6px solid var(--ink); box-shadow: 0 10px 0 rgba(0,0,0,.25);
+    transform: translate(-50%, -100%) scale(0); transform-origin: 50% 100%; transition: transform .25s cubic-bezier(.3,1.7,.5,1); z-index: 20; overflow-wrap: anywhere; }
+  #bubble.show { transform: translate(-50%, -100%) scale(1); }
+  #bubble::after { content: ""; position: absolute; left: 50%; bottom: -30px; margin-left: -18px; border: 18px solid transparent; border-top: 22px solid #fff; filter: drop-shadow(0 6px 0 var(--ink)); }
+  #bubble .who { display: block; font-size: 28px; color: #8a5cff; margin-bottom: 4px; }
+  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); padding: 4px 14px 6px; border-radius: 18px; white-space: nowrap;
+    background: rgba(22,14,30,.78); color: #fff; font: 900 30px/1.1 var(--body); border: 3px solid rgba(255,255,255,.25); will-change: transform; }
+  .tag.vip { background: linear-gradient(#ffe57a, #e3a91b); color: var(--ink); border-color: #fff6c8; }
+  .tag.vip::before { content: "★ VIP "; }
+  .tag.gate { font-size: 38px; padding: 6px 20px 8px; border-color: var(--gold); }
+  .tag.citizen { font-size: 23px; opacity: .85; padding: 2px 10px 4px; }
+  .tag.hidden { display: none; }
+
+  /* ── banners (gifts / party / new resident) ── */
+  #banners { position: absolute; left: 0; right: 0; top: var(--banner-top); height: 0; z-index: 40; }
+  .banner { position: absolute; left: 50%; top: 0; width: 1000px; transform: translate(-50%, -50%) scale(0); text-align: center; box-sizing: border-box;
+    padding: 20px 30px 22px; border-radius: 30px; border: 7px solid var(--ink); box-shadow: 0 12px 0 rgba(0,0,0,.35);
+    animation: bannerIn .5s cubic-bezier(.2,1.7,.4,1) forwards; }
+  .banner.leave { animation: bannerOut .35s ease-in forwards; }
+  @keyframes bannerIn { to { transform: translate(-50%, -50%) scale(1); } }
+  @keyframes bannerOut { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(0); opacity: 0; } }
+  .banner.gift { background: linear-gradient(#ffe680, #f0b318); color: var(--ink); }
+  .banner.party { background: linear-gradient(90deg, #ff4fa3, #8a5cff, #3ee0c8, #ffd23f, #ff7a2f); color: #fff; }
+  .banner.share { background: linear-gradient(#7fe3ff, #3f9bd6); color: #fff; width: 820px; padding: 12px 20px 14px; }
+  .banner .big { font: 70px/1.02 var(--title); letter-spacing: 1px; }
+  .banner .small { font: 900 34px/1.15 var(--body); margin-top: 6px; }
+  .banner.party .big, .banner.share .big { -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
+  .banner img { height: 84px; vertical-align: middle; margin: -14px 10px 0 0; }
+
+  #sign { position: absolute; right: 26px; top: 770px; width: 380px; transform-origin: 50% -120px; transform: translateY(-900px) rotate(0deg); z-index: 35;
+    text-align: center; padding: 20px 18px 22px; border-radius: 20px; box-sizing: border-box;
+    background: linear-gradient(#a8703f, #7d4b2a); border: 7px solid #3a2212; color: var(--cream); box-shadow: 0 12px 0 rgba(0,0,0,.35); }
+  #sign::before, #sign::after { content: ""; position: absolute; top: -130px; width: 6px; height: 130px; background: #3a2a20; }
+  #sign::before { left: 60px; } #sign::after { right: 60px; }
+  #sign .hdr { font: 46px/1 var(--title); color: var(--gold); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+  #sign .name { margin-top: 8px; font: 900 40px/1.1 var(--body); overflow-wrap: anywhere; }
+  #sign.show { animation: signIn 1s cubic-bezier(.3,1.4,.5,1) forwards, swing 2.4s ease-in-out 1s infinite alternate; }
+  #sign.leave { transition: transform .5s ease-in; transform: translateY(-900px) !important; animation: none; }
+  @keyframes signIn { to { transform: translateY(0) rotate(0deg); } }
+  @keyframes swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+  /* ── help + stats ── */
+  #hud { position: absolute; top: var(--help-top); left: 50%; transform: translateX(-50%); width: 1040px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #help { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #help span { padding: 6px 18px 8px; border-radius: 24px; background: rgba(22,14,30,.74); color: #fff; font: 900 29px/1.1 var(--body); border: 3px solid rgba(255,210,63,.55); white-space: nowrap; }
+  #help span b { color: var(--gold); }
+  #stats { display: flex; gap: 12px; white-space: nowrap; }
+  #stats span { padding: 5px 16px 7px; border-radius: 20px; background: rgba(22,14,30,.6); color: var(--cream); font: 900 26px var(--body); }
+  #queueMore { position: absolute; display: none; padding: 6px 16px 8px; border-radius: 18px; background: var(--gold); color: var(--ink);
+    font: 900 28px var(--body); transform: translate(-50%, -50%); border: 4px solid var(--ink); white-space: nowrap; }
+  #paused { position: absolute; left: 50%; top: 900px; transform: translate(-50%,-50%) rotate(-4deg); display: none; padding: 10px 30px; border-radius: 20px;
+    background: rgba(20,12,30,.85); color: #fff; font: 64px/1.05 var(--title); border: 6px solid var(--gold); }
+  body.paused #paused { display: block; }
+  #sound { position: absolute; right: 20px; bottom: 20px; padding: 10px 18px; border-radius: 16px; background: rgba(0,0,0,.7); color: #fff; font: 900 22px var(--body); display: none; pointer-events: auto; cursor: pointer; }
+  #fps { position: absolute; left: 8px; bottom: 8px; color: #0f0; font: 18px monospace; background: rgba(0,0,0,.5); padding: 2px 6px; display: none; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cream); font: 64px var(--title); background: #2e2a63; z-index: 100; transition: opacity .6s; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body class="notlive">
+<div id="stage">
+  <canvas id="scene"></canvas>
+  <div id="ui">
+    <div id="tags"></div>
+    <div id="bubble"><span class="say"></span></div>
+    <div id="queueMore"></div>
+    <div id="prompt" class="board hide"><div class="txt"></div><div class="sub"></div></div>
+    <div id="rule" class="board hide"><div class="hdr">IN THIS TOWN…</div><div class="txt"></div><div class="why"></div></div>
+    <div id="stamp"></div>
+    <div id="hud">
+    <div id="help">
+      <span>Type <b>!join</b> to try to get in</span>
+      <span>🎁 Gift = <b>VIP pass</b></span>
+      <span>❤️ Likes light the lanterns</span>
+      <span>➕ Follow = <b>new resident</b> sign</span>
+    </div>
+    <div id="stats"><span id="stPop">🏘️ 0 citizens</span><span id="stWait">⏳ 0 waiting</span><span id="stLan">🏮 0/12</span></div>
+    </div>
+    <div id="banners"></div>
+    <div id="sign"><div class="hdr">NEW RESIDENT</div><div class="name"></div></div>
+    <div id="paused">⏸ GATE PAUSED</div>
+    <div id="demo"><b>DEMO</b><small id="demoSub">TEST MODE · simulated viewers &amp; gifts · not a real LIVE</small></div>
+    <div id="chip"><i></i><span id="chipTxt">LIVE</span></div>
+    <div id="err"></div>
+    <div id="fps"></div>
+  </div>
+  <div id="sound">🔊 click for sound</div>
+  <div id="loading">IN THIS TOWN…</div>
+</div>
+<script type="module" src="/game/main.js"></script>
+</body>
+</html>

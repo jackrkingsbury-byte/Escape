@@ -86,15 +86,12 @@ const DEFAULTS = {
   controlPin: '',                      // optional PIN the control page must send
   tikfinity: { enabled: false, url: 'ws://localhost:21213/' },
   signApiKey: '',                      // optional Euler Stream key (NOT a TikTok login)
-  join: { mode: 'any', command: '!join', maxQueue: 40 },
-  timing: { turnMinSeconds: 12, turnMaxSeconds: 18, partySeconds: 10, maxCitizens: 30 },
-  gifts: { vipEnabled: true, partyMinCoins: 99 },
-  likes: { likesPerLantern: 50 },
-  tts: { enabled: true, engine: 'browser', voice: '', rate: 1.0, pitch: 1.0, volume: 1.0, readComments: true, maxChars: 80, profanityFilter: true },
-  audio: { huss: true, volume: 0.9 },
-  graphics: { maxPixelRatio: 1.5, postProcessing: false, showHelp: true },
-  rules: {},
-  demo: { viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
+  // Game settings below are read by the overlay (public/game/config.js has the full list + defaults).
+  // The server only passes them on; it uses tts.voice / tts.rate itself for the optional /tts endpoint.
+  joinMode: 'any',
+  joinCommand: '!join',
+  tts: { enabled: true, engine: 'auto', voice: '', rate: 1.02 },
+  demo: { autoEvents: true, viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
 };
 
 function deepMerge(base, over) {
@@ -111,7 +108,7 @@ function loadConfig() {
   try { raw = fs.readFileSync(CONFIG_FILE, 'utf8'); }
   catch { warn(`config.json not found next to server.js — using default settings.`); }
   let parsed;
-  try { parsed = JSON.parse(raw.replace(/^﻿/, '')); }        // tolerate a BOM from Notepad
+  try { parsed = JSON.parse(raw.replace(/^\uFEFF/, '')); }        // tolerate a BOM from Notepad
   catch (e) {
     const m = /position (\d+)/.exec(e.message);
     let where = '';
@@ -175,6 +172,7 @@ function currentStatus() {
   if (error) s.error = error;
   // extra details for the control page (the overlay can ignore them)
   s.demoAvailable = !isLiveConnected();
+  s.demoAuto = demo.auto;
   s.sources = {
     tiktok: { enabled: state.tiktok.enabled, connected: state.tiktok.connected, user: CONFIG.tiktokUsername || null },
     tikfinity: { enabled: state.tikfinity.enabled, connected: state.tikfinity.connected },
@@ -278,7 +276,8 @@ function handleHttp(req, res) {
     return res.end(PLACEHOLDER_HTML);
   }
   if (pathname === '/control' || pathname === '/control/') return sendFile(res, path.join(PUBLIC_DIR, 'control.html'), req.method);
-  if (pathname === '/config.json') return sendJSON(res, publicConfig());
+  if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+  if (pathname === '/config.json' || pathname === '/api/config') return sendJSON(res, publicConfig());
   if (pathname === '/status.json') return sendJSON(res, { ...currentStatus(), overlayState: state.overlayState, counts: state.counts });
   if (pathname === '/tts') return handleTts(req, res);
   if (pathname === '/tts/voices') return handleTtsVoices(req, res);
@@ -321,7 +320,7 @@ function runPowerShell(script, env, timeoutMs = 20000) {
 
 const PS_SPEAK = `Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-if ($env:ITT_TTS_VOICE) { try { $s.SelectVoice($env:ITT_TTS_VOICE) } catch {} }
+if ($env:ITT_TTS_VOICE) { try { $v = $s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Name -like ('*' + $env:ITT_TTS_VOICE + '*') } | Select-Object -First 1; if ($v) { $s.SelectVoice($v.VoiceInfo.Name) } } catch {} }
 $s.Rate = [int]$env:ITT_TTS_RATE
 $s.Volume = 100
 $s.SetOutputToWaveFile($env:ITT_TTS_OUT)
@@ -394,7 +393,7 @@ function broadcast(obj, filter = null) {
 function countClients(role) { let n = 0; for (const ws of wss.clients) if (ws.role === role && ws.readyState === WebSocket.OPEN) n++; return n; }
 
 const CONTROL_ACTIONS = new Set(['accept', 'deny', 'skip', 'pause', 'resume', 'party', 'clear']);
-const DEMO_ACTIONS = new Set(['start', 'stop', 'viewer', 'chat', 'gift', 'biggift', 'like', 'follow', 'share', 'burst']);
+const DEMO_ACTIONS = new Set(['start', 'stop', 'auto', 'viewer', 'chat', 'gift', 'biggift', 'like', 'follow', 'share', 'burst']);
 
 wss.on('connection', (ws, req) => {
   const who = req.socket.remoteAddress?.replace('::ffff:', '') || '?';
@@ -431,14 +430,20 @@ function handleClientMessage(ws, m) {
       return;
     }
     // The overlay tells us what it is doing, so the control page can show the queue.
-    case 'overlayState': {
+    // (accepts {type:'overlayState', queue:N, current:'name'} and the overlay's
+    //  {type:'overlay_state', waiting:N, queue:[names], current:{name, phase}, citizens, lanterns, likes})
+    case 'overlayState':
+    case 'overlay_state': {
       if (ws.role !== 'overlay') return;
       const clean = (v, n = 40) => (typeof v === 'string' ? v.slice(0, n) : undefined);
-      const num = (v) => (Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : undefined);
+      const num = (v) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.max(0, Math.floor(+v)) : undefined);
+      const cur = m.current && typeof m.current === 'object' ? m.current : { name: m.current, phase: m.phase };
       state.overlayState = {
         connected: true,
-        queue: num(m.queue), citizens: num(m.citizens), denied: num(m.denied),
-        current: clean(m.current), paused: !!m.paused, phase: clean(m.phase, 20), rule: clean(m.rule, 120),
+        queue: num(m.waiting ?? (Array.isArray(m.queue) ? m.queue.length : m.queue)),
+        next: Array.isArray(m.queue) ? m.queue.slice(0, 5).map((n) => clean(n, 40)).filter(Boolean) : undefined,
+        citizens: num(m.citizens), denied: num(m.denied), lanterns: num(m.lanterns), likes: num(m.likes),
+        current: clean(cur.name), phase: clean(cur.phase, 20), paused: !!m.paused, rule: clean(m.rule, 120),
       };
       broadcast({ type: 'overlayState', ...state.overlayState }, (c) => c.role !== 'overlay');
       return;
@@ -454,7 +459,18 @@ function handleClientMessage(ws, m) {
         return demo.stop('control page');
       }
       if (!state.demoActive) return send(ws, { type: 'notice', level: 'error', text: 'Press “Start demo” first.' });
-      demo.trigger(m.action);
+      if (m.action === 'auto') { demo.setAuto(!!m.on); return; }
+      // optional test content typed on the control page: {user:'name', text:'…', gift:{name,coins,count}, count}
+      demo.trigger(m.action, m);
+      return;
+    }
+    // Some clients announce their role in a first message instead of ?role= in the URL.
+    case 'hello': {
+      if (['overlay', 'control'].includes(m.role) && ws.role === 'viewer') {
+        ws.role = m.role;
+        log(`  …that page is the ${m.role === 'overlay' ? 'overlay' : 'control page'}`);
+        broadcastStatus();
+      }
       return;
     }
     case 'ping': return send(ws, { type: 'pong', t: m.t });
@@ -510,7 +526,7 @@ function emitEvent(evt, origin) {
 }
 
 // ── normalising TikTok data (works for tiktok-live-connector v2 proto objects AND the flat v1/TikFinity shape)
-const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, max);
+const cleanText = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, max);
 const firstUrl = (img) => (img && Array.isArray(img.urlList) && img.urlList[0]) || (img && Array.isArray(img.url_list) && img.url_list[0]) || undefined;
 
 function normUser(u, flat = {}) {
@@ -531,15 +547,20 @@ function normChat(d) {
 }
 
 /** Returns {key, final, event} or null. Streakable gifts (type 1) are only final when repeatEnd is set. */
+const giftCatalog = new Map();       // gift id → {name, diamond_count, type, image} (filled after connecting)
+
 function normGift(d) {
   const g = d.gift || d.giftDetails || {};
-  const ext = d.extendedGiftInfo || {};
-  const giftId = String(d.giftId ?? g.id ?? ext.id ?? '');
+  const giftId = String(d.giftId ?? g.id ?? d.extendedGiftInfo?.id ?? '');
+  const ext = d.extendedGiftInfo || giftCatalog.get(giftId) || {};
   const name = cleanText(g.name || g.giftName || ext.name || d.giftName || 'Gift', 40);
-  const coins = Number(g.diamondCount ?? g.diamond_count ?? ext.diamond_count ?? d.diamondCount ?? 0) || 0;
-  const giftType = Number(g.type ?? g.giftType ?? ext.type ?? d.giftType ?? 0);
+  const coins = Number(g.diamondCount || g.diamond_count || ext.diamond_count || ext.diamondCount || d.diamondCount || 0) || 0;
+  const typeRaw = g.type || g.giftType || ext.type || d.giftType;
   const count = Math.max(1, Number(d.repeatCount ?? d.repeat_count ?? 1) || 1);
-  const streakable = giftType === 1;
+  // type 1 = "streak" gift (hold to send many). If we can't tell the type at all, treat it as a streak so
+  // a streak is never counted as several separate gifts (worst case it shows 8 s late, see handleGift).
+  const known = !!(g.name || g.giftName || ext.name || d.giftName) && typeRaw !== undefined;
+  const streakable = Number(typeRaw) === 1 || g.combo === true || !known;
   const final = !streakable || !!d.repeatEnd;
   const image = firstUrl(g.image) || firstUrl(g.icon) || firstUrl(ext.image) || d.giftPictureUrl;
   const user = normUser(d.user, d);
@@ -593,10 +614,14 @@ async function loadConnector() {
 
 function describeError(err) {
   if (!err) return 'unknown error';
-  let msg = err.message || String(err);
-  if (Array.isArray(err.errors) && err.errors.length) msg += ' — ' + err.errors.map((e) => e?.message || String(e)).join(' | ');
+  let msg = String(err.message || err).replace(/\.+$/, '');
+  // the connector wraps the real reasons (DNS failure, HTTP error …) in err.config.requestErrs / err.errors
+  const inner = [...(Array.isArray(err.errors) ? err.errors : []), ...(Array.isArray(err.config?.requestErrs) ? err.config.requestErrs : [])]
+    .map((e) => String(e?.message || e).replace(/^\[[^\]]*\]\s*/, '').replace(/\.+$/, '').slice(0, 140));
+  const uniq = [...new Set(inner)].slice(0, 3);
+  if (uniq.length) msg += ` — ${uniq.join(' | ')}`;
   if (err.cause?.message) msg += ` (${err.cause.message})`;
-  return msg.replace(/\s+/g, ' ').slice(0, 300);
+  return msg.replace(/\s+/g, ' ').slice(0, 400);
 }
 
 const tiktok = {
@@ -711,6 +736,10 @@ const tiktok = {
       state.tiktok.error = '';
       state.tiktok.roomId = String(state0?.roomId || conn.roomId || '');
       log(`>>> Connected to @${user}'s LIVE${state.tiktok.roomId ? ` (room ${state.tiktok.roomId})` : ''}. Real events only from now on.`);
+      // gift names/prices/types, so gift events are complete even if TikTok leaves details out (optional)
+      conn.fetchAvailableGifts?.().then((list) => {
+        if (Array.isArray(list)) for (const gi of list) if (gi && gi.id !== undefined) giftCatalog.set(String(gi.id), gi);
+      }).catch(() => {});
       if (state.demoActive) demo.stop('connected to a real LIVE');
       broadcastStatus();
     } catch (err) {
@@ -745,6 +774,10 @@ const tiktok = {
     if (isNoUser) {
       state.tiktok.error = `TikTok user @${CONFIG.tiktokUsername} not found`;
       return this.schedule(Math.max(wait, 60), `TikTok could not find @${CONFIG.tiktokUsername}. Check "tiktokUsername" in config.json (no @, no spaces). Retrying in ${Math.max(wait, 60)} s… (${msg})`);
+    }
+    if (/lack of permission|Euler/i.test(msg) && !isNet) {
+      state.tiktok.error = 'The free sign server refused the connection';
+      return this.schedule(Math.max(wait, 60), `The free signing service (Euler Stream) refused to help connect right now. Retrying in ${Math.max(wait, 60)} s… If this keeps happening, try TikFinity (see README) or add a free "signApiKey". (${msg})`);
     }
     if (isNet) {
       state.tiktok.error = "Can't reach TikTok";
@@ -830,6 +863,7 @@ const demo = {
   timer: null,
   viewers: [],                     // {user, lastSeen}
   likeTotal: 0,
+  auto: CONFIG.demo.autoEvents !== false,   // false = only the buttons / test form make events (scripted tests)
   rnd: (a) => a[Math.floor(Math.random() * a.length)],
 
   start(why) {
@@ -840,8 +874,14 @@ const demo = {
     broadcastStatus();
     clearInterval(this.timer);
     this.timer = setInterval(() => this.tick(), 1000);
-    for (let i = 0; i < 4; i++) setTimeout(() => this.trigger('viewer'), 400 + i * 900);
+    if (this.auto) for (let i = 0; i < 4; i++) setTimeout(() => this.trigger('viewer'), 400 + i * 900);
     return true;
+  },
+
+  setAuto(on) {
+    this.auto = !!on;
+    log(`Demo: random events ${this.auto ? 'ON' : 'OFF (only the test buttons / test form send events)'}.`);
+    broadcastStatus();
   },
 
   stop(why) {
@@ -864,27 +904,49 @@ const demo = {
   },
   someUser() { return this.viewers.length && Math.random() < 0.75 ? this.rnd(this.viewers).user : this.newUser(); },
 
-  trigger(kind) {
+  /** a test viewer with a chosen name (same name = same person, so you can chat, gift and follow as them) */
+  namedUser(raw) {
+    const name = cleanText(String(raw || '').replace(/^@/, '').replace(/\s+/g, '_'), 24);
+    if (!name) return null;
+    let v = this.viewers.find((x) => x.user.name.toLowerCase() === name.toLowerCase());
+    if (!v) {
+      v = { user: { id: `demo-${name.toLowerCase()}`, name, nickname: name }, lastSeen: Date.now() };
+      this.viewers.push(v);
+      if (this.viewers.length > 80) this.viewers.shift();
+    }
+    return v.user;
+  },
+
+  /** kind = button name; `c` = optional test content {user, nickname, text, gift:{name,coins,count}, count} */
+  trigger(kind, c = {}) {
     if (!state.demoActive || isLiveConnected()) return;
+    const named = this.namedUser(c.user);
+    if (named && c.nickname) named.nickname = cleanText(c.nickname, 30) || named.nickname;
+    const text = c.text !== undefined ? cleanText(c.text, 300) : null;
+    const int = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
     switch (kind) {
       case 'viewer': {
-        const user = this.newUser();
-        return emitEvent({ type: 'chat', user, text: Math.random() < 0.6 ? this.rnd(['!join', '!join', '!join please', '!join 🎉', 'HUSS HUSS !join']) : this.rnd(DEMO_COMMENTS) }, 'demo');
+        const user = named || this.newUser();
+        return emitEvent({ type: 'chat', user, text: text ?? (Math.random() < 0.6 ? this.rnd(['!join', '!join', '!join please', '!join 🎉', 'HUSS HUSS !join']) : this.rnd(DEMO_COMMENTS)) }, 'demo');
       }
-      case 'chat': return emitEvent({ type: 'chat', user: this.someUser(), text: this.rnd(DEMO_COMMENTS) }, 'demo');
+      case 'chat': return emitEvent({ type: 'chat', user: named || this.someUser(), text: text || this.rnd(DEMO_COMMENTS) }, 'demo');
       case 'gift':
       case 'biggift': {
-        const g = this.rnd(kind === 'gift' ? DEMO_GIFTS_SMALL : DEMO_GIFTS_BIG);
-        const count = kind === 'gift' && g.coins <= 5 ? 1 + Math.floor(Math.random() * 5) : 1;
-        return emitEvent({ type: 'gift', user: this.someUser(), gift: { ...g, count, totalCoins: g.coins * count } }, 'demo');
+        let g = this.rnd(kind === 'gift' ? DEMO_GIFTS_SMALL : DEMO_GIFTS_BIG);
+        let count = kind === 'gift' && g.coins <= 5 ? 1 + Math.floor(Math.random() * 5) : 1;
+        if (c.gift && typeof c.gift === 'object') {
+          g = { id: 'test', name: cleanText(c.gift.name, 30) || g.name, coins: int(c.gift.coins, 0, 50000, g.coins) };
+          count = int(c.gift.count, 1, 999, 1);
+        }
+        return emitEvent({ type: 'gift', user: named || this.someUser(), gift: { ...g, count, totalCoins: g.coins * count } }, 'demo');
       }
       case 'like': {
-        const count = 1 + Math.floor(Math.random() * 15);
+        const count = int(c.count, 1, 999, 1 + Math.floor(Math.random() * 15));
         this.likeTotal += count;
-        return emitEvent({ type: 'like', user: this.someUser(), count, total: this.likeTotal }, 'demo');
+        return emitEvent({ type: 'like', user: named || this.someUser(), count, total: this.likeTotal }, 'demo');
       }
-      case 'follow': return emitEvent({ type: 'follow', user: this.someUser() }, 'demo');
-      case 'share': return emitEvent({ type: 'share', user: this.someUser() }, 'demo');
+      case 'follow': return emitEvent({ type: 'follow', user: named || this.someUser() }, 'demo');
+      case 'share': return emitEvent({ type: 'share', user: named || this.someUser() }, 'demo');
       case 'burst': for (let i = 0; i < 10; i++) setTimeout(() => this.trigger('viewer'), i * 250); return;
       default: return;
     }
@@ -892,6 +954,7 @@ const demo = {
 
   // once a second: roll dice for each kind of event using the per-minute rates from config.json
   tick() {
+    if (!this.auto) return;
     const r = CONFIG.demo;
     const roll = (perMin) => Math.random() < (Number(perMin) || 0) / 60;
     if (roll(r.viewersPerMinute)) this.trigger('viewer');
@@ -922,13 +985,16 @@ server.on('error', (e) => {
 });
 
 const HOST = CONFIG.lanAccess ? '0.0.0.0' : '127.0.0.1';
-server.listen(CONFIG.port, HOST, () => {
+// ITT_TEST=1 (set by test/server.test.mjs): load everything but don't open a port or connect anywhere.
+const TEST_MODE = process.env.ITT_TEST === '1';
+if (!TEST_MODE) server.listen(CONFIG.port, HOST, () => {
   const p = CONFIG.port;
   const lan = CONFIG.lanAccess ? lanAddresses() : [];
   console.log('');
-  console.log('  ┌──────────────────────────────────────────────────────────────┐');
-  console.log('  │   IN THIS TOWN… HUSS! HUSS!   —   LIVE overlay server          │');
-  console.log('  └──────────────────────────────────────────────────────────────┘');
+  const title = '  IN THIS TOWN... HUSS! HUSS!   -   LIVE overlay server';
+  console.log(`  +${'-'.repeat(62)}+`);
+  console.log(`  |${title.padEnd(62)}|`);
+  console.log(`  +${'-'.repeat(62)}+`);
   console.log(`   Overlay (add as browser/link source, 1080x1920):  http://localhost:${p}/`);
   console.log(`   Control page on this PC:                           http://localhost:${p}/control`);
   for (const ip of lan) console.log(`   Control page on your phone (same Wi-Fi):           http://${ip}:${p}/control`);
@@ -959,7 +1025,17 @@ function shutdown() {
   server.close();
   setTimeout(() => process.exit(0), 600).unref();
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
-process.on('unhandledRejection', (e) => warn('Unexpected error (the server keeps running):', describeError(e)));
-process.on('uncaughtException', (e) => warn('Unexpected error (the server keeps running):', describeError(e)));
+if (!TEST_MODE) {
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+  // Never crash mid-stream on a surprise error: log it and keep serving. (EPIPE = the console window went
+  // away; ignore it, otherwise logging the error would raise the same error again in a loop.)
+  process.stdout.on('error', () => {});
+  process.stderr.on('error', () => {});
+  const onSurprise = (e) => { if (e?.code === 'EPIPE') return; try { warn('Unexpected error (the server keeps running):', describeError(e)); } catch {} };
+  process.on('unhandledRejection', onSurprise);
+  process.on('uncaughtException', onSurprise);
+}
+
+// Internals for the unit tests (test/server.test.mjs). Not used by the running server.
+export const __test = { CONFIG, state, demo, tiktok, tikfinity, wss, emitEvent, handleClientMessage, handleGift, normChat, normGift, normUser, normLike, currentStatus, isLiveConnected };

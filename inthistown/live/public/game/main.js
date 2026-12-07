@@ -1,0 +1,125 @@
+// Boot + realtime loop for the overlay.
+//
+// requestAnimationFrame on the creator's GPU (not the deterministic timeline renderer the episodes use):
+//   fonts → config → renderer/camera → world → game → websocket → loop.
+// Performance knobs (config.graphics or URL): maxPixelRatio (default 1), renderScale, shadows, bloom, antialias.
+
+import * as THREE from 'three';
+import { loadConfig } from './config.js';
+import { buildWorld, GATE_Z } from './world.js';
+import { UI } from './ui.js';
+import { Sound, Narrator } from './audio.js';
+import { Game } from './game.js';
+import { Net } from './net.js';
+import { pumpBuilds } from './actors.js';
+
+const STAGE_W = 1080, STAGE_H = 1920;
+
+async function boot() {
+  // fonts first: the gate sign is painted on a canvas with Luckiest Guy
+  try { await Promise.race([Promise.all([document.fonts.load('80px "ITT Luckiest"'), document.fonts.load('900 40px "ITT Nunito"')]), new Promise((r) => setTimeout(r, 3000))]); } catch { /* fall back */ }
+  const cfg = await loadConfig();
+  const q = new URLSearchParams(location.search);
+  if (q.get('bg')) document.body.style.background = q.get('bg');
+
+  // ── renderer ──
+  const canvas = document.getElementById('scene');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!cfg.graphics.antialias, powerPreference: 'high-performance', alpha: false });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = !!cfg.graphics.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const camera = new THREE.PerspectiveCamera(46, STAGE_W / STAGE_H, 0.3, 120);
+  const CAM_POS = new THREE.Vector3(0, 12.5, 12), CAM_LOOK = new THREE.Vector3(0, 1.0, -4.5);
+  camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
+
+  const world = buildWorld({ renderer, cfg });
+  const ui = new UI(cfg);
+  const sound = new Sound(cfg);
+  const narrator = new Narrator(cfg, sound);
+  const net = new Net((m) => game.handle(m), (up) => { if (!up) game.socketDown(); });
+  const game = new Game({ world, ui, sound, narrator, cfg, camera, net });
+  ui.setStatus({ mode: 'offline' });
+
+  // optional bloom (off by default — the lantern/torch glows are sprites, so it still looks warm without it)
+  let composer = null;
+  if (cfg.graphics.bloom) {
+    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(world.scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 910), 0.45, 0.6, 0.82));
+    composer.addPass(new OutputPass());
+  }
+
+  // ── fit the 9:16 stage into the window (centred; landscape leaves transparent sides) ──
+  const stage = document.getElementById('stage');
+  function resize() {
+    const s = Math.min(innerWidth / STAGE_W, innerHeight / STAGE_H);
+    stage.style.transform = `translate(${-STAGE_W * s / 2}px, ${-STAGE_H * s / 2}px) scale(${s})`;
+    const pr = Math.min(devicePixelRatio || 1, cfg.graphics.maxPixelRatio) * cfg.graphics.renderScale;
+    const w = Math.max(64, Math.round(STAGE_W * s * pr)), h = Math.max(64, Math.round(STAGE_H * s * pr));
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false);
+    canvas.style.width = STAGE_W + 'px'; canvas.style.height = STAGE_H + 'px';
+    if (composer) composer.setSize(w, h);
+  }
+  addEventListener('resize', resize); resize();
+
+  // ── sound: unlock on first gesture in a normal browser (OBS autoplays) ──
+  await sound.init().catch(() => {});
+  await narrator.init().catch(() => {});
+  const hint = document.getElementById('sound');
+  const unlock = () => { sound.resume(); hint.style.display = 'none'; };
+  if (sound.blocked) hint.style.display = 'block';
+  addEventListener('pointerdown', unlock); hint.addEventListener('click', unlock);
+
+  // ── hotkeys (work whenever the overlay page has focus; OBS: right-click the source → Interact) ──
+  addEventListener('keydown', (e) => {
+    unlock();
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'a') game.control('accept');
+    else if (k === 'd') game.control('deny');
+    else if (k === 's') game.control('skip');
+    else if (k === 'p') game.control('togglePause');
+    else if (k === 'm') { narrator.setEnabled(!narrator.enabled); ui.banner('share', narrator.enabled ? 'Narrator ON 🔊' : 'Narrator OFF 🔇', '', { dur: 1.4 }); }
+  });
+
+  // ── test hook (devtools / automated checks). Refuses to inject anything while connected to a real LIVE. ──
+  window.__overlay = {
+    game, world, ui, camera, cfg, narrator, sound, renderer,
+    inject(m) { if (game.mode === 'live' && m.type !== 'control') { console.warn('[overlay] refusing to inject test events during a real LIVE'); return false; } game.handle(m); return true; },
+  };
+
+  net.start();
+
+  // ── realtime loop ──
+  document.getElementById('loading').style.opacity = '0';
+  setTimeout(() => document.getElementById('loading').remove(), 700);
+  const debug = q.get('debug') === '1';
+  let last = performance.now(), t = 0, frames = 0, fpsT = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
+    pumpBuilds(game.current ? 8 : 12);
+    game.update(dt);
+    world.update(t, dt);
+    // gentle handheld drift + a small push-in while someone stands at the gate
+    const atGate = game.current ? 1 : 0;
+    camera.userData.push = (camera.userData.push || 0) + (atGate - (camera.userData.push || 0)) * Math.min(1, dt * 1.5);
+    const push = camera.userData.push;
+    camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.5, CAM_POS.z - push * 0.8);
+    camera.lookAt(CAM_LOOK.x, CAM_LOOK.y + push * 0.1, CAM_LOOK.z);
+    ui.update(camera, game.moreInfo());
+    if (composer) composer.render(); else renderer.render(world.scene, camera);
+    if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }
+  }
+  requestAnimationFrame(frame);
+}
+
+boot().catch((e) => {
+  console.error('[overlay] boot failed', e);
+  const l = document.getElementById('loading');
+  if (l) { l.style.font = '900 30px sans-serif'; l.style.padding = '40px'; l.textContent = 'Overlay failed to start: ' + (e && e.message ? e.message : e); }
+});

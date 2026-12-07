@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "demo": "node server.js --demo",
-    "tikfinity": "node server.js --tikfinity"
+    "tikfinity": "node server.js --tikfinity",
+    "test": "node --test test/server.test.mjs"
   },
   "engines": {
     "node": ">=20"

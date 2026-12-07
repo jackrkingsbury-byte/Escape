@@ -1,8 +1,8 @@
 {
-  "_readme": "Settings for the In This Town LIVE overlay. Every option is explained in README.md (section 'config.json explained'). Save this file and restart 'npm start' after changing it.",
+  "_readme": "Settings for the In This Town LIVE overlay. Every option is explained in README.md (section 'config.json explained'). Save this file, then restart the server (Ctrl+C, npm start) and refresh the overlay source.",
 
-  "port": 8787,
   "tiktokUsername": "alexlivealert",
+  "port": 8787,
   "lanAccess": true,
   "controlPin": "",
 
@@ -10,71 +10,95 @@
     "enabled": false,
     "url": "ws://localhost:21213/"
   },
-
   "signApiKey": "",
 
-  "join": {
-    "mode": "any",
-    "command": "!join",
-    "maxQueue": 40
-  },
+  "joinMode": "any",
+  "joinCommand": "!join",
 
-  "timing": {
-    "turnMinSeconds": 12,
-    "turnMaxSeconds": 18,
-    "partySeconds": 10,
-    "maxCitizens": 30
+  "timings": {
+    "turnMin": 12,
+    "turnMax": 18,
+    "firstCallDelay": 2.5,
+    "maxQueueShown": 8,
+    "maxCitizensShown": 24,
+    "rejoinCooldown": 20
   },
 
   "gifts": {
-    "vipEnabled": true,
-    "partyMinCoins": 99
+    "vipMinCoins": 1,
+    "partyMinCoins": 99,
+    "partySeconds": 10
   },
 
   "likes": {
-    "likesPerLantern": 50
+    "perLantern": 30
   },
 
   "tts": {
     "enabled": true,
+    "engine": "auto",
     "voice": "",
-    "rate": 1.0,
-    "pitch": 1.0,
-    "volume": 1.0,
-    "readComments": true,
-    "maxChars": 80,
-    "profanityFilter": true
+    "volume": 1,
+    "rate": 1.02,
+    "pitch": 1,
+    "maxChars": 110,
+    "readComments": true
   },
 
-  "audio": {
+  "sound": {
+    "volume": 0.9,
     "huss": true,
-    "volume": 0.9
-  },
-
-  "graphics": {
-    "maxPixelRatio": 1.5,
-    "postProcessing": false,
-    "showHelp": true
+    "sfx": true
   },
 
   "rules": {
     "letterE": true,
-    "saidPlease": true,
+    "letter": true,
+    "please": true,
     "longName": true,
     "shortName": true,
     "emoji": true,
-    "joinedLastMinute": true,
-    "startsWithVowel": true,
-    "hasNumber": true,
+    "recentJoin": true,
+    "patient": true,
     "saidHuss": true,
-    "askedQuestion": true,
-    "allCapsComment": true,
+    "greeting": true,
+    "question": true,
+    "caps": true,
+    "chatty": true,
+    "quiet": true,
+    "tapped": true,
+    "follower": true,
+    "sharer": true,
+    "vowelStart": true,
     "doubleLetter": true,
-    "seasonal": true,
-    "silly": true
+    "numberName": true,
+    "longComment": true,
+    "food": true,
+    "colour": true,
+    "animal": true,
+    "evenName": true,
+    "hostLetter": true,
+    "winter": true,
+    "spooky": true,
+    "summer": true,
+    "love": true
+  },
+
+  "graphics": {
+    "maxPixelRatio": 1,
+    "renderScale": 1,
+    "shadows": true,
+    "bloom": false,
+    "antialias": true
+  },
+
+  "overlay": {
+    "showHelp": true,
+    "title": "IN THIS TOWN… HUSS! HUSS!"
   },
 
   "demo": {
+    "autoEvents": true,
     "viewersPerMinute": 14,
     "chatPerMinute": 30,
     "giftsPerMinute": 2,

@@ -6,7 +6,7 @@
 // overlay keeps working if config.json is written by hand (see normalize()).
 //
 // URL overrides (handy for testing in a normal browser):
-//   ?tts=0|1  ?voice=Samantha  ?volume=0.8  ?shadows=0  ?bloom=1  ?scale=0.75 (3D render scale)  ?pr=1.5 (pixel-ratio cap)
+//   ?tts=0|1  ?narrator=auto|browser|windows  ?voice=Samantha  ?volume=0.8  ?shadows=0  ?bloom=1  ?scale=0.75 (3D render scale)  ?pr=1.5 (pixel-ratio cap)
 //   ?ws=ws://host:port/ws  ?debug=1 (fps counter)  ?turn=12-18 (seconds between gate calls)  ?bg=#203040 (page bg)
 
 export const DEFAULTS = {
@@ -16,7 +16,7 @@ export const DEFAULTS = {
     turnMin: 12,              // seconds between two people being called to the gate (random in [min, max])
     turnMax: 18,
     firstCallDelay: 2.5,      // when the queue was empty, how soon the first person walks up
-    maxQueueShown: 8,         // characters drawn in the line (the rest are counted on a sign)
+    maxQueueShown: 10,        // characters drawn in the line (max 17) (the rest are counted on a sign)
     maxCitizensShown: 24,     // characters drawn in the town square
     rejoinCooldown: 20,       // seconds before a DENIED viewer may !join again
   },
@@ -27,7 +27,8 @@ export const DEFAULTS = {
   },
   likes: { perLantern: 30 },  // likes needed to light the next lantern (12 lanterns along the street)
   tts: {
-    enabled: true,            // narrator voice (browser speechSynthesis)
+    enabled: true,            // narrator voice on/off
+    engine: 'auto',           // 'auto' | 'browser' (speechSynthesis) | 'windows' (server /tts → into the stream audio) — see audio.js
     voice: '',                // part of a voice name, e.g. "Google UK English Male", "David", "Zira" ('' = default)
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 110,            // longest comment read aloud (longer ones are cut)
@@ -98,6 +99,7 @@ function urlOverrides() {
   const o = { tts: {}, graphics: {}, timings: {}, sound: {} };
   if (q.has('tts')) o.tts.enabled = q.get('tts') !== '0';
   if (q.has('voice')) o.tts.voice = q.get('voice');
+  if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|browser|windows
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
   if (q.has('shadows')) o.graphics.shadows = q.get('shadows') !== '0';
   if (q.has('bloom')) o.graphics.bloom = q.get('bloom') === '1';
@@ -105,7 +107,7 @@ function urlOverrides() {
   if (q.has('scale')) o.graphics.renderScale = Math.max(0.3, Math.min(2, +q.get('scale') || 1));
   if (q.has('pr')) o.graphics.maxPixelRatio = Math.max(0.5, Math.min(3, +q.get('pr') || 1));
   if (q.has('turn')) { const [a, b] = q.get('turn').split('-').map(Number); if (a) { o.timings.turnMin = a; o.timings.turnMax = b || a; } }
-  if (q.has('join')) o.joinMode = q.get('join') === 'command' ? 'command' : 'any';
+  if (q.has('join')) o.joinMode = ['command', '!join', 'require', '1', 'true'].includes(q.get('join').toLowerCase()) ? 'command' : 'any';
   return JSON.parse(JSON.stringify(o));
 }
 
