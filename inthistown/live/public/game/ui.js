@@ -62,7 +62,7 @@ export class UI {
     s.textContent = text; s.className = kind + ' show';
     // the game takes it down on its own clock (stampOut); this is only a fallback so it can never get stuck
     clearTimeout(this._stampT);
-    this._stampT = setTimeout(() => this.stampOut(), 9000);
+    this._stampT = setTimeout(() => this.stampOut(), 30000);
   }
   stampOut() { clearTimeout(this._stampT); if (this.el.stamp.classList.contains('show')) this.el.stamp.classList.add('out'); }
   /** "HUSS!" words popping around the stamp, timed to the sample triplet */

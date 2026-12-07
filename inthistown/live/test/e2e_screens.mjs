@@ -184,9 +184,11 @@ await tap(C, '[data-action="deny"]');
 await verdict(P);
 check(/host says NO/i.test(await G(P, () => document.querySelector('#rule .why').textContent)), 'control page DENY overrode the verdict');
 // shoot while they are in the air (game time, not wall time: SwiftShader runs the game slower than real time)
-await until(P, () => (window.__overlay.game.current?.actor?.lift || 0) > 2.2);
-check(await G(P, () => document.getElementById('stamp').textContent === 'DENIED'), 'DENIED stamp shown while the catapult fires');
+// The game is frozen for the screenshot (a 1080x1920 capture takes longer than the flight on a CPU renderer).
+await until(P, () => { const g = window.__overlay.game; if ((g.current?.actor?.lift || 0) > 2.2) { g.__update = g.update; g.update = () => {}; return true; } return false; });
+check(await G(P, () => stampShown() && document.getElementById('stamp').textContent === 'DENIED'), 'DENIED stamp shown while the catapult fires');
 await snap(P, '07_denied_catapult');
+await G(P, () => { const g = window.__overlay.game; g.update = g.__update; delete g.__update; });
 await until(P, () => !window.__overlay.game.current);
 
 // turn 4: host presses SKIP
