@@ -3,8 +3,8 @@
 An interactive game for your TikTok LIVE. Viewers type **!join** and become a little toy-block character.
 Characters queue along a sunny street, and every 12–18 seconds the next one walks up to the big town gate
 (faster when the line is long: see [pacing](#the-game-used-by-the-overlay)). Their latest comment types out in a
-speech bubble and a narrator reads it. **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
-town, pineapple pizza people sleep outside"), and they're either **ACCEPTED** (gate opens, confetti, dance, HUSS!)
+speech bubble and is read out in full, in their own voice. **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
+town, pineapple pizza people sleep outside. Access denied!"), and they're either **ACCEPTED** (gate opens, confetti, one short HUSS)
 or **DENIED** (catapulted out of town). Prefer an honest game? Set `"judge": "rules"`: a random town rule ("In this
 town… only names with the letter E get in!") is shown first as **TONIGHT'S RULE**, it is **really checked** against
 the viewer's name and comment, and Gus only comments on the outcome.
@@ -67,9 +67,13 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
 ### The gate: comment, answer, verdict
 
 1. The visitor walks up. Their **comment types out** on the entry card and in huge karaoke captions, and the
-   camera **zooms in on the message** (`camera.cinematic`). The narrator reads it out first.
-2. **Gus answers.** Every answer starts with **"In this town…"**, is at most ~18 words, family-friendly, and
-   answers what they wrote ("In this town, geese are VIPs, so your goose walks in first!").
+   camera **zooms in on the message** (`camera.cinematic`). It is read out first, **in full** (in the viewer's own
+   voice): if someone says something weird, the whole weird thing is shown and said, never cut off with "…" (it still
+   goes through the safety filter first; long ones shrink to fit the card, captions page two lines at a time).
+2. **Gus answers.** Every answer starts with **"In this town…"**, is at most ~18 words, family-friendly, answers
+   what they wrote and **ends with the verdict**: "In this town, geese are VIPs. **Welcome to the town!**" /
+   "…**You're in!**" (accepted), "In this town, we don't do that. **Access denied!**" (denied), "…**Straight to
+   jail!**" (jail). There is no separate verdict call-out any more (`tts.speak.verdict` brings it back).
    About **1 visitor in 8** (`ai.guest.every`; spaced out, so never twice in a row and never three in a short run) Gus's cousin **Cousin Dez** answers instead,
    in a warm island accent: "**Ina dis town**, wi nuh tek pineapple pon pizza. No sah!" He is our own character
    (green-and-gold cap, sunglasses), never swears and never makes fun of anyone.
@@ -80,10 +84,11 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
      (`verdicts.jail`). A Rosa or Sunglasses gets them out.
    - **K.O.**: now and then a cartoon BONK instead of the launcher (`verdicts.koChance`, 0.15).
 
-**Everything gets read out**, most important first: verdict > Gus's answer > comments > thank-yous. One visitor's
-lines always come in story order, though: **their comment first, then Gus, then the verdict**, even when they had to
-wait behind another line. If chat is very busy, the oldest and least important lines are dropped instead of piling
-up (`tts.maxPending`), and old lines are skipped rather than read late.
+**Only the main parts are spoken** (see [Sound: calm by default](#sound-calm-by-default)): the viewer's message, Gus's
+answer (with the verdict in it) and a short "Thanks for the gift, Ava!". One voice at a time, in story order:
+**their comment first, then Gus**, even when they had to wait behind another line. If chat is very busy, thank-yous
+and other low-priority lines are dropped instead of piling up (`tts.maxPending`), and old lines are skipped rather
+than read late.
 
 **About the voices:** they are your PC's own text-to-speech voices (Windows or the browser). Cousin Dez is the
 same speech engine with a different voice / pitch (`ai.guest.voice`, `rate`, `pitch`); it is not a real person
@@ -193,6 +198,41 @@ wall on the right (`node test/polish_screens.mjs`, DEMO mode, 1080×1920):
 | Between turns | Viewer at the gate | Over the shoulder onto Gus | ACCEPTED |
 | ![Walk-in](docs/screens/polish/04_walkin_midstride.png) | ![Rosa](docs/screens/polish/05_rosa_arrival.png) | ![VIP](docs/screens/polish/06_vip_red_carpet.png) | ![Denied](docs/screens/polish/07_denied_launch.png) |
 | Walking up to the gate | Rosa arrival | VIP red carpet | DENIED: launched |
+
+### Sound: calm by default
+
+The streamer's feedback after the first Windows test: too many sounds on top of each other (HUSS HUSS HUSS, access
+denied, a voice reading everything). Now **one thing at a time**:
+
+* **Spoken by default: only the main parts.** (1) the viewer's message, in their own voice, their name said at most
+  once; (2) Gus's answer, which **contains the verdict** ("…Access denied!" / "…Welcome to the town!" /
+  "…Straight to jail!"); (3) gift thanks, exactly **"Thanks for the gift, Ava!"** (never the gift's name; several
+  gifts close together are merged: "Thanks for the gifts, Ava and Ben!"; at most one per gifter every 10 s
+  (`tts.thanksEvery`); dropped when someone is already talking). Not spoken any more: role names, "now at the gate",
+  banners ("X skipped the queue!", "Make it rain!"), "is coming in", Rose +1, counters, Gus's blurts, combo lines,
+  citizen / jail call-outs, the separate verdict line. Each can be turned back on under `tts.speak` (below).
+* **The announcer's voice is lighter**: a female / light natural voice (Aria, Jenny, Zira, Hazel… whatever the PC
+  has), a little higher and faster (`tts.announcer.pitch` 1.18, `rate` 1.08). It never uses Gus's or Cousin Dez's
+  voice; Gus (deep, `ai.pitch` 0.7) and Dez each pick a voice nobody else uses when the PC has enough voices. With
+  `?narrator=windows` (Windows voices, no pitch control) the announcer asks the server for a light voice (Zira /
+  Hazel / Aria) by name and its clip plays a little higher (`tts.announcer.wavShift` 1.05); Gus's clip plays a little
+  lower.
+* **One voice at a time.** Every voice (announcer, viewers, Gus, Dez) goes through one shared speech queue; a voice
+  that is still playing is stopped before the next starts. While someone talks, the sound effects are **ducked** to
+  20 % (`sound.duck`).
+* **Fewer, quieter effects.** Effects are at 45 % (`sound.sfxVolume`). The same effect never repeats within 2 s
+  (`sound.repeatGap`), two effects never start closer than 0.6 s (`sound.minGap`), and the stamp / HUSS **never land
+  on a voice**: they wait for the line to finish (up to `sound.stingerWait`, 4 s) or are skipped.
+* **HUSS: one short "huss", only on ACCEPTED**, at most once every 20 s (`sound.hussEvery`), never stacked. The old
+  HUSS! HUSS! HUSS! triplet is `sound.hussStyle: "triplet"` (still rate-limited).
+* **Big gift moments play ONE sound each**: Rosa (a harp), VIP (a fanfare), dance party (the beat), jailbreak (a
+  tada), money rain (one ka-ching), nuke / galaxy (the BOOM). For as long as the effect runs, its other noises
+  (siren, countdown, whistles, cannons, cheers) stay quiet.
+* Chat emotes and the key clicks under typed text are silent by default (`sound.emoteSfx`, `sound.keyClicks`).
+
+`node test/sound_timeline.mjs` runs the demo for ~60 s through the real server, logs every speech line and sound
+effect with a timestamp and checks that nothing overlaps; the last run is in
+[docs/screens/polish/sound_timeline.txt](docs/screens/polish/sound_timeline.txt).
 
 ### Simple by default: the talking, the answer, the gift moment
 
@@ -513,12 +553,12 @@ config.json. The control page will then ask for the PIN.
 
 Gus guards the gate. When a visitor walks up:
 
-1. their comment **types out** in a big bubble (with little key clicks) while the narrator reads it,
+1. their comment **types out** in a big bubble while it is read out (in full, in their own voice),
 2. Gus shows a **"thinking…"** bubble,
 3. his reply types out in **his own bubble** and he says it in a **different, deeper voice**,
 4. he pulls a matching **face and move**: shocked, laughing, disgusted, suspicious, love, confused, angry or
    impressed. Really weird comments get a big **double-take**,
-5. then the verdict.
+5. then the stamp (the verdict is the last words of his line: "…Access denied!" / "…Welcome to the town!").
 
 **Gifts always win.** A 🌹 Rose means ACCEPTED, whatever Gus thought, and Gus reacts to the gift instead.
 His answer is always **one short line starting with "In this town"** (`ai.maxWords`, default 12). Between visits he
@@ -612,7 +652,7 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `judge` | `"ai"` | Who decides at the gate. `"ai"` (default): Gus's vibe check decides and the narrator reads Gus's made-up town rule ("In this town, pineapple pizza people sleep outside"). `"rules"`: the honest town-rule check decides. The rule is picked **first** and shown as the rule card (a comment rule like "say a food!" stays up as **TONIGHT'S RULE** for a few turns so chat can play along), Gus never promises a verdict before the stamp, and afterwards he gives a one-line take on the outcome ("Rules are rules, pal."). `"mix"`: alternate. `"auto"`: `"ai"` when Claude is on, otherwise `"rules"`. `?judge=rules` on the overlay link overrides it. |
+| `judge` | `"ai"` | Who decides at the gate. `"ai"` (default): Gus's vibe check decides; his made-up town rule is his answer, verdict included ("In this town, pineapple pizza people sleep outside. Access denied!"). `"rules"`: the honest town-rule check decides. The rule is picked **first** and shown as the rule card (a comment rule like "say a food!" stays up as **TONIGHT'S RULE** for a few turns so chat can play along), Gus never promises a verdict before the stamp, and afterwards he gives a one-line take on the outcome ("Rules are rules, pal."). `"mix"`: alternate. `"auto"`: `"ai"` when Claude is on, otherwise `"rules"`. `?judge=rules` on the overlay link overrides it. |
 | `ai.provider` | `"builtin"` | `"builtin"` (free, offline) or `"claude"`. |
 | `ai.model` | `"claude-opus-5-5"` | Claude model. `"claude-sonnet-5-5"` / `"claude-haiku-5-5"` are cheaper. |
 | `ai.timeoutMs` | `4000` | Longest wait for Claude before the built-in brain answers instead. |
@@ -620,7 +660,7 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
 | `ai.perUserCooldown` | `20` | Seconds before the same viewer's comment can go to Claude again. |
 | `ai.maxConcurrent` | `3` | Claude calls at the same time (more → built-in brain). |
 | `ai.useClaudeInDemo` | `false` | Let DEMO mode use Claude (costs money). |
-| `ai.voice` | `""` | Part of a voice name for Gus. Empty: any voice that's different from the narrator's. |
+| `ai.voice` | `""` | Part of a voice name for Gus. Empty: a (preferably male) voice that's different from the announcer's and Cousin Dez's. |
 | `ai.rate` / `ai.pitch` | `1.08` / `0.7` | Gus's speaking speed and pitch (lower = deeper). |
 | `ai.blurts.enabled` | `false` | Gus reacts to stand-out chat comments between visits (`?blurts=1` on the overlay link turns them on for a test). |
 | `ai.maxWords` | `12` | Gus's "In this town…" answer: one short punchy line (the first sentence is kept when it fits). |
@@ -702,11 +742,19 @@ refresh the overlay source after changing settings.
 | `tts.engine` | `"auto"` | Which voice plays the narrator. `"browser"`: the browser's own speech voices. `"windows"`: the server makes the line with Windows' built-in voice and the overlay plays it like a sound effect, so it goes **into the stream audio** (OBS "Control audio via OBS"). `"auto"`: `"windows"` inside OBS, otherwise the browser voice if there is one, otherwise `"windows"`. |
 | `tts.voice` | `""` | Part of a voice name, e.g. `"David"`, `"Zira"` or `"Google UK English Male"`. Empty means the default voice. |
 | `tts.volume` / `rate` / `pitch` | `1` / `1.02` / `1` | Narrator loudness, speed and pitch. |
-| `tts.maxChars` | `110` | Longer comments are cut before being read out. |
-| `tts.readComments` | `true` | `false` means the narrator reads rules and verdicts but not viewers' comments. |
-| `sound.volume` | `0.9` | Volume of the sound effects. |
-| `sound.huss` | `true` | Play the real HUSS sample on ACCEPTED. |
-| `sound.sfx` | `true` | Other sound effects (gate creak, boing, drum roll…). |
+| `tts.maxChars` | `240` | Comments are read **in full** up to this many characters (TikTok comments are ~150), after the safety filter. |
+| `tts.readComments` | `true` | `false` means viewers' comments are shown but not read out. |
+| `tts.announcer` | `{ voice: "", pitch: 1.18, rate: 1.08, wavShift: 1.05 }` | The announcer (thank-yous and any optional call-outs): a light / female voice by default (`voice` = part of a name to force one), a bit higher and faster. `wavShift`: Windows voices have no pitch, so the clip plays this much higher (0.9–1.1). |
+| `tts.speak.comments` / `gus` / `thanks` | `true` | The main parts that are spoken: viewers' messages, Gus's answer (verdict included), "Thanks for the gift, <name>!". |
+| `tts.speak.verdict` / `banners` / `jail` / `status` / `censored` | `false` | Extra lines, off by default: the separate "ACCEPTED as …!" call-out, gift banners ("X skipped the queue!", "Make it rain!", rule cards), jail / citizen call-outs, "X wants to get in!" / "Next!", "X's comment got censored!". `true` turns one back on. |
+| `tts.thanksEvery` | `10` | At most one spoken thank-you per gifter every this many seconds (gifts close together are merged into one line). |
+| `sound.volume` | `0.9` | Master volume (effects and voices). |
+| `sound.sfx` / `sfxVolume` | `true` / `0.45` | Sound effects on / off and their loudness (0–1). |
+| `sound.huss` / `hussEvery` / `hussStyle` / `hussVolume` | `true` / `20` / `"one"` / `0.7` | The real HUSS sample on ACCEPTED: at most one every `hussEvery` seconds, one short take (`"triplet"` = the old HUSS! HUSS! HUSS!). `false` = never. |
+| `sound.duck` | `0.2` | Effects drop to this level while someone talks. |
+| `sound.repeatGap` / `minGap` | `2` / `0.6` | The same effect at most once per `repeatGap` s; any two effects at least `minGap` s apart. |
+| `sound.stingerWait` | `4` | The stamp / HUSS wait up to this many seconds for a voice to finish, else they are skipped (never on top of a voice). |
+| `sound.emoteSfx` / `keyClicks` | `false` / `false` | Chat-emote sounds and the typing key clicks. |
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
 | `graphics.preset` | `"high"` | `"low"` for a weak PC or laptop: no shadows, no antialias, render scale 0.8, half the particles and confetti (`fxScale` 0.5), at most 14 citizens drawn. Any `graphics` key you set yourself still wins. `?preset=low` on the overlay link does the same. See [Performance](#performance). |
 | `graphics.fxScale` | `1` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
@@ -1030,6 +1078,12 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                + test/ceremony_roles.test.mjs: requested roles are deterministic and family-safe
                                + test/voices.test.mjs: per-viewer voice pick is deterministic, prefers natural
                                English voices, avoids Gus's voice, keeps pitch/rate in range
+                               + test/sound_calm.test.mjs: "Thanks for the gift, <name>!" never names the gift,
+                               merges names, one per gifter per 10 s, dropped while busy; the verdict is inside
+                               Gus's line (no separate call-out); a 150+ character comment is shown and spoken in
+                               full after the safety filter; the speech queue never overlaps and drops thanks
+                               under load; HUSS rate limit; effect gate (repeat / crowded / gift moments); the
+                               stamp waits for the voice; the announcer's light voice pick
                                LIVE state faked server-side, that simulated gifts are refused and HOST test
                                buttons only ever relay as HOST controls
                                + test/safety_rules.test.mjs: the viewer-comment path (swears / injection /
@@ -1038,6 +1092,10 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                sound-alike swears; Gus never quotes them), judge "rules" (no verdict promised
                                before the stamp, Gus's outcome line), judge default "ai", the "low" preset
                                + the AI tests below (brain, Claude mock, Claude through the real server)
+node test/sound_timeline.mjs   ~60 s demo through the real server with every speech line and sound effect logged
+                               (window.__ittAudioHook) and checked: one voice at a time, no stamp / HUSS on a
+                               voice, HUSS spacing, thanks text, a long comment read in full, DEMO badge. Writes
+                               docs/screens/polish/sound_timeline.txt
 node test/qa_session.mjs [dir] the QA integration run: a whole scripted stream through the real server in
                                headless Chromium at 1080x1920: judge rules → ai → mix, accepts + denies,
                                chat emotes (cooldown, non-citizens), every gift tier with start latency,

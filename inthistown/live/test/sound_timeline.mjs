@@ -172,7 +172,8 @@ for (const e of log) {
     case 'sfx': s = `sfx  ${e.name}${e.ducked ? ' (ducked under voice)' : ''}`; break;
     case 'sfx-wait': s = `sfx  ${e.name} waits for the voice to finish`; break;
     case 'sfx-skip': s = `sfx  ${e.name} skipped (${e.why})`; break;
-    case 'moment': s = `MOMENT ${e.name} (${e.sec} s: only its own sound)`; break;
+    case 'moment': s = `MOMENT ${e.name} (up to ${e.sec} s: only its own sound)`; break;
+    case 'moment-end': s = `MOMENT ${e.name} over`; break;
     case 'signature': s = `sfx  ★ ${e.name} (the moment's one sound)`; break;
     case 'duck-on': case 'duck-off': s = e.type; break;
     case 'gate': s = `— gate: ${e.who ? e.who + ' · ' + e.phase + (e.outcome ? ' · ' + e.outcome : '') : e.phase + ' (' + e.queue + ' waiting' + (e.holds ? ', a gift effect holds the gate' : '') + ')'}`; break;
