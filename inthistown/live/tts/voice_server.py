@@ -361,7 +361,7 @@ def main():
           'f0': v.f0, 'threads': v.threads, 'sr': SR, 'loadMs': v.load_ms, 'warmMs': warm_ms, 'rtf': round(rtf, 3),
           'python': sys.version.split()[0]})
     for line in sys.stdin:
-        line = line.strip()
+        line = line.lstrip('\ufeff').strip()   # Windows PowerShell 5.1 puts a byte-order mark before piped text
         if not line:
             continue
         try:

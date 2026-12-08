@@ -30,9 +30,12 @@ function wavInfo(file) {
 }
 
 test('real neural voice: loads, says every kind of line in ONE voice, cache makes a repeat instant', { skip, timeout: 240000 }, async (t) => {
-  nv = new NeuralVoice({ cacheDir });
+  nv = new NeuralVoice({ cfg: { engine: 'local' }, cacheDir });   // local Kokoro (never the paid cloud voice in a test)
   nv.start();
-  assert.equal(await nv.whenSettled(180000), 'ready', nv.reason);
+  const settled = await nv.whenSettled(180000);
+  // a PC too slow to talk live (the maxRtf check) is the fallback working, not a broken voice
+  if (settled === 'failed' && /too slow for the neural voice/.test(nv.reason || '')) { t.skip(`this PC: ${nv.reason}`); return; }
+  assert.equal(settled, 'ready', nv.reason);
   const st = nv.status();
   t.diagnostic(`model ${st.model}, ${st.threads} threads, warm-up ~${st.rtf}x real time`);
   const lines = [
