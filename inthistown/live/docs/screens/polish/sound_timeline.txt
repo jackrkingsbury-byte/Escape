@@ -1,173 +1,176 @@
 In This Town LIVE — sound timeline (60 s demo, real server, builtin Gus, browser voices stand-in)
-generated 2026-12-08T17:13:33.640Z · node test/sound_timeline.mjs
+generated 2026-12-08T18:40:04.931Z · node test/sound_timeline.mjs
 
 SUMMARY
   voice lines spoken ........ 6 (thanks: 2; max one at a time: yes)
   lines muted by tts.speak .. 3 (rosa, banners)
   lines dropped under load .. 0 (thanks dropped while busy: 0)
-  sound effects played ...... whoosh×2 fx:swoon×1 pop×4 fx:harp×1 stamp×2 fx:land×1 fx:tada×1 townSting×1 boing×1 ding×1 fx:kaChing×1 fx:boom×1
-  effects held back ......... repeat×8 voice-still-talking×2 crowded×2 moment×45
+  sound effects played ...... whoosh×3 chime×1 pop×3 fx:harp×1 stamp×2 townSting×1 boing×1 ding×1 fx:kaChing×1 fx:boom×1
+  effects held back ......... repeat×10 voice-still-talking×6 crowded×1 moment×46
   HUSS ...................... 0 (gaps: -)
   stamp / HUSS on a voice ... 0
   long comment read in full . yes (166 chars)
   caption start vs voice .... avg 1 ms, max |1| ms (n=4)  (limit 150 ms)
-  caption end vs voice end .. avg 0 ms, max |1| ms (n=4)
+  caption end vs voice end .. avg 0 ms, max |0| ms (n=4)
   sfx over a voice .......... 0
-  stamp after Gus ends ...... 859 ms, 754 ms
-  town sting → Gus voice .... 161 ms  (target 120 ms)
+  stamp after Gus ends ...... 906 ms, 757 ms
+  town sting → Gus voice .... 160 ms  (target 120 ms)
   DEMO badge ................ DEMO
   CHECKS .................... all passed
 
 TIMELINE (seconds from page ready; VOICE = what is audible, speech-* = the queue, sfx = an effect that played)
   0.04  — gate: idle (0 waiting)
-  0.26  — gate: idle (1 waiting)
-  0.56  — gate: idle (2 waiting)
-  1.25  — gate: Kai · walk
-  6.39  sfx  whoosh
-  6.40  duck-on
-  6.40  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Kai says: okay so my grandma said if I ask nicely the gatekeeper lets me in, and I brought my pet goose Gerald, three snacks, a tiny umbrella and a song about pigeons"
-  6.43  — gate: Kai · speak
-  6.43  caption ▶ viewer "okay so my grandma said if I ask nicely the gatekeeper lets "
-  9.05  sfx  pop waits for the voice to finish
-  9.17  sfx  pop skipped (repeat)
-  9.70  sfx  pop skipped (repeat)
- 11.15  sfx  pop skipped (voice-still-talking)
- 16.49  VOICE ■ (done)
- 16.49  caption ■ viewer
- 16.49  duck-off
- 17.11  — gate: Kai · think · accept
- 17.42  sfx  fx:swoon
- 17.43  duck-on
- 17.43  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, we let in authors. Please sign my clipboard. You're in!"
- 17.47  caption ▶ gus "In this town, we let in authors. Please sign my clipboard. Y"
+  0.25  — gate: idle (1 waiting)
+  0.49  — gate: idle (2 waiting)
+  1.15  — gate: Kai · walk
+  6.32  sfx  whoosh
+  6.33  duck-on
+  6.33  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Kai says: okay so my grandma said if I ask nicely the gatekeeper lets me in, and I brought my pet goose Gerald, three snacks, a tiny umbrella and a song about pigeons"
+  6.38  caption ▶ viewer "okay so my grandma said if I ask nicely the gatekeeper lets "
+  6.38  — gate: Kai · speak
+  9.07  sfx  pop waits for the voice to finish
+  9.18  sfx  pop skipped (repeat)
+  9.69  sfx  pop skipped (repeat)
+ 11.17  sfx  pop skipped (voice-still-talking)
+ 13.21  sfx  chime waits for the voice to finish
+ 15.29  sfx  chime skipped (voice-still-talking)
+ 16.47  VOICE ■ (done)
+ 16.50  caption ■ viewer
+ 16.50  duck-off
+ 17.12  — gate: Kai · think · accept
+ 17.27  sfx  chime
+ 17.41  sfx  ding skipped (crowded)
+ 17.42  duck-on
+ 17.42  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, we let in authors. Please sign my clipboard. Welcome to the town!"
+ 17.46  caption ▶ gus "In this town, we let in authors. Please sign my clipboard. W"
  17.57  — gate: Kai · react · accept
- 17.94  sfx  boing skipped (crowded)
- 21.98  VOICE ■ (done)
- 22.04  caption ■ gus
- 22.04  duck-off
- 22.05  sfx  pop
- 22.05  speech muted [rosa] "Ruby skipped the queue!"
- 22.05  MOMENT rosa (up to 4 s: only its own sound)
- 22.05  sfx  ★ rosa (the moment's one sound)
- 22.05  sfx  fx:harp
- 22.05  sfx  chime skipped (moment:rosa)
- 22.89  MOMENT verdict (up to 1.6 s: only its own sound)
- 22.89  sfx  stamp
- 22.90  sfx  fanfare skipped (moment:verdict)
- 22.95  — gate: Kai · verdict · accept
- 23.13  sfx  stamp skipped (repeat)
- 23.60  sfx  stamp skipped (repeat)
- 23.93  duck-on
- 23.93  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gifts, Mia and Ben!"
- 23.93  sfx  pop skipped (moment:verdict)
- 23.97  sfx  chime skipped (moment:verdict)
- 23.97  MOMENT gag (up to 6 s: only its own sound)
- 24.17  sfx  fx:whistle skipped (moment:gag)
- 24.35  sfx  fx:boom skipped (moment:gag)
- 24.35  sfx  fx:tada skipped (moment:gag)
- 24.91  sfx  pop skipped (moment:gag)
- 25.38  sfx  fanfare skipped (moment:gag)
- 26.19  MOMENT gag over
- 26.33  sfx  fx:land waits for the voice to finish
- 26.33  sfx  fx:tada waits for the voice to finish
- 26.70  VOICE ■ (done)
- 26.81  duck-off
- 26.81  sfx  fx:land
- 26.81  sfx  fx:tada
- 26.86  sfx  whoosh skipped (crowded)
- 29.95  sfx  pop
- 30.19  sfx  pop skipped (repeat)
- 30.31  — gate: idle (9 waiting)
- 30.98  — gate: idle (10 waiting)
- 31.43  — gate: Ava · walk
- 32.93  sfx  whoosh
- 32.93  duck-on
- 32.93  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Ava says: i bring cookies for everyone in town"
- 32.97  caption ▶ viewer "i bring cookies for everyone in town"
- 32.97  — gate: Ava · speak
- 34.52  sfx  pop waits for the voice to finish
- 36.16  VOICE ■ (done)
- 36.20  caption ■ viewer
- 36.20  duck-off
- 36.25  sfx  pop
- 36.70  — gate: Ava · think · deny
- 37.16  sfx  townSting
- 37.34  — gate: Ava · react · deny
- 37.78  sfx  townSting ends
- 37.90  sfx  boing
- 37.90  duck-on
- 37.90  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, you can't bring cookies without enough for the guard. Access denied!"
- 37.95  caption ▶ gus "In this town, you can't bring cookies without enough for the"
- 39.98  sfx  pop waits for the voice to finish
- 40.02  sfx  pop skipped (repeat)
- 42.00  sfx  pop skipped (voice-still-talking)
- 43.25  VOICE ■ (done)
- 43.30  caption ■ gus
- 43.30  duck-off
- 44.05  MOMENT verdict (up to 1.6 s: only its own sound)
- 44.05  sfx  stamp
- 44.19  — gate: Ava · verdict · deny
- 44.33  sfx  stamp skipped (repeat)
- 44.69  sfx  whoosh skipped (moment:verdict)
- 44.69  sfx  pop skipped (moment:verdict)
- 44.69  sfx  fx:fizz skipped (moment:verdict)
- 44.69  sfx  stamp skipped (repeat)
- 45.01  duck-on
- 45.01  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gift, Mia!"
- 45.56  sfx  fx:boom skipped (moment:verdict)
- 45.56  sfx  whoosh skipped (moment:verdict)
+ 17.88  sfx  boing waits for the voice to finish
+ 18.21  sfx  pop waits for the voice to finish
+ 20.00  sfx  boing skipped (voice-still-talking)
+ 20.29  sfx  pop skipped (voice-still-talking)
+ 22.04  sfx  pop waits for the voice to finish
+ 22.04  speech muted [rosa] "Ruby skipped the queue!"
+ 22.04  MOMENT rosa (up to 2.5 s: only its own sound)
+ 22.04  sfx  signature:rosa waits for the voice to finish
+ 22.04  sfx  chime skipped (moment:rosa)
+ 22.52  VOICE ■ (done)
+ 22.56  caption ■ gus
+ 22.56  duck-off
+ 22.63  sfx  pop
+ 22.63  sfx  ★ rosa (the moment's one sound)
+ 22.63  sfx  fx:harp
+ 23.22  sfx  whoosh skipped (moment:rosa)
+ 23.26  sfx  chime skipped (moment:rosa)
+ 23.46  MOMENT verdict (up to 1.6 s: only its own sound)
+ 23.46  sfx  stamp
+ 23.47  sfx  fanfare skipped (moment:verdict)
+ 23.58  — gate: Kai · verdict · accept
+ 23.70  sfx  stamp skipped (repeat)
+ 24.06  duck-on
+ 24.06  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gifts, Mia and Ben!"
+ 24.10  sfx  fx:clank skipped (moment:verdict)
+ 24.20  sfx  fx:clank skipped (moment:verdict)
+ 24.22  sfx  stamp skipped (repeat)
+ 24.42  sfx  fx:land skipped (moment:verdict)
+ 24.42  sfx  fx:tada skipped (moment:verdict)
+ 24.46  sfx  chime skipped (moment:verdict)
+ 24.46  MOMENT gag (up to 6 s: only its own sound)
+ 24.78  sfx  fx:boom skipped (moment:gag)
+ 24.78  sfx  fx:tada skipped (moment:gag)
+ 25.32  sfx  pop skipped (moment:gag)
+ 25.83  sfx  fanfare skipped (moment:gag)
+ 26.61  MOMENT gag over
+ 26.83  VOICE ■ (done)
+ 26.93  duck-off
+ 27.30  sfx  whoosh
+ 30.57  sfx  pop
+ 30.62  — gate: idle (13 waiting)
+ 31.96  — gate: Ava · walk
+ 33.32  sfx  whoosh
+ 33.33  duck-on
+ 33.33  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Ava says: i bring cookies for everyone in town"
+ 33.36  caption ▶ viewer "i bring cookies for everyone in town"
+ 33.36  — gate: Ava · speak
+ 34.94  sfx  pop waits for the voice to finish
+ 36.22  sfx  pop skipped (repeat)
+ 36.55  VOICE ■ (done)
+ 36.59  caption ■ viewer
+ 36.59  duck-off
+ 36.67  sfx  pop
+ 37.14  — gate: Ava · think · deny
+ 37.57  sfx  townSting
+ 37.80  — gate: Ava · react · deny
+ 38.19  sfx  townSting ends
+ 38.24  sfx  pop skipped (repeat)
+ 38.29  sfx  boing
+ 38.30  duck-on
+ 38.30  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, you can't bring cookies without enough for the guard. Access denied!"
+ 38.35  caption ▶ gus "In this town, you can't bring cookies without enough for the"
+ 40.04  sfx  pop waits for the voice to finish
+ 41.22  sfx  pop skipped (repeat)
+ 42.17  sfx  pop skipped (voice-still-talking)
+ 43.60  VOICE ■ (done)
+ 43.64  caption ■ gus
+ 43.64  duck-off
+ 44.39  MOMENT verdict (up to 1.6 s: only its own sound)
+ 44.39  sfx  stamp
+ 44.62  sfx  stamp skipped (repeat)
+ 44.62  — gate: Ava · verdict · deny
+ 45.04  sfx  whoosh skipped (moment:verdict)
+ 45.04  sfx  creak skipped (moment:verdict)
+ 45.04  sfx  stamp skipped (repeat)
+ 45.18  duck-on
+ 45.18  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gifts, Lil Yeti1, Mia and Ava!"
+ 45.72  sfx  boing skipped (moment:verdict)
+ 45.72  sfx  whoosh skipped (moment:verdict)
  46.02  sfx  pop waits for the voice to finish
- 47.07  sfx  ding waits for the voice to finish
- 47.18  MOMENT money (up to 25 s: only its own sound)
- 47.18  sfx  signature:money waits for the voice to finish
- 47.18  speech muted [banners] "Money money money!"
- 47.22  VOICE ■ (done)
- 47.35  duck-off
- 47.35  — gate: idle (19 waiting, a gift effect holds the gate)
- 47.45  sfx  pop
- 47.45  sfx  ding
- 47.45  sfx  ★ money (the moment's one sound)
- 47.45  sfx  fx:kaChing
- 47.85  sfx  fx:cheer skipped (moment:money)
- 47.90  sfx  fx:kaChing skipped (moment:money)
- 47.90  sfx  fx:cannon skipped (moment:money)
- 48.04  — gate: idle (21 waiting, a gift effect holds the gate)
+ 46.32  sfx  pop skipped (repeat)
+ 47.13  sfx  ding waits for the voice to finish
+ 47.20  — gate: idle (16 waiting, a gift effect holds the gate)
+ 47.29  MOMENT money (up to 25 s: only its own sound)
+ 47.29  sfx  signature:money waits for the voice to finish
+ 47.29  speech muted [banners] "Money money money!"
+ 47.46  — gate: idle (18 waiting, a gift effect holds the gate)
+ 47.96  sfx  fx:cheer skipped (moment:money)
+ 48.02  sfx  fx:kaChing skipped (moment:money)
+ 48.02  sfx  fx:cannon skipped (moment:money)
+ 48.08  sfx  pop skipped (voice-still-talking)
+ 48.59  VOICE ■ (done)
+ 48.66  duck-off
+ 48.84  sfx  ding
+ 48.84  sfx  ★ money (the moment's one sound)
+ 48.84  sfx  fx:kaChing
  48.85  sfx  fx:kaChing skipped (moment:money)
  48.85  sfx  fx:cannon skipped (moment:money)
- 48.93  sfx  pop skipped (moment:money)
- 49.62  sfx  fx:kaChing skipped (moment:money)
- 49.62  sfx  fx:cannon skipped (moment:money)
- 50.19  sfx  fx:kaChing skipped (moment:money)
- 50.19  sfx  fx:cannon skipped (moment:money)
- 50.99  sfx  fx:kaChing skipped (moment:money)
- 50.99  sfx  fx:cannon skipped (moment:money)
- 51.15  — gate: idle (22 waiting, a gift effect holds the gate)
- 51.94  sfx  fx:kaChing skipped (moment:money)
- 51.94  sfx  fx:cannon skipped (moment:money)
- 52.06  — gate: idle (23 waiting, a gift effect holds the gate)
- 52.85  sfx  fx:kaChing skipped (moment:money)
- 52.85  sfx  fx:cannon skipped (moment:money)
- 53.45  sfx  fx:kaChing skipped (moment:money)
- 53.45  sfx  fx:cannon skipped (moment:money)
- 54.09  sfx  pop skipped (moment:money)
- 54.09  — gate: idle (25 waiting, a gift effect holds the gate)
- 54.97  — gate: idle (26 waiting, a gift effect holds the gate)
- 55.45  sfx  fx:cannon skipped (moment:money)
- 55.95  sfx  pop skipped (moment:money)
- 56.27  sfx  fx:land skipped (moment:money)
- 56.94  MOMENT money over
- 56.94  MOMENT galaxy (up to 45 s: only its own sound)
- 56.94  sfx  fx:siren skipped (moment:galaxy)
- 56.94  sfx  fx:cosmic skipped (moment:galaxy)
- 56.94  speech muted [banners] "Galaxy nuke from Omar!"
- 56.95  sfx  fx:fizz skipped (moment:galaxy)
- 57.07  sfx  fx:tick skipped (moment:galaxy)
- 57.87  sfx  fx:tick skipped (moment:galaxy)
- 57.96  sfx  pop skipped (moment:galaxy)
- 58.01  — gate: idle (27 waiting, a gift effect holds the gate)
- 58.13  sfx  fx:whistle skipped (moment:galaxy)
- 58.75  sfx  fx:tick skipped (moment:galaxy)
- 59.01  sfx  pop skipped (moment:galaxy)
- 59.64  sfx  ★ boom (the moment's one sound)
- 59.64  sfx  fx:boom
- 59.90  — gate: idle (0 waiting, a gift effect holds the gate)
+ 49.48  sfx  fx:kaChing skipped (moment:money)
+ 49.48  sfx  fx:cannon skipped (moment:money)
+ 50.24  sfx  fx:kaChing skipped (moment:money)
+ 50.24  sfx  fx:cannon skipped (moment:money)
+ 51.00  sfx  fx:kaChing skipped (moment:money)
+ 51.00  sfx  fx:cannon skipped (moment:money)
+ 51.42  — gate: idle (20 waiting, a gift effect holds the gate)
+ 51.77  sfx  fx:kaChing skipped (moment:money)
+ 51.77  sfx  fx:cannon skipped (moment:money)
+ 52.41  sfx  fx:kaChing skipped (moment:money)
+ 52.41  sfx  fx:cannon skipped (moment:money)
+ 53.22  sfx  fx:kaChing skipped (moment:money)
+ 53.22  sfx  fx:cannon skipped (moment:money)
+ 53.84  sfx  fx:kaChing skipped (moment:money)
+ 53.84  sfx  fx:cannon skipped (moment:money)
+ 54.04  sfx  pop skipped (moment:money)
+ 55.55  sfx  fx:cannon skipped (moment:money)
+ 56.34  sfx  fx:land skipped (moment:money)
+ 56.98  MOMENT money over
+ 56.98  MOMENT galaxy (up to 45 s: only its own sound)
+ 56.98  sfx  fx:siren skipped (moment:galaxy)
+ 56.98  sfx  fx:cosmic skipped (moment:galaxy)
+ 56.98  speech muted [banners] "Galaxy nuke from Omar!"
+ 56.98  sfx  fx:fizz skipped (moment:galaxy)
+ 57.05  sfx  fx:tick skipped (moment:galaxy)
+ 57.24  — gate: idle (21 waiting, a gift effect holds the gate)
+ 57.96  sfx  fx:tick skipped (moment:galaxy)
+ 58.20  sfx  fx:whistle skipped (moment:galaxy)
+ 58.78  sfx  fx:tick skipped (moment:galaxy)
+ 59.65  sfx  ★ boom (the moment's one sound)
+ 59.65  sfx  fx:boom
+ 59.89  — gate: idle (0 waiting, a gift effect holds the gate)

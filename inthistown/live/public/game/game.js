@@ -876,7 +876,12 @@ export class Game {
     this.lastTurnHussed = false;
     // thanks / the Rosa line wait for a CALM moment: no gate turn talking (between turns, or after the verdict)
     if (this.narrator) this.narrator.calm = () => { const T = this.current; return !T || T.cancelled || T.phase === 'verdict' || T.phase === 'walk'; };
-    if (typeof window !== 'undefined') window.addEventListener('itt:focus', (e) => { this.camFocus = e?.detail?.target || 'none'; });
+    if (typeof window !== 'undefined') window.addEventListener('itt:focus', (e) => {
+      // the card's unfocus arrives a tick late (setTimeout 0): it must not undo the game's own Gus close-up
+      const t = e?.detail?.target || 'none';
+      if (t === 'none' && this.camFocus === 'gus') return;
+      this.camFocus = t;
+    });
   }
   /**
    * The viewer's own voice for reading their comment: hash(username) → one of the available voices (natural / English

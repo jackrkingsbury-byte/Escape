@@ -188,6 +188,8 @@ test('J. turn-taking: viewer two-shot → a silent beat while the camera moves �
   assert.ok(iViewer > 0 && iGus > iViewer && iBeat > iGus && iSay > iBeat && iStamp > iSay, 'order of the turn');
   assert.match(main, /viewer: S\(/); assert.match(main, /gus: S\(\[-0\.25, 1\.62, -1\.15\]/);
   assert.match(SRC('ceremony.js'), /pill/i, 'the caption has a name pill');
+  // the card's late unfocus (setTimeout 0, fired just after camFocus = 'gus') must not undo Gus's close-up
+  assert.match(game, /if \(t === 'none' && this\.camFocus === 'gus'\) return;/);
 });
 
 // ── K / L. lighter world, no towers behind Gus ───────────────────────────────────────────────────────────────────

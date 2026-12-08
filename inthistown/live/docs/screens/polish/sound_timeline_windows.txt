@@ -1,187 +1,156 @@
 In This Town LIVE — sound timeline (60 s demo, real server, builtin Gus, ?narrator=windows path: /tts WAV stand-in played through WebAudio)
-generated 2026-12-08T17:12:26.260Z · node test/sound_timeline.mjs
+generated 2026-12-08T18:41:07.815Z · node test/sound_timeline.mjs
 
 SUMMARY
   voice lines spoken ........ 8 (thanks: 2; max one at a time: yes)
   lines muted by tts.speak .. 2 (rosa, banners)
-  lines dropped under load .. 0 (thanks dropped while busy: 3)
-  sound effects played ...... whoosh×3 fx:swoon×1 pop×6 fx:harp×1 stamp×3 chime×1 fx:tweet×1 ding×1 fx:cannon×1 fx:boom×1 fx:kaChing×1
-  effects held back ......... repeat×13 voice-still-talking×5 crowded×2 moment×30
+  lines dropped under load .. 0 (thanks dropped while busy: 0)
+  sound effects played ...... whoosh×4 pop×5 fx:harp×1 stamp×3 ding×1 fx:land×1 fx:tada×1 boing×1 fanfare×2 fx:kaChing×1
+  effects held back ......... repeat×11 voice-still-talking×4 moment×16
   HUSS ...................... 0 (gaps: -)
   stamp / HUSS on a voice ... 0
   long comment read in full . yes (166 chars)
-  caption start vs voice .... avg 0 ms, max |1| ms (n=6)  (limit 150 ms)
-  caption end vs voice end .. avg 0 ms, max |0| ms (n=6)
+  caption start vs voice .... avg 1 ms, max |1| ms (n=6)  (limit 150 ms)
+  caption end vs voice end .. avg 0 ms, max |1| ms (n=6)
   sfx over a voice .......... 0
-  stamp after Gus ends ...... 852 ms, 787 ms, 754 ms
+  stamp after Gus ends ...... 891 ms, 745 ms, 770 ms
   town sting → Gus voice .... - (no sting this run)  (target 120 ms)
   /tts requests ............. 8 (voices: Microsoft Zira Desktop r1.08 · Microsoft David Desktop r1.08)
-  WAV ready when said ....... fetch→play avg 153 ms, max 562 ms (prefetched lines ≈ 0; a cold /tts takes 350 ms here)
+  WAV ready when said ....... fetch→play avg 155 ms, max 615 ms (prefetched lines ≈ 0; a cold /tts takes 350 ms here)
   DEMO badge ................ DEMO
   CHECKS .................... all passed
 
 TIMELINE (seconds from page ready; VOICE = what is audible, speech-* = the queue, sfx = an effect that played)
-  0.04  — gate: idle (0 waiting)
-  0.25  — gate: idle (1 waiting)
-  0.53  — gate: idle (2 waiting)
-  1.21  — gate: Kai · walk
-  6.06  sfx  whoosh
-  6.06  duck-on
-  6.06  VOICE ▶ [narrator windows 9.6 s, fetch 0 ms] "Kai says: okay so my grandma said if I ask nicely the gateke"
-  6.06  caption ▶ viewer "okay so my grandma said if I ask nicely the gatekeeper lets "
-  6.25  — gate: Kai · speak
-  9.02  sfx  pop waits for the voice to finish
-  9.13  sfx  pop skipped (repeat)
-  9.44  sfx  pop skipped (repeat)
- 11.13  sfx  pop skipped (voice-still-talking)
- 11.24  sfx  pop waits for the voice to finish
- 13.33  sfx  pop skipped (voice-still-talking)
- 15.67  VOICE ■ narrator
- 15.67  caption ■ viewer
- 15.67  duck-off
- 16.31  — gate: Kai · think · deny
- 16.60  sfx  fx:swoon
- 16.61  duck-on
- 16.77  VOICE ▶ [gus windows 5.23 s, fetch 159 ms] "In this town, comments have a word limit. You broke it twice"
- 16.77  caption ▶ gus "In this town, comments have a word limit. You broke it twice"
- 16.77  — gate: Kai · react · deny
- 17.12  sfx  boing skipped (crowded)
- 19.29  sfx  pop waits for the voice to finish
- 21.30  sfx  pop skipped (voice-still-talking)
- 21.30  sfx  pop waits for the voice to finish
- 22.03  sfx  pop skipped (repeat)
+  0.05  — gate: idle (1 waiting)
+  0.50  — gate: idle (2 waiting)
+  1.16  — gate: Kai · walk
+  6.36  sfx  whoosh
+  6.37  duck-on
+  6.37  VOICE ▶ [narrator windows 9.6 s, fetch 0 ms] "Kai says: okay so my grandma said if I ask nicely the gateke"
+  6.37  caption ▶ viewer "okay so my grandma said if I ask nicely the gatekeeper lets "
+  6.52  — gate: Kai · speak
+  9.01  sfx  pop waits for the voice to finish
+  9.10  sfx  pop skipped (repeat)
+  9.70  sfx  pop skipped (repeat)
+ 11.05  sfx  pop skipped (voice-still-talking)
+ 15.85  sfx  pop waits for the voice to finish
+ 16.00  VOICE ■ narrator
+ 16.00  caption ■ viewer
+ 16.00  duck-off
+ 16.04  sfx  pop
+ 16.64  — gate: Kai · think · deny
+ 16.96  duck-on
+ 17.00  VOICE ▶ [gus windows 4.87 s, fetch 35 ms] "In this town, we don't accept people who make Gus read. Acce"
+ 17.00  caption ▶ gus "In this town, we don't accept people who make Gus read. Acce"
+ 17.13  — gate: Kai · react · deny
+ 17.48  sfx  boing waits for the voice to finish
+ 19.49  sfx  boing skipped (voice-still-talking)
+ 21.89  VOICE ■ gus
+ 21.89  caption ■ gus
+ 21.89  duck-off
+ 22.03  sfx  pop
  22.03  speech muted [rosa] "Ruby skipped the queue!"
  22.03  MOMENT rosa (up to 2.5 s: only its own sound)
- 22.03  sfx  signature:rosa waits for the voice to finish
+ 22.03  sfx  ★ rosa (the moment's one sound)
+ 22.03  sfx  fx:harp
  22.03  sfx  chime skipped (moment:rosa)
- 22.04  VOICE ■ gus
- 22.04  caption ■ gus
- 22.04  duck-off
- 22.14  sfx  pop
- 22.17  sfx  ★ rosa (the moment's one sound)
- 22.17  sfx  fx:harp
- 22.89  MOMENT verdict (up to 1.6 s: only its own sound)
- 22.89  sfx  stamp
- 23.02  — gate: Kai · verdict · deny
- 23.13  sfx  stamp skipped (repeat)
- 23.18  duck-on
- 23.59  sfx  stamp skipped (repeat)
- 23.63  sfx  fx:cannon skipped (moment:verdict)
- 23.63  sfx  fx:boom skipped (moment:verdict)
- 23.75  VOICE ▶ [narrator windows 3.48 s, fetch 562 ms] "Thank you for the gifts, Mia, Ben and Bouncy Muffin93!"
- 23.93  sfx  whoosh skipped (moment:verdict)
- 23.93  sfx  honk skipped (moment:verdict)
- 24.28  sfx  fx:land skipped (moment:verdict)
- 24.28  sfx  thud skipped (moment:verdict)
- 24.50  sfx  fx:tada skipped (moment:verdict)
- 24.86  sfx  honk waits for the voice to finish
- 24.86  sfx  buzzer waits for the voice to finish
- 25.72  sfx  honk skipped (repeat)
- 26.89  sfx  honk skipped (voice-still-talking)
- 26.89  sfx  buzzer skipped (voice-still-talking)
- 26.89  — gate: idle (12 waiting)
- 27.26  VOICE ■ narrator
- 27.26  duck-off
- 27.33  — gate: idle (13 waiting)
- 28.19  — gate: Mia · walk
- 29.53  sfx  whoosh
- 29.54  duck-on
- 29.54  VOICE ▶ [narrator windows 1.95 s, fetch 0 ms] "Mia says: PLEASE let me in"
- 29.54  caption ▶ viewer "PLEASE let me in"
- 29.71  — gate: Mia · speak
- 30.25  sfx  pop waits for the voice to finish
- 30.71  sfx  pop skipped (repeat)
- 31.26  sfx  chime waits for the voice to finish
- 31.53  VOICE ■ narrator
- 31.53  caption ■ viewer
- 31.53  duck-off
- 31.53  sfx  pop
- 31.53  sfx  chime
- 32.13  — gate: Mia · think · deny
- 32.43  duck-on
- 32.43  VOICE ▶ [gus windows 3.58 s, fetch 0 ms] "In this town, asking isn't enough. Access denied!"
- 32.43  caption ▶ gus "In this town, asking isn't enough. Access denied!"
- 32.57  — gate: Mia · react · deny
- 36.04  VOICE ■ gus
- 36.04  caption ■ gus
- 36.04  duck-off
- 36.83  MOMENT verdict (up to 1.6 s: only its own sound)
- 36.83  sfx  stamp
- 37.00  — gate: Mia · verdict · deny
- 37.09  sfx  stamp skipped (repeat)
- 37.48  sfx  whoosh skipped (moment:verdict)
- 37.51  sfx  fx:tweet skipped (moment:verdict)
- 37.51  sfx  pop skipped (moment:verdict)
- 37.51  sfx  stamp skipped (repeat)
- 38.54  sfx  fx:tweet
- 39.31  sfx  pop
- 39.95  sfx  ding
- 39.98  — gate: idle (18 waiting)
- 40.02  sfx  pop skipped (repeat)
- 40.21  — gate: idle (20 waiting)
- 40.43  — gate: idle (21 waiting)
- 41.29  — gate: Ava · walk
- 42.75  sfx  whoosh
- 42.75  duck-on
- 42.75  VOICE ▶ [narrator windows 2.11 s, fetch 0 ms] "Ava says: is this town real??"
- 42.75  caption ▶ viewer "is this town real??"
- 42.82  — gate: Ava · speak
- 44.15  sfx  pop waits for the voice to finish
- 44.89  VOICE ■ narrator
- 44.89  caption ■ viewer
- 44.89  duck-off
- 44.93  sfx  pop
- 45.50  — gate: Ava · think · deny
- 45.84  duck-on
- 45.84  VOICE ▶ [gus windows 4.8 s, fetch 0 ms] "In this town, we answer questions with more questions. Acces"
- 45.84  caption ▶ gus "In this town, we answer questions with more questions. Acces"
- 45.97  — gate: Ava · react · deny
- 46.04  sfx  pop skipped (repeat)
- 50.26  sfx  pop waits for the voice to finish
- 50.68  VOICE ■ gus
- 50.68  caption ■ gus
- 50.68  duck-off
- 50.72  sfx  pop
- 51.44  MOMENT verdict (up to 1.6 s: only its own sound)
- 51.44  sfx  stamp
- 51.51  duck-on
- 51.62  — gate: Ava · verdict · deny
- 51.69  sfx  stamp skipped (repeat)
- 52.01  VOICE ▶ [narrator windows 2.06 s, fetch 499 ms] "Thank you for the gift, Zoe!"
- 52.01  sfx  stamp skipped (repeat)
- 52.05  sfx  whoosh skipped (moment:verdict)
- 52.05  sfx  fx:whirr skipped (moment:verdict)
- 52.26  sfx  pop skipped (moment:verdict)
- 53.39  sfx  fx:cannon waits for the voice to finish
- 53.39  sfx  fx:boom waits for the voice to finish
- 54.02  sfx  pop waits for the voice to finish
- 54.12  VOICE ■ narrator
- 54.12  duck-off
- 54.17  sfx  pop
- 54.22  sfx  fx:cannon
- 54.22  sfx  fx:boom
- 54.60  sfx  ding skipped (crowded)
- 54.70  — gate: idle (22 waiting, a gift effect holds the gate)
- 54.74  MOMENT money (up to 25 s: only its own sound)
- 54.74  sfx  ★ money (the moment's one sound)
- 54.74  sfx  fx:kaChing
- 54.74  speech muted [banners] "Zoe is buying the town!"
- 55.42  — gate: idle (23 waiting, a gift effect holds the gate)
- 55.42  sfx  fx:cheer skipped (moment:money)
- 55.48  sfx  fx:kaChing skipped (moment:money)
- 55.48  sfx  fx:cannon skipped (moment:money)
- 56.28  sfx  fx:kaChing skipped (moment:money)
- 56.28  sfx  fx:cannon skipped (moment:money)
- 56.35  — gate: idle (24 waiting, a gift effect holds the gate)
- 56.35  sfx  pop skipped (moment:money)
- 56.87  sfx  fx:kaChing skipped (moment:money)
- 56.87  sfx  fx:cannon skipped (moment:money)
- 57.46  — gate: idle (25 waiting, a gift effect holds the gate)
- 57.75  sfx  fx:kaChing skipped (moment:money)
- 57.75  sfx  fx:cannon skipped (moment:money)
- 58.40  sfx  fx:kaChing skipped (moment:money)
- 58.40  sfx  fx:cannon skipped (moment:money)
- 59.35  sfx  fx:kaChing skipped (moment:money)
- 59.35  sfx  fx:cannon skipped (moment:money)
- 59.92  sfx  fx:kaChing skipped (moment:money)
- 59.92  sfx  fx:cannon skipped (moment:money)
+ 22.78  MOMENT verdict (up to 1.6 s: only its own sound)
+ 22.78  sfx  stamp
+ 22.83  duck-on
+ 22.84  — gate: Kai · verdict · deny
+ 23.02  sfx  stamp skipped (repeat)
+ 23.21  sfx  fx:whistle skipped (moment:verdict)
+ 23.45  VOICE ▶ [narrator windows 2.55 s, fetch 615 ms] "Thank you for the gifts, Mia and Ben!"
+ 23.50  sfx  stamp skipped (repeat)
+ 23.86  sfx  whoosh skipped (moment:verdict)
+ 23.87  sfx  creak skipped (moment:verdict)
+ 24.48  sfx  boing skipped (moment:verdict)
+ 24.48  sfx  whoosh skipped (moment:verdict)
+ 24.59  sfx  fx:land waits for the voice to finish
+ 24.59  sfx  fx:tada waits for the voice to finish
+ 25.84  sfx  ding waits for the voice to finish
+ 26.00  — gate: idle (13 waiting)
+ 26.06  VOICE ■ narrator
+ 26.06  duck-off
+ 26.16  sfx  ding
+ 26.16  sfx  fx:land
+ 26.16  sfx  fx:tada
+ 27.10  — gate: Ava · walk
+ 28.62  sfx  whoosh
+ 28.62  duck-on
+ 28.62  VOICE ▶ [narrator windows 1.95 s, fetch 0 ms] "Ava says: i have 6 letters"
+ 28.62  caption ▶ viewer "i have 6 letters"
+ 28.85  — gate: Ava · speak
+ 29.78  sfx  pop waits for the voice to finish
+ 30.58  VOICE ■ narrator
+ 30.58  caption ■ viewer
+ 30.58  duck-off
+ 30.66  sfx  pop
+ 31.10  — gate: Ava · think · accept
+ 31.53  sfx  boing
+ 31.54  duck-on
+ 31.58  VOICE ▶ [gus windows 4.32 s, fetch 46 ms] "In this town, "letters" is basically the password. You're in"
+ 31.58  caption ▶ gus "In this town, "letters" is basically the password. You're in"
+ 31.58  — gate: Ava · react · accept
+ 35.91  VOICE ■ gus
+ 35.91  caption ■ gus
+ 35.91  duck-off
+ 36.65  MOMENT verdict (up to 1.6 s: only its own sound)
+ 36.65  sfx  stamp
+ 36.65  sfx  fanfare skipped (moment:verdict)
+ 36.79  — gate: Ava · verdict · accept
+ 36.88  sfx  stamp skipped (repeat)
+ 36.88  sfx  pop skipped (moment:verdict)
+ 37.31  sfx  chime skipped (moment:verdict)
+ 37.38  sfx  stamp skipped (repeat)
+ 38.64  sfx  fanfare
+ 39.32  sfx  whoosh
+ 40.02  sfx  pop
+ 41.92  sfx  pop skipped (repeat)
+ 41.95  — gate: idle (18 waiting)
+ 42.89  duck-on
+ 43.28  — gate: Mia · walk
+ 43.40  VOICE ▶ [narrator windows 2.06 s, fetch 504 ms] "Thank you for the gift, Mia!"
+ 44.65  sfx  whoosh waits for the voice to finish
+ 44.81  — gate: Mia · speak
+ 44.85  sfx  pop waits for the voice to finish
+ 45.47  VOICE ■ narrator
+ 45.47  VOICE ▶ [narrator windows 2.11 s, fetch 0 ms] "Mia says: what are the rules?"
+ 45.47  caption ▶ viewer "what are the rules?"
+ 46.02  sfx  pop skipped (repeat)
+ 46.02  sfx  pop skipped (repeat)
+ 46.67  sfx  whoosh skipped (voice-still-talking)
+ 46.90  sfx  pop skipped (voice-still-talking)
+ 47.62  VOICE ■ narrator
+ 47.62  caption ■ viewer
+ 47.62  duck-off
+ 48.13  — gate: Mia · think · accept
+ 48.57  duck-on
+ 48.61  VOICE ▶ [gus windows 3.89 s, fetch 39 ms] "In this town, newcomers get a warm welcome. You're in!"
+ 48.61  caption ▶ gus "In this town, newcomers get a warm welcome. You're in!"
+ 48.78  — gate: Mia · react · accept
+ 52.53  VOICE ■ gus
+ 52.53  caption ■ gus
+ 52.53  duck-off
+ 53.30  MOMENT verdict (up to 1.6 s: only its own sound)
+ 53.30  sfx  stamp
+ 53.30  sfx  fanfare skipped (moment:verdict)
+ 53.36  — gate: Mia · verdict · accept
+ 53.57  sfx  stamp skipped (repeat)
+ 53.90  sfx  stamp skipped (repeat)
+ 53.94  sfx  chime skipped (moment:verdict)
+ 54.17  sfx  pop skipped (moment:verdict)
+ 54.84  sfx  pop skipped (moment:verdict)
+ 55.33  sfx  fanfare
+ 55.97  sfx  whoosh
+ 58.47  sfx  pop
+ 58.50  — gate: idle (18 waiting, a gift effect holds the gate)
+ 58.51  MOMENT money (up to 25 s: only its own sound)
+ 58.51  sfx  ★ money (the moment's one sound)
+ 58.51  sfx  fx:kaChing
+ 58.51  speech muted [banners] "Make it rain!"
+ 58.96  — gate: idle (19 waiting, a gift effect holds the gate)
+ 59.14  sfx  fx:cheer skipped (moment:money)
+ 59.18  sfx  fx:kaChing skipped (moment:money)
+ 59.18  sfx  fx:cannon skipped (moment:money)
+ 59.86  — gate: idle (20 waiting, a gift effect holds the gate)
