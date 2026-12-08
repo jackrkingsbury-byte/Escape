@@ -959,7 +959,10 @@ export class Game {
     T.phase = 'think'; this.broadcast(true);
     this.camFocus = 'gus';
     const beat = this.wait(0.5);
-    if (!T.decided) await this.gk.think(askGus(), T, 0.5);
+    // Gus "thinks" during the beat; his line is built (and its WAV prefetched) as soon as his answer is there, so the
+    // fetch runs DURING the silent beat instead of after it
+    const thinkP = T.decided ? Promise.resolve() : this.gk.think(askGus(), T, 0.5);
+    await Promise.race([askGus(), thinkP]);
     gus = await Promise.race([askGus(), Promise.resolve(null)]);
     if (T.cancelled) return this.endTurn(T, 'skip');
     const overrideAtBuild = T.override;
@@ -996,7 +999,7 @@ export class Game {
       const gv0 = (guest && this.guestVoice ? this.guestVoice : this.gk.voice) || this.narrator;
       if (speakOn(this.cfg, 'gus')) try { gv0.prepare?.(cleanForSpeech(answer, 220)); } catch (e) { /* prefetch is optional */ }
     }
-    await beat;
+    await thinkP; await beat;
     this.ui.hideGk();
     if (T.cancelled) return this.endTurn(T, 'skip');
     // the host pressed Accept / Deny during the beat: Gus says the host's decision instead
