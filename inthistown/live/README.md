@@ -295,7 +295,8 @@ denied, a voice reading everything). Now **one thing at a time**:
 
 `node test/sound_timeline.mjs` runs the demo for ~60 s through the real server, logs every speech line and sound
 effect with a timestamp and checks that nothing overlaps; the last run is in
-[docs/screens/polish/sound_timeline.txt](docs/screens/polish/sound_timeline.txt).
+[docs/screens/polish/sound_timeline.txt](docs/screens/polish/sound_timeline.txt) (with the real neural voice:
+[sound_timeline_neural.txt](docs/screens/polish/sound_timeline_neural.txt)).
 
 ### Simple by default: the talking, the answer, the gift moment
 
@@ -785,10 +786,17 @@ voices) exactly as before — it never goes silent. `http://127.0.0.1:8787/statu
 * The voice runs as a separate process at **below-normal priority** with **2** ONNX threads (1 on a 2-core PC),
   so the browser source and LIVE Studio keep the rest of the CPU. `tts.neural.threads` changes it.
 * Lines are made **ahead of time**: the comment and Gus's answer are made while the viewer walks up to the gate,
-  the next lines in the speech queue while the current one plays. Every line is kept on disk (`live\tts\cache`,
-  newest 400) and sentences inside the worker, so a repeated line ("Straight to the front!") is instant.
+  the **next person in line's comment** right after Gus's line (so it is ready when their turn starts), and the next
+  lines in the speech queue while the current one plays. Every line is kept on disk (`live\tts\cache`, newest 400)
+  and sentences inside the worker, so a repeated line is instant ("Straight to the front!" is made at start-up, so
+  a priority pass only needs the name).
+* A line that is to be said **now** (a priority pass, a thank-you, a line that was prefetched but is not done yet)
+  goes ahead of the lines made early for later; Gus's chat remarks (blurts) wait until their clip is made, so they
+  never hold up the person at the gate.
 * Measured here (4-core 2.3 GHz Xeon, 2 threads): about **0.7 s of work per second of speech** (a 3 s comment in
-  ~2.2 s; warm-up 1 s). A cached line: ~5 ms.
+  ~2.2 s; warm-up 1 s). A cached line: ~5 ms. In a 60 s demo with an empty cache (`node test/sound_timeline.mjs
+  --narrator=neural`): Gus never waited for his answer (made 2.5 – 8 s before his turn), the second visitor's
+  comment was ready before their turn; a priority pass / thank-you is heard ~1 – 1.6 s after it happens.
 * One voice at a time, through the same speech queue as before; captions start / end with the real audio.
 
 ### Settings (`tts.neural` in config.json)
@@ -1046,6 +1054,20 @@ Measured with the demo running 60 s at 360×640 (same machine, same settings, he
 | before (old world, default) | 143 (169) | 2.62 ms | 15.9 |
 | **after (default, auto low off)** | **89 (110)** | **1.72 ms** | **19.9** |
 
+**The sharper default (`renderScale` 1, `fxScale` 0.75) vs the old one (0.85 / 0.6)**, 3-minute soaks
+(`node test/perf_soak.mjs --sec=180`, 360×640, software GL, demo with gifts):
+
+| | draw calls avg (max) | render | fps (software GL) |
+|---|---|---|---|
+| default, before → after (auto low stepped down in both) | 113 (180) → 101 (132) | 2.59 → 2.31 ms | 19.7 → 21.6 |
+| `?preset=low`, before → after | 102 (141) → 93 (102) | 2.17 → 2.04 ms | 26.0 → 26.8 |
+| `?autolow=0` (full quality held), before → after | 90 (107) → 98 (113) | 2.07 → 2.24 ms | 17.9 → 14.5 |
+
+So the sharper picture costs ~20 % more pixel work when it is held at full quality; on a PC that cannot keep up,
+`autoLow` steps down to the light look by itself within ~4–10 s (render scale 0.8, then 0.7). **Weak laptop:** keep
+`autoLow` on (the default), keep `maxPixelRatio` at 1, and if you'd rather it never starts sharp, add `&preset=low`
+to the link (or set `"renderScale": 0.85` in config.json).
+
 The 10-minute soak test (`npm run soak`, below) logs fps, draw calls, triangles, geometries, textures, heap, scene
 objects, DOM nodes, tweens, particles and audio nodes every 30 s; the last run is in
 [docs/screens/polish/soak.txt](docs/screens/polish/soak.txt).
@@ -1279,7 +1301,10 @@ npm test                       unit tests (node:test): demo events carry sim:tru
 node test/sound_timeline.mjs   ~60 s demo through the real server with every speech line and sound effect logged
                                (window.__ittAudioHook) and checked: one voice at a time, no stamp / HUSS on a
                                voice, HUSS spacing, thanks text, a long comment read in full, DEMO badge. Writes
-                               docs/screens/polish/sound_timeline.txt
+                               docs/screens/polish/sound_timeline.txt. --narrator=windows: the /tts path with a
+                               stand-in WAV; --narrator=neural: the REAL neural voice (after npm run setup-voice),
+                               also checks every line is the neural voice and Gus's answer is prefetched before his
+                               turn (docs/screens/polish/sound_timeline_neural.txt)
 npm run soak                   (= node test/perf_soak.mjs [out] --sec=600 --every=30) the demo for 10+ minutes in
                                headless Chromium; every 30 s it logs fps, frame time, draw calls, triangles,
                                geometries, textures, programs, JS heap, scene objects, DOM nodes, actors, tweens,

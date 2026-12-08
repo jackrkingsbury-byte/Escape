@@ -169,6 +169,20 @@ test('worker: a prefetch and the real request share ONE render; lines are made o
   nv.stop();
 });
 
+test('worker: a line to be said NOW goes ahead of the prefetches waiting (never ahead of the one being made)', async () => {
+  const spawn = fakeSpawn({ delay: 20 });
+  const nv = make(spawn).start();
+  await nv.whenSettled(2000);
+  const all = [nv.render('Comment being made'), nv.render('Gus prefetch'), nv.render('Next in line prefetch'),
+    nv.render('Thank you for the gift, Ava!', { urgent: true })];
+  // a prefetched line that is now wanted moves up too (and is still made only once)
+  const later = nv.render('Next in line prefetch', { urgent: true });
+  await Promise.all([...all, later]);
+  assert.deepEqual(spawn.calls[0].p.requests.map((r) => r.text),
+    ['Comment being made', 'Thank you for the gift, Ava!', 'Next in line prefetch', 'Gus prefetch']);
+  nv.stop();
+});
+
 test('fallback: no model files → failed with "run npm run setup-voice" (worker never spawned)', () => {
   let spawned = 0;
   const nv = new NeuralVoice({ spawn: () => { spawned++; }, cacheDir: path.join(tmp, 'x'), find: { models: { model: null, voices: null } } });

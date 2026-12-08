@@ -286,10 +286,14 @@ export class Gatekeeper {
       const quote = `${v.display}: ${gateComment(text, { max: 60 }).display}`;
       this.ui.gkThink(a, quote);
       const res = await this.request('blurt', v, text, { judge: 'rules' });
+      const line = cleanForSpeech(res.reaction, 140), speak = this.blurtCfg.speak && this.voice;
+      // a server voice (the neural one) makes the clip FIRST, so a blurt never holds the speech queue while it is
+      // being made: a visitor who steps up meanwhile is read at once, and Gus keeps his remark to himself
+      if (speak) await this.voice.ready?.(line, 6);
       if (G.current || G.gifts.holdsGate()) { this.ui.hideGk(); return; }      // someone stepped up meanwhile
       this.ui.gkType(a, res.reaction, { mood: res.mood, quote, kind: 'blurt' });
       this.playMood(res.mood, false);
-      if (this.blurtCfg.speak && this.voice) this.voice.say(cleanForSpeech(res.reaction, 140));
+      if (speak) this.voice.say(line);
       await G.wait(Math.max(3.4, Narrator.estimate(res.reaction) + 1.2));
       // only take down OUR bubble (a gift may have put Gus's "A ROSE?!" line up meanwhile)
       if ((!G.current || G.current.phase === 'walk') && this.ui.gkText === res.reaction) this.ui.hideGk();

@@ -503,23 +503,35 @@ export class Narrator {
   }
   /** server engines: start fetching a line now so it is ready when it is said */
   prepare(text, opts = {}) { if (text && this.enabled && this.server) this._wav(text, opts); }
+  /** resolves true once `text` can be played at once (a server voice: its clip is made), false after `sec` seconds */
+  ready(text, sec = 6) {
+    if (!text || !this.enabled || !this.server) return Promise.resolve(true);
+    return Promise.race([this._wav(text).then((x) => !!x), new Promise((r) => setTimeout(() => r(false), sec * 1000))]);
+  }
   /**
    * server engines → Promise<{ buf, engine } | null>. Neural: the ONE voice, only the small speed factor of this voice
    * is sent (a viewer's own voice / pitch does not exist there). Windows (also the server's fallback when the neural
    * voice cannot make a line): a per-viewer voice / speed (opts.voiceName, opts.rate); System.Speech has no pitch
    * control, so a viewer's pitch offset is applied as a small playback shift (opts.wavShift, ±8 %).
    */
-  _wav(text, { voiceName = null, rate = null } = {}) {
+  _wav(text, { voiceName = null, rate = null, now = false } = {}) {
     const voice = voiceName || this.serverVoice || this.cfg.tts.voice || '';
     const r = String(rate ?? this.baseRate ?? 1);
     const speed = this.neural ? this.neuralSpeed.toFixed(3) : '';
     // neural: the same text is the same clip for every voice (reader and Gus share one voice), so one fetch serves both
     const key = this.neural ? `neural|${speed}|${text}` : `${voice}|${r}|${text}`;
     let p = this.cache.get(key);
+    const q = new URLSearchParams({ text, rate: r });
+    if (voice) q.set('voice', voice);
+    if (speed) q.set('speed', speed);
+    if (p && now && !p.settled && this.neural) {
+      // made early (prefetch) and still waiting at the server: it is wanted NOW, so it moves up the server's line
+      // (a HEAD request: no second copy of the clip comes back)
+      const h = new URLSearchParams(q); h.set('now', '1');
+      fetch('/tts?' + h, { method: 'HEAD' }).catch(() => { /* only a hint */ });
+    }
     if (!p) {
-      const q = new URLSearchParams({ text, rate: r });
-      if (voice) q.set('voice', voice);
-      if (speed) q.set('speed', speed);
+      if (now) q.set('now', '1');
       const t0 = performance.now();
       p = fetch('/tts?' + q).then(async (res) => {
         if (!res.ok) return null;
@@ -529,7 +541,7 @@ export class Narrator {
         if (buf) audioLog({ type: 'tts-ready', voice: this.key, engine, ms: Math.round(performance.now() - t0), cached: res.headers?.get?.('X-TTS-Cached') === '1', text: String(text).slice(0, 60) });
         return buf ? { buf, engine } : null;
       }).catch(() => null);
-      p.then((x) => { if (!x) this.cache.delete(key); });          // a failed line may be tried again later
+      p.then((x) => { p.settled = true; if (!x) this.cache.delete(key); });          // a failed line may be tried again later
       this.cache.set(key, p);
       while (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
     }
@@ -591,7 +603,7 @@ export class Narrator {
         // safety net (includes the time the server needs to make the clip: the neural voice may be loading)
         safety = setTimeout(finish, (est * 1.8 + (this.neural ? 20 : 6)) * 1000);
         const t0 = performance.now();
-        this._wav(text, { voiceName, rate: rate ?? this.baseRate }).then((clip) => {
+        this._wav(text, { voiceName, rate: rate ?? this.baseRate, now: true }).then((clip) => {
           if (done || gen !== this.gen) return finish();
           if (!clip) {
             // the server could not make this line: a browser voice says it instead (when there is one), never silence

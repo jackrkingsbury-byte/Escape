@@ -2,8 +2,9 @@
 // (window.__ittAudioHook, see audio.js audioLog) and checked: no two voices at once, no stamp / HUSS on top of a voice,
 // at most one HUSS per hussEvery seconds, gift thanks never name the gift, long comments read in full.
 //
-//   node test/sound_timeline.mjs [outFile] [--sec=60] [--narrator=browser|windows]
-//        (default docs/screens/polish/sound_timeline.txt; windows → sound_timeline_windows.txt)
+//   node test/sound_timeline.mjs [outFile] [--sec=60] [--narrator=browser|windows|neural]
+//        (default docs/screens/polish/sound_timeline.txt; windows → sound_timeline_windows.txt; neural →
+//        sound_timeline_neural.txt)
 //
 // Headless Chromium has no speech voices, so a stand-in speechSynthesis "speaks" each line for as long as reading it
 // would take (Narrator.estimate / rate), fires 'start' and word 'boundary' events like a real voice, and logs when the
@@ -11,7 +12,10 @@
 // are answered by a stand-in (a silent WAV as long as the line, made after a 350 ms "PowerShell" delay) and played
 // through WebAudio exactly like the real server's clips. Also measured: caption start vs voice start (must be under
 // 150 ms), caption end vs voice end, no sound effect over any voice, the stamp right after Gus, the town sting → Gus
-// gap. Exit code 1 on a failed check.
+// gap. --narrator=neural: NO stand-in at all — the real server makes every line with the real neural voice
+// (tts/voice_server.py; needs `npm run setup-voice`) and the page opens with ?narrator=windows like the LIVE Studio
+// link. Extra checks: every voice is the neural one, and Gus's answer is ready (prefetched during the walk-up) before
+// his turn to speak. Exit code 1 on a failed check (2 = the neural voice is not installed here).
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -23,8 +27,9 @@ import { WebSocket } from 'ws';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LIVE = path.resolve(HERE, '..');
 const args = process.argv.slice(2);
-const NARR = ((args.find((a) => a.startsWith('--narrator=')) || '--narrator=browser').slice(11) === 'windows') ? 'windows' : 'browser';
-const OUT = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(LIVE, 'docs', 'screens', 'polish', NARR === 'windows' ? 'sound_timeline_windows.txt' : 'sound_timeline.txt'));
+const NARR = { windows: 'windows', neural: 'neural' }[(args.find((a) => a.startsWith('--narrator=')) || '--narrator=browser').slice(11)] || 'browser';
+const SERVER = NARR !== 'browser';      // the voice comes from the server's /tts (stand-in or the real neural voice)
+const OUT = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(LIVE, 'docs', 'screens', 'polish', NARR === 'browser' ? 'sound_timeline.txt' : `sound_timeline_${NARR}.txt`));
 const SEC = Number((args.find((a) => a.startsWith('--sec=')) || '--sec=60').slice(6)) || 60;
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'itt-sound-'));
@@ -37,7 +42,8 @@ const PORT = Number(process.env.PORT || 8797);
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({ tiktokUsername: '', port: PORT, lanAccess: false,
   demo: { autoEvents: false, viewersPerMinute: 10, chatPerMinute: 24, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
-  ai: { provider: 'builtin' }, judge: 'ai', tts: { enabled: true, engine: NARR }, timings: { firstCallDelay: 1 } }));
+  ai: { provider: 'builtin' }, judge: 'ai', timings: { firstCallDelay: 1 },
+  tts: { enabled: true, engine: NARR === 'neural' ? 'auto' : NARR, neural: { enabled: NARR === 'neural' } } }));
 const srv = spawn(process.execPath, ['server.js', '--config', cfgFile, '--demo', '--port', String(PORT)], { cwd: LIVE, stdio: ['ignore', 'pipe', 'pipe'] });
 let slog = ''; srv.stdout.on('data', (d) => (slog += d)); srv.stderr.on('data', (d) => (slog += d));
 for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/status.json`)).ok) break; } catch { /* not up yet */ } await sleep(100); }
@@ -110,7 +116,15 @@ if (NARR === 'windows') {
     r.fulfill({ contentType: 'audio/wav', body: wav((0.6 + text.length * 0.062) / Math.max(0.5, rate)) });
   });
 }
-await P.goto(`http://127.0.0.1:${PORT}/${NARR === 'windows' ? '?narrator=windows' : ''}`);
+// neural: wait until the real voice has loaded (the server log says "Voice: neural voice ready")
+let voiceLine = '';
+if (NARR === 'neural') {
+  let st = null;
+  for (let i = 0; i < 600; i++) { st = (await (await fetch(`http://127.0.0.1:${PORT}/status.json`)).json()).voiceStats; if (st && st.state !== 'starting') break; await sleep(100); }
+  if (!st || st.state !== 'ready') { console.log(`the neural voice is not ready here (${st?.state}: ${st?.error || 'run npm run setup-voice'}) — nothing checked`); ws.close(); srv.kill(); process.exit(2); }
+  voiceLine = (slog.match(/Voice: [^\n]*/g) || []).pop() || '';
+}
+await P.goto(`http://127.0.0.1:${PORT}/${SERVER ? '?narrator=windows' : ''}`);
 await P.waitForFunction(() => window.__overlay && window.__overlay.game.mode === 'demo' && window.__overlay.game.gifts, undefined, { timeout: 120000 });
 const badge = await P.evaluate(() => { const el = [...document.querySelectorAll('*')].find((e) => /^\s*DEMO\b/.test(e.textContent || '') && e.children.length === 0 && e.offsetParent !== null); return el ? el.textContent.trim() : ''; });
 const t0 = await P.evaluate(() => performance.now() / 1000);
@@ -160,7 +174,7 @@ for (const e of log) {
   if (e.type === 'voice-end' && aOpen) { audIv.push({ a: aOpen.t, b: e.t, text: aOpen.text, who: aOpen.voice, fetchMs: aOpen.fetchMs }); aOpen = null; }
 }
 if (aOpen) audIv.push({ a: aOpen.t, b: Infinity, text: aOpen.text, who: aOpen.voice });
-if (NARR === 'windows') voiceIv.splice(0, voiceIv.length, ...audIv);
+if (SERVER) voiceIv.splice(0, voiceIv.length, ...audIv);
 const fails = [];
 if (audOverlap) fails.push(`${audOverlap} audible voice overlap(s)`);
 // caption ↔ audio sync: each caption starts with its voice (< 150 ms) and ends with it
@@ -189,7 +203,7 @@ const stingers = log.filter((e) => e.type === 'sfx' && (e.name === 'stamp' || e.
 for (const s of stingers) { const v = during(s.t); if (v) fails.push(`${s.name} at ${rel(s.t)} landed on a voice ("${v.text.slice(0, 40)}")`); }
 const huss = log.filter((e) => e.type === 'sfx' && e.name === 'huss');
 for (let i = 1; i < huss.length; i++) if (huss[i].t - huss[i - 1].t < 19.9) fails.push(`HUSS ${(huss[i].t - huss[i - 1].t).toFixed(1)} s after the last one`);
-const thanks = (NARR === 'windows' ? log.filter((e) => e.type === 'speech-start').map((e) => ({ text: e.text || '' })) : voiceIv).filter((v) => /^Thank you for the gift/.test(v.text));
+const thanks = (SERVER ? log.filter((e) => e.type === 'speech-start').map((e) => ({ text: e.text || '' })) : voiceIv).filter((v) => /^Thank you for the gift/.test(v.text));
 for (const th of thanks) if (!/^Thank you for the gifts?, .+!$/.test(th.text)) fails.push(`thanks text is not "Thank you for the gift, <name>!": "${th.text}"`);
 for (const th of thanks) if (/rose|rosa|galaxy|money|gun|sunglasses|heart/i.test(th.text)) fails.push(`thanks names the gift: "${th.text}"`);
 const longRead = log.filter((e) => e.type === 'speech-start' || e.type === 'voice-on').map((e) => ({ text: e.text || '' })).find((v) => v.text.includes('song about pigeons') && v.text.includes('okay so my grandma'));
@@ -198,10 +212,31 @@ if (log.some((e) => e.type === 'speech-start' && /now at the gate|is coming in|A
 if (!/DEMO/.test(badge)) fails.push('DEMO badge not visible');
 if (errors.length) fails.push(...errors.map((e) => 'browser: ' + e));
 
+// neural: every line in the ONE neural voice, and Gus's answer made BEFORE his turn to speak (prefetched while the
+// viewer walks up / their comment is read), so he never waits for the voice
+const ready = log.filter((e) => e.type === 'tts-ready');
+const gusPre = [];
+if (NARR === 'neural') {
+  const nonNeural = vStarts.filter((e) => e.engine !== 'neural');
+  if (!vStarts.length) fails.push('no line was played in the neural voice');
+  if (nonNeural.length) fails.push(`${nonNeural.length} line(s) not in the neural voice (${[...new Set(nonNeural.map((e) => e.engine))].join(', ')})`);
+  // his gate answers ("In this town…"); a blurt at a quiet moment is made first and said when ready (gatekeeper.js)
+  for (const v of vStarts.filter((e) => e.voice === 'gus' && /^(In this town|Ina dis town)/i.test(e.text))) {
+    const asked = log.filter((e) => e.type === 'speech-start' && (e.text || '').startsWith(v.text) && e.t <= v.t + 0.001).pop();
+    const made = ready.find((r) => r.text === v.text && r.t <= v.t + 0.001);
+    const lead = made && asked ? asked.t - made.t : null;      // > 0: the clip was there before Gus's turn came
+    const early = made && asked ? asked.t - (made.t - made.ms / 1000) : null;    // asked for this long before his turn
+    gusPre.push({ text: v.text, lead, early, wait: v.fetchMs });
+    // prefetched = asked for before his turn (during the walk-up); on time = he waits at most 250 ms for it
+    if (early == null || early <= 0) fails.push(`Gus's line was not prefetched before his turn: "${v.text}"`);
+    else if (!(v.fetchMs <= 250)) fails.push(`Gus waited ${v.fetchMs} ms for his line: "${v.text}"`);
+  }
+  if (!gusPre.length) fails.push('Gus never spoke');
+}
 const sfxCount = {}; for (const e of log) if (e.type === 'sfx') sfxCount[e.name] = (sfxCount[e.name] || 0) + 1;
 const skipCount = {}; for (const e of log) if (e.type === 'sfx-skip') skipCount[e.why.replace(/:.*/, '')] = (skipCount[e.why.replace(/:.*/, '')] || 0) + 1;
 const muted = log.filter((e) => e.type === 'speech-muted');
-lines.push(`In This Town LIVE — sound timeline (${SEC} s demo, real server, builtin Gus, ${NARR === 'windows' ? '?narrator=windows path: /tts WAV stand-in played through WebAudio' : 'browser voices stand-in'})`);
+lines.push(`In This Town LIVE — sound timeline (${SEC} s demo, real server, builtin Gus, ${{ windows: '?narrator=windows path: /tts WAV stand-in played through WebAudio', neural: '?narrator=windows → the REAL neural voice (server /tts, Kokoro + youthify) played through WebAudio', browser: 'browser voices stand-in' }[NARR]})`);
 lines.push(`generated ${new Date().toISOString()} · node test/sound_timeline.mjs`);
 lines.push('');
 lines.push('SUMMARY');
@@ -223,6 +258,14 @@ if (NARR === 'windows') {
   lines.push(`  /tts requests ............. ${ttsReqs.length} (voices: ${[...new Set(ttsReqs.map((r) => (r.voice || 'default') + ' r' + r.rate))].join(' · ')})`);
   lines.push(`  WAV ready when said ....... ${fetchMs.length ? `fetch→play avg ${Math.round(fetchMs.reduce((x, y) => x + y, 0) / fetchMs.length)} ms, max ${Math.max(...fetchMs)} ms (prefetched lines ≈ 0; a cold /tts takes 350 ms here)` : '-'}`);
 }
+if (NARR === 'neural') {
+  const made = ready.filter((r) => !r.cached), avg = (x) => (x.length ? Math.round(x.reduce((p, q) => p + q, 0) / x.length) : 0);
+  lines.push(`  server voice .............. ${voiceLine.replace(/^Voice: /, '') || '-'}`);
+  lines.push(`  engines heard ............. ${[...new Set(vStarts.map((e) => e.engine))].join(', ') || '-'} (${vStarts.length} lines)`);
+  lines.push(`  clips made (request→ready)  ${made.length ? `avg ${avg(made.map((r) => r.ms))} ms, max ${Math.max(...made.map((r) => r.ms))} ms (n=${made.length}; ${ready.length - made.length} from the disk cache)` : '-'}`);
+  lines.push(`  wait when a line is said .. ${fetchMs.length ? `avg ${avg(fetchMs)} ms, max ${Math.max(...fetchMs)} ms (0 = prefetched)` : '-'}`);
+  lines.push(`  Gus's answers (prefetch) .. ${gusPre.length ? gusPre.map((g) => (g.early == null ? 'NOT prefetched' : `asked ${g.early.toFixed(1)} s before his turn, ${g.lead >= 0 ? `ready ${g.lead.toFixed(1)} s early` : `ready ${(-g.lead * 1000).toFixed(0)} ms late`}, waited ${g.wait} ms`)).join(' · ') : '-'}`);
+}
 lines.push(`  DEMO badge ................ ${badge || 'missing'}`);
 lines.push(`  CHECKS .................... ${fails.length ? 'FAILED' : 'all passed'}`);
 for (const f of fails) lines.push(`    ✘ ${f}`);
@@ -236,8 +279,9 @@ for (const e of log) {
     case 'voice-off': s = `VOICE ■ (${e.why})`; break;
     case 'voice-OVERLAP': s = `!!! VOICE OVERLAP "${e.text}" over "${e.over}"`; break;
     case 'speech-start': case 'speech-end': case 'speech-idle': continue;
-    case 'voice-start': if (NARR !== 'windows') continue; s = `VOICE ▶ [${e.voice} ${e.engine} ${e.dur} s, fetch ${e.fetchMs} ms] "${e.text}"`; break;
-    case 'voice-end': if (NARR !== 'windows') continue; s = `VOICE ■ ${e.voice}`; break;
+    case 'voice-start': if (!SERVER) continue; s = `VOICE ▶ [${e.voice} ${e.engine} ${e.dur} s, fetch ${e.fetchMs} ms] "${e.text}"`; break;
+    case 'voice-end': if (!SERVER) continue; s = `VOICE ■ ${e.voice}`; break;
+    case 'tts-ready': s = `clip ready [${e.voice} ${e.engine}${e.cached ? ', from the disk cache' : ''}, ${e.ms} ms after it was asked for] "${e.text}"`; break;
     case 'caption-start': s = `caption ▶ ${e.who} "${e.text}"`; break;
     case 'caption-end': s = `caption ■ ${e.who}`; break;
     case 'sfx-end': s = `sfx  ${e.name} ends`; break;

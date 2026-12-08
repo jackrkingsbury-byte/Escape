@@ -215,8 +215,11 @@ export class NeuralVoice extends EventEmitter {
     try { this.proc.stdin.write(JSON.stringify({ id: job.id, text: job.text, speed: job.speed, out: job.out }) + '\n'); }
     catch (e) { clearTimeout(job.timer); this.current = null; job.reject(e); this._pump(); }
   }
-  /** text → { file, dur, cached, ms } (a cached WAV comes back at once) */
-  render(text, { speed = 1 } = {}) {
+  /**
+   * text → { file, dur, cached, ms } (a cached WAV comes back at once). urgent: a line that is to be said NOW (the
+   * overlay plays it as soon as it is here) goes ahead of the prefetches (lines made early, for later) still waiting.
+   */
+  render(text, { speed = 1, urgent = false } = {}) {
     const t = String(text || '').trim().slice(0, 400);
     if (!t) return Promise.reject(new Error('missing text'));
     const sp = clampSpeed(speed);
@@ -226,15 +229,27 @@ export class NeuralVoice extends EventEmitter {
       const st = fs.statSync(file);
       if (st.size > 44) { this.cacheHits++; try { fs.utimesSync(file, new Date(), new Date()); } catch { /* fine */ } return Promise.resolve({ file, dur: wavSeconds(st.size), cached: true, ms: 0, key }); }
     } catch { /* not cached yet */ }
-    if (this.inflight.has(key)) return this.inflight.get(key);
+    if (this.inflight.has(key)) { if (urgent) this._promote(key); return this.inflight.get(key); }
     if (this.state !== 'ready') return Promise.reject(new Error(this.reason || `voice ${this.state}`));
     const p = new Promise((resolve, reject) => {
-      this.queue.push({ id: ++this.seq, text: t, speed: sp, out: file, key, resolve, reject });
+      this._enqueue({ id: ++this.seq, text: t, speed: sp, out: file, key, resolve, reject, urgent: !!urgent });
       this._pump();
     }).then((m) => ({ file, dur: Number(m.dur) || 0, cached: false, ms: Number(m.ms) || 0, key }))
       .finally(() => { this.inflight.delete(key); if (this.renders % 50 === 0) this.prune(); });
     this.inflight.set(key, p);
     return p;
+  }
+  /** urgent lines after the other urgent ones, ahead of every prefetch; prefetches in the order asked */
+  _enqueue(job) {
+    const i = job.urgent ? this.queue.findIndex((j) => !j.urgent) : -1;
+    this.queue.splice(i < 0 ? this.queue.length : i, 0, job);
+  }
+  /** a prefetched line that is now wanted right away moves up (the one being made is never interrupted) */
+  _promote(key) {
+    const i = this.queue.findIndex((j) => j.key === key && !j.urgent);
+    if (i < 0) return;
+    const [job] = this.queue.splice(i, 1);
+    job.urgent = true; this._enqueue(job);
   }
   /** keep the newest `cacheFiles` WAVs */
   prune() {

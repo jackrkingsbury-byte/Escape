@@ -240,6 +240,9 @@ def main():
         warm_ms = int((time.time() - t) * 1000)
         rtf = (warm_ms / 1000) / max(0.1, len(warm) / SR)
         v.cache.clear()
+        # the fixed half of every "<name> has a priority pass! Straight to the front!" is made now, so on the night
+        # only the name half is new (the sentence cache)
+        v.render('Straight to the front!')
     except Exception as e:
         emit({'type': 'fatal', 'error': f'{type(e).__name__}: {e}'})
         return 3

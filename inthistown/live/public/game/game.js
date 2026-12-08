@@ -707,14 +707,7 @@ export class Game {
     // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
     // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
     // (a bare chat command like "!robot" / "!dance" is not what they want to say at the gate: never read it out)
-    const said = this.saidBy(v);
-    // the WHOLE comment (TikTok allows ~150 characters): shown and read in full — "if someone says something weird, put the
-    // entire thing" — still through the safety filter (slurs / personal info / links masked, rude ones go to jail)
-    // NUMBER ONE RULE: the whole comment is shown and read, in rush mode too; only masked words become ****/beep
-    const gc = gateComment(said, { max: 300, maxSpeech: 300 });
-    const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
-    const speech = said && this.cfg.tts.readComments !== false ? gc.speech : '';
-    const sayLine = speech || `${sayName} wants to get in!`;   // just their words (no "Ava says:" in front: the name pill shows who)
+    const { said, gc, sayName, speech, sayLine } = this.gateLine(v);
     T.censored = gc.rude;
     if (speech && this.cer && this.cfg.tts.viewerVoices === true) this.narrator.prepare(speech, this.viewerVoice(v));   // their own voice
     else this.narrator.prepare(sayLine);
@@ -960,11 +953,35 @@ export class Game {
     answer = withVerdict(answer, base === 'vip' ? 'vip' : outcome, { guest });
     return { gus, vip: !!vip, override: T.override, useGus, pick, base, outcome, guest, words, answer };
   }
+  /**
+   * What the reader says for `v` at the gate. The WHOLE comment (TikTok allows ~150 characters): shown and read in
+   * full — "if someone says something weird, put the entire thing" — still through the safety filter (slurs / personal
+   * info / links masked, rude ones go to jail). NUMBER ONE RULE: the whole comment is shown and read, in rush mode
+   * too; only masked words become stars / a beep. No comment: "<name> wants to get in!" (no "Ava says:": the name pill shows who)
+   */
+  gateLine(v) {
+    const said = this.saidBy(v);
+    const gc = gateComment(said, { max: 300, maxSpeech: 300 });
+    const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
+    const speech = said && this.cfg.tts.readComments !== false ? gc.speech : '';
+    return { said, gc, sayName, speech, sayLine: speech || `${sayName} wants to get in!` };
+  }
   /** start making Gus's WAV now (server voices; once per line — the narrator caches the request) */
   prefetchGus(plan) {
     if (!plan || !speakOn(this.cfg, 'gus')) return;
     const gv0 = (plan.guest && this.guestVoice ? this.guestVoice : this.gk.voice) || this.narrator;
     try { gv0.prepare?.(cleanForSpeech(plan.answer, 220)); } catch (e) { /* prefetch is optional */ }
+    this.prefetchNext();
+  }
+  /**
+   * The NEXT person in line's comment is made while this turn plays — asked for right after Gus's line, so the server
+   * voice (one line at a time) never makes Gus wait for it — and their turn then starts with the clip ready.
+   * A no-op with browser voices (narrator.prepare only fetches for a server voice).
+   */
+  prefetchNext() {
+    const n = this.queue[0];
+    if (!n || (this.cer && this.cfg.tts.viewerVoices === true)) return;
+    try { this.narrator.prepare(this.gateLine(n).sayLine); } catch (e) { /* prefetch is optional */ }
   }
 
   async appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush }) {

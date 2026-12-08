@@ -412,7 +412,8 @@ async function handleTts(req, res) {
     if (neural.state === 'starting') await neural.whenSettled(30000);
     if (chooseEngine({ want, neural: neural.state }) === 'neural') {
       try {
-        const r = await neural.render(text, { speed: u.searchParams.get('speed') });
+        // now=1: the overlay is about to say this line (it goes ahead of the lines made early, for later)
+        const r = await neural.render(text, { speed: u.searchParams.get('speed'), urgent: u.searchParams.get('now') === '1' });
         return sendFile(res, r.file, req.method, { 'X-TTS-Engine': 'neural', 'X-TTS-Duration': r.dur.toFixed(3), 'X-TTS-Cached': r.cached ? '1' : '0' });
       } catch (e) {
         warn(`Neural voice could not say a line (${String(e.message).split('\n')[0]}); using the fallback voice for it.`);
