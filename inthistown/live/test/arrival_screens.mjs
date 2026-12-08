@@ -29,7 +29,7 @@ const SHOTS = ALL ? null : new Set(['skate', 'jetpack', 'trampoline']);
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({ tiktokUsername: '', port: PORT, lanAccess: false, demo: { autoEvents: false },
   ai: { provider: 'builtin', blurts: { enabled: false } }, judge: 'ai', tts: { neural: { enabled: false } },
-  timings: { turnMin: 40, turnMax: 45, firstCallDelay: 1 } }));
+  timings: { turnMin: 40, turnMax: 45, firstCallDelay: 900 } }));   // nobody at the gate: the camera takes the wide Rosa shot
 const srv = spawn(process.execPath, ['server.js', '--config', cfgFile, '--demo', '--port', String(PORT)], { cwd: LIVE, stdio: ['ignore', 'pipe', 'pipe'] });
 let slog = ''; srv.stdout.on('data', (d) => (slog += d)); srv.stderr.on('data', (d) => (slog += d));
 for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/status.json`)).ok) break; } catch { /* not up yet */ } await sleep(100); }
@@ -55,10 +55,14 @@ await P.evaluate(() => {
   S.rosaArrival = (a, o = {}) => {
     const rec = { t0: S.time, calls: 0, geo0: O.renderer.info.memory.geometries, props0: S.props.size, objs: [] };
     window.__arr.push(rec);
+    if (window.__shotAt) { window.__want = { t0: S.time, at: window.__shotAt }; window.__shotAt = 0; }
     const watch = () => { rec.calls = Math.max(rec.calls, O.renderer.info.render.calls); if (!rec.done) requestAnimationFrame(watch); };
     watch();
     return orig(a, o).then((r) => { rec.variant = r?.variant; rec.dur = S.time - rec.t0; rec.done = true; return r; });
   };
+  // screenshots: the game freezes on the exact moment (in game time) we want, so the slow headless screenshot can't miss it
+  const G = O.game, up = G.update.bind(G);
+  G.update = (dt) => { if (window.__freeze) return; up(dt); const w = window.__want; if (w && S.time - w.t0 >= w.at) { window.__want = null; window.__freeze = true; } };
 });
 
 const users = ['Ava', 'Noah', 'Lily', 'Omar', 'Zoe', 'Kai'];
@@ -75,12 +79,16 @@ for (const round of [1, 2]) {
     const v = variants[i];
     await P.evaluate((v) => { window.__overlay.game.spect.C.rosaVariants = [v]; }, v);
     const n0 = await P.evaluate(() => window.__arr.length);
+    // the moment (game seconds into the arrival) each screenshot is taken: mid-air / mid-trick
+    const at = { sprint: 1.0, parachute: 0.9, cannon: 1.05, bloom: 1.0, skate: 1.45, teleport: 0.85, jetpack: 0.9, trampoline: 1.3, manhole: 0.95 }[v] ?? 1;
+    if (round === 1 && (!SHOTS || SHOTS.has(v))) await P.evaluate((at) => { window.__shotAt = at; }, at);
     gift(senders[i % senders.length], 'Rosa');
     await P.waitForFunction((n) => window.__arr.length > n, n0, { timeout: 30000 });
-    const want = { sprint: 1.0, parachute: 1.1, cannon: 1.1, bloom: 0.9, skate: 1.45, teleport: 0.75, jetpack: 1.0, trampoline: 1.25, manhole: 0.8 }[v] ?? 1;
     if (round === 1 && (!SHOTS || SHOTS.has(v))) {
-      await P.waitForFunction(([n, w]) => window.__overlay.game.spect.time - window.__arr[n].t0 >= w, [n0, want], { timeout: 30000 });
+      await P.waitForFunction(() => window.__freeze, undefined, { timeout: 30000 });
+      await sleep(400);                    // a few frames for the frozen picture (the camera keeps easing in)
       await P.screenshot({ path: path.join(OUT, `arrival_${v}.png`) });
+      await P.evaluate(() => { window.__freeze = false; });
       console.log(`      shot arrival_${v}`);
     }
     await P.waitForFunction((n) => window.__arr[n].done, n0, { timeout: 30000 });
