@@ -92,7 +92,8 @@
     "maxPending": 6,
     "announcer": { "voice": "", "pitch": 1.18, "rate": 1.08, "wavShift": 1.05 },
     "speak": { "comments": true, "gus": true, "thanks": true, "verdict": false, "banners": false, "jail": false, "status": false, "censored": false },
-    "thanksEvery": 10
+    "thanksEvery": 10,
+    "thanksGap": 5
   },
 
   "sound": {

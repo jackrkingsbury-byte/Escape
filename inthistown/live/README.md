@@ -208,7 +208,8 @@ denied, a voice reading everything). Now **one thing at a time**:
   once; (2) Gus's answer, which **contains the verdict** ("…Access denied!" / "…Welcome to the town!" /
   "…Straight to jail!"); (3) gift thanks, exactly **"Thanks for the gift, Ava!"** (never the gift's name; several
   gifts close together are merged: "Thanks for the gifts, Ava and Ben!"; at most one per gifter every 10 s
-  (`tts.thanksEvery`); dropped when someone is already talking). Not spoken any more: role names, "now at the gate",
+  (`tts.thanksEvery`); two thank-you lines at least 5 s apart, gifts in between merged into the next one
+  (`tts.thanksGap`); dropped when someone is already talking). Not spoken any more: role names, "now at the gate",
   banners ("X skipped the queue!", "Make it rain!"), "is coming in", Rose +1, counters, Gus's blurts, combo lines,
   citizen / jail call-outs, the separate verdict line. Each can be turned back on under `tts.speak` (below).
 * **The announcer's voice is lighter**: a female / light natural voice (Aria, Jenny, Zira, Hazel… whatever the PC
@@ -748,6 +749,7 @@ refresh the overlay source after changing settings.
 | `tts.speak.comments` / `gus` / `thanks` | `true` | The main parts that are spoken: viewers' messages, Gus's answer (verdict included), "Thanks for the gift, <name>!". |
 | `tts.speak.verdict` / `banners` / `jail` / `status` / `censored` | `false` | Extra lines, off by default: the separate "ACCEPTED as …!" call-out, gift banners ("X skipped the queue!", "Make it rain!", rule cards), jail / citizen call-outs, "X wants to get in!" / "Next!", "X's comment got censored!". `true` turns one back on. |
 | `tts.thanksEvery` | `10` | At most one spoken thank-you per gifter every this many seconds (gifts close together are merged into one line). |
+| `tts.thanksGap` | `5` | Two spoken thank-you lines are at least this many seconds apart; names that arrive in between are merged into the next line (no back-to-back thanks). |
 | `sound.volume` | `0.9` | Master volume (effects and voices). |
 | `sound.sfx` / `sfxVolume` | `true` / `0.45` | Sound effects on / off and their loudness (0–1). |
 | `sound.huss` / `hussEvery` / `hussStyle` / `hussVolume` | `true` / `20` / `"one"` / `0.7` | The real HUSS sample on ACCEPTED: at most one every `hussEvery` seconds, one short take (`"triplet"` = the old HUSS! HUSS! HUSS!). `false` = never. |

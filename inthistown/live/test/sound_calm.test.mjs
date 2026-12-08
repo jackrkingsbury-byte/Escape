@@ -273,3 +273,39 @@ test('the announcer is a lighter voice: female / light natural voices first, nev
   assert.match(gk, /taken = new Set\(\[narrator && narrator\.voice/);
   assert.match(SRC('game.js'), /avoid: \[this\.gk\?\.voice\]/);
 });
+
+// ── checker pass: thank-you lines never come back to back ─────────────────────────────────────────────────────────
+test('gift thanks: two thank-you lines are at least tts.thanksGap (5 s) apart, names in between are merged', () => {
+  const said = [], timers = []; let now = 0;
+  const T = new GiftThanks((l) => said.push(l), { now: () => now, gapSec: 5, schedule: (fn, ms) => timers.push({ fn, ms }) });
+  T.add('Ruby'); assert.equal(timers[0].ms, 1200, 'the first line only waits the short merge window');
+  timers.shift().fn(); assert.deepEqual(said, ['Thanks for the gift, Ruby!']);
+  now = 1500; T.add('Zoe');                     // 1.5 s after Ruby's line: waits until 5 s after it
+  assert.equal(timers[0].ms, 3500);
+  now = 3000; T.add('Omar');                    // arrives meanwhile: merged into the same line
+  now = 5000; timers.shift().fn();
+  assert.deepEqual(said, ['Thanks for the gift, Ruby!', 'Thanks for the gifts, Zoe and Omar!']);
+  assert.equal(timers.length, 0, 'one line, not two');
+  assert.match(SRC('audio.js'), /gapSec: Number\(cfg\.tts\?\.thanksGap \?\? 5\)/, 'the narrator reads tts.thanksGap');
+});
+
+test('Windows voices: with only David + Zira, Cousin Dez shares Gus\'s voice — never the announcer\'s', async () => {
+  const { Narrator } = await import('../public/game/audio.js');
+  const { GusVoice } = await import('../public/game/gatekeeper.js');
+  const keep = globalThis.fetch; const log = console.log; console.log = () => {};
+  try {
+    for (const [set, dezWant] of [[['Microsoft David Desktop', 'Microsoft Zira Desktop'], 'Microsoft David Desktop'],
+      [['Microsoft David Desktop', 'Microsoft Zira Desktop', 'Microsoft Mark'], 'Microsoft Mark']]) {
+      globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: set }) });
+      const cfg = structuredClone(DEFAULTS); cfg.tts.engine = 'windows'; cfg.tts.enabled = true;
+      const n = new Narrator(cfg, null), gus = new GusVoice(cfg, null, n);
+      const g = cfg.ai.guest;
+      const dez = new GusVoice(cfg, null, n, { key: 'guest', voice: g.voice, rate: g.rate, pitch: g.pitch, avoid: [gus] });
+      await Promise.all([n.init(), gus.init(), dez.init()]);
+      assert.equal(n.voiceName(), 'Microsoft Zira Desktop', 'the announcer: the light voice');
+      assert.equal(gus.voiceName(), 'Microsoft David Desktop');
+      assert.equal(dez.voiceName(), dezWant, `${set.length} voices`);
+      assert.ok(n.baseShift > 1 && gus.baseShift < 1 && dez.baseShift > gus.baseShift, 'announcer lighter, Gus deeper, Dez above Gus');
+    }
+  } finally { globalThis.fetch = keep; console.log = log; }
+});

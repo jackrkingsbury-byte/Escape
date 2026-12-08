@@ -69,6 +69,7 @@ export const DEFAULTS = {
     // verdict at its end) and one short "Thanks for the gift, <name>!". Everything else is on screen only.
     speak: { comments: true, gus: true, thanks: true, verdict: false, banners: false, jail: false, status: false, censored: false },
     thanksEvery: 10,          // at most one spoken thank-you per gifter per this many seconds
+    thanksGap: 5,             // two thank-you lines at least this many seconds apart (names in between are merged)
   },
   // CALM sound (audio.js SOUND_DEFAULTS): effects quieter than the voices, ducked under speech, never piled up; ONE
   // short HUSS at most every hussEvery s (only on ACCEPTED); big gift moments get ONE sound each
