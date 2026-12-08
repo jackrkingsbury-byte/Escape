@@ -341,7 +341,7 @@ export class Narrator {
     }
     if (this.announcer) {
       this.thanks = new GiftThanks((line) => this.say(line, { prio: 'thanks' }), {
-        perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2,
+        perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2, gapSec: Number(cfg.tts?.thanksGap ?? 5),
         isBusy: () => this.queue.isBusy,
       });
     }

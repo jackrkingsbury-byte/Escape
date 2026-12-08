@@ -44,7 +44,9 @@ export class GusVoice extends Narrator {
         this.voice = (this.wantVoice && vs.find((v) => v.name.toLowerCase().includes(this.wantVoice)))
           || (this.lang && vs.find((v) => this.lang.test(v.lang) && free(v)))
           || vs.find((v) => /^en/i.test(v.lang) && free(v) && /david|mark|guy|alex|fred|aaron|george|ryan|james|daniel|arthur|thomas|brian|christopher|eric|roger|steffan|male/i.test(v.name) && !/female/i.test(v.name))
-          || vs.find((v) => /^en/i.test(v.lang) && free(v)) || vs.find(free) || vs[0];
+          || vs.find((v) => /^en/i.test(v.lang) && free(v)) || vs.find(free)
+          // too few voices (e.g. only David + Zira): Dez shares Gus's voice (his own pitch), never the announcer's
+          || this.avoidVoices.map((o) => o && o.voice).find(Boolean) || vs[0];
         // an explicit ai.voice that is the announcer's own: the announcer moves to another light voice
         if (this.wantVoice && narrator && narrator.voice && this.voice && narrator.voice.name === this.voice.name) narrator._pickBrowser?.();
       };
@@ -67,7 +69,9 @@ export class GusVoice extends Narrator {
           if (hit) this.serverVoice = hit;
         } else {
           const male = names.find((n) => !isTaken(n) && /david|mark|guy|george|ryan|james|richard|sean|ravi|eric|male/i.test(n) && !/female/i.test(n));
-          const other = male || names.find((n) => !isTaken(n));
+          // too few Windows voices (e.g. only David + Zira): Dez shares Gus's voice (with his own playback shift)
+          // rather than falling back to the server default, which could be the announcer's
+          const other = male || names.find((n) => !isTaken(n)) || this.avoidVoices.map((o) => o?.voiceName?.()).find(Boolean);
           if (other) this.serverVoice = other;
         }
       } catch { /* keep the default */ }
@@ -175,7 +179,8 @@ export class Gatekeeper {
   outcomeLine(v, pass) {
     const r = ruleOutcomeLine({ pass, name: v?.display || '' });
     this.ui.gkType(this.guard, r.reaction, { mood: r.mood, onKey: (ch) => this.keyClick(ch) });
-    if (this.voice) this.voice.say(cleanForSpeech(r.reaction, 120));
+    // a second line on top of the verdict: only with config tts.speak.verdict (calm by default)
+    if (this.voice && speakOn(this.cfg, 'verdict')) this.voice.say(cleanForSpeech(r.reaction, 120));
     this.g.wait(3.4).then(() => { if (this.ui.gkText === r.reaction) this.ui.hideGk(); });
   }
   /** ACCEPTED: Gus is happy for them: a salute or a victory thumbs-up, grinning (skipped while a gift effect uses him) */

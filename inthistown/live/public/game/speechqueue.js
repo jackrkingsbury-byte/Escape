@@ -129,14 +129,14 @@ export const thanksLine = mergedThanks;
 
 /**
  * Gift thank-yous, calm: at most ONE per gifter per perGifterSec (10 s), names that arrive within mergeSec (1.2 s) are
- * merged into one line, and when anything is being said (or waits) the thanks are DROPPED instead of stacking up behind
+ * merged into one line, two thank-you lines are at least gapSec (5 s) apart (names that arrive in between are merged), and when anything is being said (or waits) the thanks are DROPPED instead of stacking up behind
  * the gate's voices. Pure: `say(line)` speaks, `isBusy()` asks the speech queue, `now()` / `schedule(fn, ms)` are
  * injectable for tests.
  */
 export class GiftThanks {
-  constructor(say, { perGifterSec = 10, mergeSec = 1.2, isBusy = () => false, now = () => Date.now(), schedule = (fn, ms) => setTimeout(fn, ms) } = {}) {
-    Object.assign(this, { say, perGifterSec, mergeSec, isBusy, now, schedule });
-    this.pending = []; this.last = new Map(); this.timer = null; this.dropped = 0; this.lines = [];
+  constructor(say, { perGifterSec = 10, mergeSec = 1.2, gapSec = 5, isBusy = () => false, now = () => Date.now(), schedule = (fn, ms) => setTimeout(fn, ms) } = {}) {
+    Object.assign(this, { say, perGifterSec, mergeSec, gapSec, isBusy, now, schedule });
+    this.pending = []; this.last = new Map(); this.timer = null; this.dropped = 0; this.lines = []; this.lastLineAt = -Infinity;
   }
   /** a gift from `name` arrived. Returns true when it will be thanked (merged into the next line), false when skipped. */
   add(name) {
@@ -147,7 +147,10 @@ export class GiftThanks {
     if (prev !== undefined && t - prev < this.perGifterSec * 1000) return false;
     if (this.pending.some((x) => x.toLowerCase() === key)) return false;
     this.pending.push(nm);
-    if (!this.timer) this.timer = this.schedule(() => this.flush(), this.mergeSec * 1000) || true;
+    // thank-yous never come back to back: the next line waits at least gapSec after the last one, and every name
+    // that arrives meanwhile is merged into it ("Thanks for the gifts, Ava and Ben!")
+    const wait = Math.max(this.mergeSec * 1000, this.lastLineAt + Math.max(0, Number(this.gapSec) || 0) * 1000 - t);
+    if (!this.timer) this.timer = this.schedule(() => this.flush(), wait) || true;
     return true;
   }
   /** say the merged line now (or drop it when the queue is busy). Returns the line said, or null. */
@@ -160,6 +163,7 @@ export class GiftThanks {
     for (const n of names) this.last.set(n.toLowerCase(), t);
     if (this.last.size > 500) this.last.delete(this.last.keys().next().value);
     const line = mergedThanks(names);
+    this.lastLineAt = t;
     this.lines.push(line); if (this.lines.length > 20) this.lines.shift();
     try { this.say(line); } catch { /* speech is optional */ }
     return line;
