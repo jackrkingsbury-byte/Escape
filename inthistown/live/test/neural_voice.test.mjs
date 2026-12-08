@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NeuralVoice, chooseEngine, describeVoice, cacheKey, findModels, findPython, clampSpeed, wavSeconds, VOICE_RECIPE, NEURAL_DEFAULTS } from '../tts/neural.js';
+import { NeuralVoice, chooseEngine, describeVoice, cacheKey, findModels, findPython, findPiper, pickBackend, piperPitch, clampSpeed, wavSeconds, VOICE_RECIPE, NEURAL_DEFAULTS } from '../tts/neural.js';
 import { applyConfig } from '../public/game/config.js';
 
 /** the overlay's config for a page URL query (config.js reads location.search) */
@@ -69,7 +69,8 @@ function fakeSpawn({ mode = 'ok', delay = 5, rtf = 0.3 } = {}) {
 }
 const MODELS = { model: '/m/kokoro-v1.0.onnx', voices: '/m/voices-v1.0.bin', kind: 'full' };
 const PY = { cmd: 'python3', args: [], from: 'path' };
-const make = (spawn, extra = {}) => new NeuralVoice({ cfg: { ...extra }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 'c')), find: { models: MODELS, python: PY }, ...(extra.opts || {}) });
+const NOPIPER = { model: null };                  // tests don't depend on whether this PC has the free voice installed
+const make = (spawn, extra = {}) => new NeuralVoice({ cfg: { ...extra }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 'c')), find: { models: MODELS, python: PY, piper: NOPIPER }, ...(extra.opts || {}) });
 
 // ── engine choice ────────────────────────────────────────────────────────────────────────────────────────────────
 test('engine: the neural voice whenever it is ready; else Windows voices on Windows, else the browser voices', () => {
@@ -185,7 +186,7 @@ test('worker: a line to be said NOW goes ahead of the prefetches waiting (never 
 
 test('fallback: no model files → failed with "run npm run setup-voice" (worker never spawned)', () => {
   let spawned = 0;
-  const nv = new NeuralVoice({ spawn: () => { spawned++; }, cacheDir: path.join(tmp, 'x'), find: { models: { model: null, voices: null } } });
+  const nv = new NeuralVoice({ spawn: () => { spawned++; }, cacheDir: path.join(tmp, 'x'), find: { models: { model: null, voices: null }, piper: NOPIPER } });
   nv.start();
   assert.equal(nv.state, 'failed'); assert.equal(spawned, 0);
   assert.match(nv.reason, /not installed \(run: npm run setup-voice\)/);
@@ -230,7 +231,7 @@ test('disabled in config: never starts', () => {
 test('crash after ready: the line in progress is refused (it falls back), the worker restarts and is ready again', async () => {
   const spawn = fakeSpawn({ delay: 50 });
   const warns = [];
-  const nv = new NeuralVoice({ spawn, warn: (m) => warns.push(m), cacheDir: fs.mkdtempSync(path.join(tmp, 'r')), find: { models: MODELS, python: PY } }).start();
+  const nv = new NeuralVoice({ spawn, warn: (m) => warns.push(m), cacheDir: fs.mkdtempSync(path.join(tmp, 'r')), find: { models: MODELS, python: PY, piper: NOPIPER } }).start();
   await nv.whenSettled(2000);
   const line = nv.render('a line that will be cut');
   spawn.calls[0].p.emit('exit', 139);
@@ -252,7 +253,7 @@ test('a line that hangs is timed out and the worker restarted (never blocks the 
     setTimeout(() => p.stdout.emit('data', '{"type":"ready","model":"m","threads":1,"rtf":1}\n'), 5);
     void cmd; void args; return p;
   };
-  const nv = new NeuralVoice({ cfg: { timeoutSec: 0.2 }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 't')), find: { models: MODELS, python: PY } }).start();
+  const nv = new NeuralVoice({ cfg: { timeoutSec: 0.2 }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 't')), find: { models: MODELS, python: PY, piper: NOPIPER } }).start();
   await nv.whenSettled(2000);
   const alive = setTimeout(() => {}, 3000);            // the worker's timers are unref'd (they never hold the server open)
   try { await assert.rejects(nv.render('stuck'), /took too long/); } finally { clearTimeout(alive); nv.stop(); }
@@ -369,4 +370,86 @@ test('overlay: the server has no neural voice → ?narrator=windows keeps the Wi
     const m = new Narrator(off, null); await m.init();
     assert.equal(m.engine, 'windows', 'tts.neural.enabled=false in config.json keeps the Windows voices');
   } finally { globalThis.fetch = keep; console.log = log; }
+});
+
+// ── the free voice (Piper LibriTTS-R speaker 631 + youthify) for a slow PC ──────────────────────────────────────────
+test('free voice: picked on a 2-core PC with no cloud key (cloud key first, an explicit engine always wins)', () => {
+  assert.equal(pickBackend({}, {}, { piper: true, cpus: 2 }), 'piper');
+  assert.equal(pickBackend({}, {}, { piper: true, cpus: 8 }), 'local', 'a faster PC keeps the exact Kokoro voice');
+  assert.equal(pickBackend({}, {}, { piper: false, cpus: 2 }), 'local', 'not installed: Kokoro (or its too-slow fallback)');
+  assert.equal(pickBackend({}, { DEEPINFRA_API_KEY: 'x' }, { piper: true, cpus: 2 }), 'cloud');
+  assert.equal(pickBackend({ engine: 'piper' }, { DEEPINFRA_API_KEY: 'x' }, { piper: false, cpus: 8 }), 'piper');
+  assert.equal(pickBackend({ engine: 'local' }, {}, { piper: true, cpus: 2 }), 'local');
+});
+
+test('free voice: pitch matched to the narrator per speaker (631 default, 870 / 472 by config, or a set factor)', () => {
+  assert.equal(NEURAL_DEFAULTS.piperSpeaker, 631);
+  assert.equal(piperPitch({}), 1.953);
+  assert.equal(piperPitch({ piperSpeaker: 870 }), 1.772);
+  assert.equal(piperPitch({ piperSpeaker: 472 }), 1.694);
+  assert.equal(piperPitch({ piperSpeaker: 5 }), 1.8, 'another speaker: a middle value');
+  assert.equal(piperPitch({ youthPitch: 1.6 }), 1.6);
+  assert.equal(piperPitch({ youthPitch: 9 }), 2.5, 'clamped');
+});
+
+test('free voice: model found as <name>.onnx + .onnx.json in live/tts/models or ../models', () => {
+  const live = path.join(ROOT, 'tts', 'models'), repo = path.resolve(ROOT, '..', 'models');
+  const has = (set) => ({ exists: (f) => set.includes(f) });
+  const m = path.join(repo, 'en_US-libritts_r-medium.onnx');
+  assert.equal(findPiper({}, has([m, m + '.json'])).model, m);
+  assert.equal(findPiper({}, has([m])).model, null, 'the .json is needed too');
+  const o = path.join(live, 'other.onnx');
+  assert.equal(findPiper({ piperVoice: 'other' }, has([o, o + '.json'])).model, o);
+});
+
+test('free voice: the worker gets the Piper model, speaker 631 and its pitch; the health line says so', async () => {
+  const spawn = fakeSpawn();
+  const nv = new NeuralVoice({ spawn, env: {}, cacheDir: fs.mkdtempSync(path.join(tmp, 'p')),
+    find: { models: MODELS, python: PY, piper: { model: '/m/en_US-libritts_r-medium.onnx' }, cpus: 2 } }).start();
+  assert.equal(await nv.whenSettled(2000), 'ready');
+  const a = spawn.calls[0].args;
+  assert.deepEqual(a.slice(a.indexOf('--engine'), a.indexOf('--engine') + 2), ['--engine', 'piper']);
+  assert.equal(a[a.indexOf('--piper-model') + 1], '/m/en_US-libritts_r-medium.onnx');
+  assert.equal(a[a.indexOf('--piper-speaker') + 1], '631');
+  assert.equal(a[a.indexOf('--youth-pitch') + 1], '1.953');
+  assert.ok(!a.includes('--voices'), 'no Kokoro files');
+  assert.match(describeVoice(nv.status()), /^neural voice ready \(free voice LibriTTS-R #631 \+ youthify/);
+  const r = await nv.render('Ava says hi!');
+  assert.notEqual(path.basename(r.file, '.wav'), cacheKey('Ava says hi!', { model: '/m/en_US-libritts_r-medium.onnx', f0: 'auto' }), 'speaker + pitch are in the cache key');
+  nv.stop();
+});
+
+test('free voice: speaker 870 by config', async () => {
+  const spawn = fakeSpawn();
+  const nv = new NeuralVoice({ cfg: { engine: 'piper', piperSpeaker: 870 }, spawn, env: {}, cacheDir: fs.mkdtempSync(path.join(tmp, 'p')),
+    find: { models: MODELS, python: PY, piper: { model: '/m/v.onnx' }, cpus: 8 } }).start();
+  assert.equal(await nv.whenSettled(2000), 'ready');
+  const a = spawn.calls[0].args;
+  assert.equal(a[a.indexOf('--piper-speaker') + 1], '870');
+  assert.equal(a[a.indexOf('--youth-pitch') + 1], '1.772');
+  nv.stop();
+});
+
+test('free voice: Kokoro too slow on this PC → switches to the free voice by itself (when installed)', async () => {
+  const spawn = fakeSpawn({ rtf: 21.9 });
+  const warns = [];
+  const nv = new NeuralVoice({ spawn, env: {}, warn: (m) => warns.push(m), cacheDir: fs.mkdtempSync(path.join(tmp, 'p')),
+    find: { models: MODELS, python: PY, piper: { model: '/m/en_US-libritts_r-medium.onnx' }, cpus: 4 } }).start();
+  await sleep(40);
+  assert.equal(spawn.calls.length, 2, 'started again');
+  assert.ok(spawn.calls[0].args.includes('--voices'), 'first Kokoro');
+  assert.ok(spawn.calls[1].args.includes('--piper-model'), 'then the free voice');
+  assert.match(warns.join('\n'), /too slow for Kokoro.*switching to the free voice/);
+  // the fake answers rtf 21.9 again: the free voice is too slow as well → the Windows voice, no endless loop
+  await sleep(40);
+  assert.equal(nv.state, 'failed');
+  assert.equal(spawn.calls.length, 2);
+  assert.match(nv.reason, /too slow for the neural voice/);
+});
+
+test('free voice: not installed and asked for → a plain reason (setup-voice)', () => {
+  const nv = new NeuralVoice({ cfg: { engine: 'piper' }, spawn: () => assert.fail('no spawn'), env: {}, cacheDir: path.join(tmp, 'np'),
+    find: { models: MODELS, python: PY, piper: NOPIPER } }).start();
+  assert.equal(nv.state, 'failed');
+  assert.match(nv.reason, /free voice is not installed \(run: npm run setup-voice\)/);
 });

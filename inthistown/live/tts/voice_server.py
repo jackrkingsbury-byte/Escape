@@ -16,6 +16,10 @@ Cloud mode (--engine cloud, for a PC too slow for Kokoro, e.g. a 2-core Celeron)
 a hosted Kokoro-82M (an OpenAI-style /audio/speech endpoint, default DeepInfra), and ONLY youthify runs here. The API
 key is read from the environment (VOICE_CLOUD_KEY, else DEEPINFRA_API_KEY) and is never printed or sent anywhere else.
 
+Free-voice mode (--engine piper, for a slow PC with no cloud key): a small Piper TTS model (en_US-libritts_r-medium,
+speaker 631: the free CC BY 4.0 voice that measured closest to the narrator) makes the raw voice, about 10x cheaper
+than Kokoro, then the same youthify, with the pitch scaled so it lands on the narrator's pitch (--youth-pitch).
+
 "speed" is a small factor on the voice's own speed (clamped to 0.95..1.05: the streamer wants "the exact same voice,
 all around"). Text is rendered sentence by sentence (a sentence cache makes repeated bits like "Straight to the
 front!" free). Emoji / symbols are dropped, masked words arrive as "beep", unicode is handled; nothing here ever
@@ -45,6 +49,7 @@ YOUTH = (1.45, 1.12, 1.1)       # f0_scale, formant, expr (build_audio.py VOICES
 MAX_CHARS = 400
 SENT_PAUSE = 0.2               # seconds between sentences
 SENT_CACHE = 240               # youthified sentences kept in memory
+F0_LEVELS = ('harvest', 'dio', 'dio-fast')   # youthify's pitch tracking, best → cheapest
 
 
 def emit(obj):
@@ -65,13 +70,21 @@ import warnings
 # pyworld 0.3.5 imports pkg_resources (setuptools < 81, installed by setup-voice): its deprecation note is just noise
 warnings.filterwarnings('ignore', message='pkg_resources is deprecated')
 
-ENGINE = 'cloud' if arg('engine', 'local') == 'cloud' else 'local'
+ENGINE = arg('engine', 'local') if arg('engine', 'local') in ('local', 'cloud', 'piper') else 'local'
 try:
     import numpy as np
     import pyworld as pw
-    if ENGINE == 'local':
+    if ENGINE in ('local', 'piper'):
         import onnxruntime as rt
+    if ENGINE == 'local':
         from kokoro_onnx import Kokoro
+    if ENGINE == 'piper':
+        try:
+            from piper_tts import PiperVoice, SynthesisConfig
+            from piper_tts.config import PiperConfig
+        except ImportError:                 # piper-tts before 1.9 named its package "piper"
+            from piper import PiperVoice, SynthesisConfig
+            from piper.config import PiperConfig
 except Exception as e:  # missing packages: say so once, clearly, and stop (server.js falls back to Windows voices)
     emit({'type': 'fatal', 'error': f'missing Python package ({type(e).__name__}: {e}). Run: npm run setup-voice'})
     sys.exit(2)
@@ -83,9 +96,12 @@ def youthify(y, sr, f0_scale=1.5, formant=1.1, expr=1.15, period=5.0, f0='harves
 
     f0_scale: pitch multiplier · formant: vocal-tract shortening (>1 = smaller/younger) ·
     expr: exaggerate the pitch contour around its median (1 = unchanged).
-    f0: 'harvest' (the videos' exact recipe) or 'dio' (about 3x cheaper F0 tracking, for a very slow PC).
+    f0: 'harvest' (the videos' exact recipe) or 'dio' (about 3x cheaper F0 tracking, for a very slow PC) or
+    'dio-fast' (dio with 10 ms frames: cheaper again, for the slowest PCs).
     """
     x = y.astype(np.float64)
+    if f0 == 'dio-fast':
+        f0, period = 'dio', 10.0
     if f0 == 'dio':
         f, t = pw.dio(x, sr, f0_floor=60, f0_ceil=520, frame_period=period)
     else:
@@ -226,18 +242,62 @@ def decode_wav(data):
     return y
 
 
+def to_sr(y, rate):
+    """float32 mono at `rate` → at SR (linear interpolation: plenty for speech, and cheap)"""
+    if rate == SR or not len(y):
+        return np.asarray(y, dtype=np.float32)
+    x_new = np.linspace(0, len(y) - 1, int(round(len(y) * SR / rate)))
+    return np.interp(x_new, np.arange(len(y)), y).astype(np.float32)
+
+
+# ───────────────────────────────────────────── the free-voice half (piper mode only)
+class PiperRaw:
+    """the raw voice from a Piper model (one speaker of a multi-speaker model). Returns (float32 mono, its rate)."""
+
+    def __init__(self, model, speaker, threads):
+        so = rt.SessionOptions()
+        so.intra_op_num_threads = threads
+        so.inter_op_num_threads = 1
+        so.graph_optimization_level = rt.GraphOptimizationLevel.ORT_ENABLE_ALL
+        with open(model + '.json', 'r', encoding='utf-8') as f:
+            conf = PiperConfig.from_dict(json.load(f))
+        # our own session (PiperVoice.load would use every core: the stream encoder needs them)
+        self.v = PiperVoice(config=conf, session=rt.InferenceSession(model, sess_options=so, providers=['CPUExecutionProvider']))
+        self.rate = int(conf.sample_rate)
+        n = int(conf.num_speakers or 1)
+        if n > 1:
+            spk = int(speaker)
+            if not 0 <= spk < n:
+                raise ValueError(f'speaker {spk} is not in this voice (it has 0..{n - 1})')
+            self.speaker = spk
+        else:
+            self.speaker = None
+
+    def create(self, text, speed):
+        syn = SynthesisConfig(speaker_id=self.speaker, length_scale=round(1.0 / float(speed), 4))
+        parts = [np.asarray(c.audio_float_array, dtype=np.float32) for c in self.v.synthesize(text, syn_config=syn)]
+        return (np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)), self.rate
+
+
 # ───────────────────────────────────────────── the voice
 class Voice:
-    def __init__(self, model, voices, threads=0, f0='harvest', cloud=None):
+    def __init__(self, model, voices, threads=0, f0='harvest', cloud=None, piper=None, youth=YOUTH):
         self.cache = OrderedDict()
-        self.f0 = f0 if f0 in ('harvest', 'dio') else 'harvest'
+        self.f0 = f0 if f0 in F0_LEVELS else 'harvest'
         self.cloud = cloud
+        self.piper = None
+        self.youth = tuple(youth)
         if cloud is not None:
             self.k = None; self.load_ms = 0; self.threads = 1
             return
-        so = rt.SessionOptions()
         cpus = os.cpu_count() or 2
         n = int(threads) if threads and int(threads) > 0 else max(1, min(2, cpus // 2))
+        if piper is not None:                  # piper = (model path, speaker)
+            t = time.time()
+            self.piper = PiperRaw(piper[0], piper[1], n)
+            self.k = None; self.load_ms = int((time.time() - t) * 1000); self.threads = n
+            return
+        so = rt.SessionOptions()
         so.intra_op_num_threads = n
         so.inter_op_num_threads = 1
         so.graph_optimization_level = rt.GraphOptimizationLevel.ORT_ENABLE_ALL
@@ -254,20 +314,26 @@ class Voice:
         if hit is not None:
             self.cache.move_to_end(key)
             return hit, True
-        raw = self.raw(text, speed)
-        y = trim(youthify(raw, SR, *YOUTH, f0=self.f0)) if len(raw) > SR * 0.05 else raw
+        y = self.young(*self.raw(text, speed))
         self.cache[key] = y
         while len(self.cache) > SENT_CACHE:
             self.cache.popitem(last=False)
         return y, False
 
     def raw(self, text, speed):
+        """the adult voice for one sentence: (float32 mono, its rate)"""
         if self.cloud is not None:
-            return self.cloud.create(text, speed)
+            return self.cloud.create(text, speed), SR
+        if self.piper is not None:
+            return self.piper.create(text, speed)
         raw, sr = self.k.create(text, voice=self.style, speed=speed, lang=LANG)
-        if sr != SR:  # pragma: no cover - kokoro is 24 kHz
-            raise RuntimeError(f'unexpected sample rate {sr}')
-        return np.asarray(raw, dtype=np.float32)
+        return np.asarray(raw, dtype=np.float32), sr
+
+    def young(self, raw, rate):
+        """youthify at the voice's own rate (cheapest), trim, then to SR"""
+        if len(raw) <= rate * 0.05:
+            return to_sr(raw, rate)
+        return to_sr(trim(youthify(raw, rate, *self.youth, f0=self.f0), rate), rate)
 
     def prefetch(self, sents, speed):
         """cloud mode: ask for every new sentence of a line at once (network waits overlap), youthify one by one"""
@@ -292,7 +358,7 @@ class Voice:
                 if sent in got:   # fetched in parallel: youthify it now (an error surfaces here, like a local one)
                     raw = got.pop(sent).result()
                     key = (sent, round(speed, 3), self.f0)
-                    y = trim(youthify(raw, SR, *YOUTH, f0=self.f0)) if len(raw) > SR * 0.05 else raw
+                    y = self.young(raw, SR)
                     self.cache[key] = y; hit = False
                     while len(self.cache) > SENT_CACHE:
                         self.cache.popitem(last=False)
@@ -322,8 +388,20 @@ def write_wav(path, y):
 
 def main():
     model = arg('model'); voices = arg('voices')
-    cloud = None
-    if ENGINE == 'cloud':
+    cloud = piper = None
+    youth = YOUTH
+    voice_name = VOICE
+    if ENGINE == 'piper':
+        model = arg('piper-model')
+        if not model or not os.path.isfile(model) or not os.path.isfile(model + '.json'):
+            emit({'type': 'fatal', 'error': 'the free voice model is not installed. Run: npm run setup-voice'})
+            return 2
+        spk = int(arg('piper-speaker', '631') or 0)
+        pitch = max(1.0, min(2.5, float(arg('youth-pitch', '1.95') or 1.95)))
+        piper = (model, spk)
+        youth = (round(pitch, 3), YOUTH[1], YOUTH[2])
+        voice_name = f"{os.path.basename(model).replace('.onnx', '')}#{spk}"
+    elif ENGINE == 'cloud':
         key = os.environ.get('VOICE_CLOUD_KEY') or os.environ.get('DEEPINFRA_API_KEY') or ''
         try:
             cloud = CloudKokoro(arg('cloud-url', 'https://api.deepinfra.com/v1/openai/audio/speech'),
@@ -338,7 +416,7 @@ def main():
     try:
         want_f0 = arg('f0', 'harvest')
         v = Voice(model, voices, threads=int(arg('threads', '0') or 0),
-                  f0='harvest' if want_f0 == 'auto' else want_f0, cloud=cloud)
+                  f0='harvest' if want_f0 == 'auto' else want_f0, cloud=cloud, piper=piper, youth=youth)
 
         def warm_up():
             t = time.time()
@@ -347,9 +425,14 @@ def main():
             v.cache.clear()
             return ms, (ms / 1000) / max(0.1, len(w) / SR)
 
+        if piper is not None:
+            v.render('Hi.'); v.cache.clear()  # the first run of a model is slow (memory set-up): not a fair measure
         warm_ms, rtf = warm_up()
         if want_f0 == 'auto' and v.f0 == 'harvest' and rtf > 0.8:
             v.f0 = 'dio'                      # a slow PC: the ~3x cheaper pitch tracker keeps the voice live
+            warm_ms, rtf = warm_up()
+        if want_f0 == 'auto' and v.f0 == 'dio' and rtf > 1.2:
+            v.f0 = 'dio-fast'                 # the slowest PCs: coarser frames too
             warm_ms, rtf = warm_up()
         # the fixed half of every "<name> has a priority pass! Straight to the front!" is made now, so on the night
         # only the name half is new (the sentence cache)
@@ -357,7 +440,7 @@ def main():
     except Exception as e:
         emit({'type': 'fatal', 'error': f'{type(e).__name__}: {e}'})
         return 3
-    emit({'type': 'ready', 'model': model if cloud else os.path.basename(model), 'engine': ENGINE, 'voice': VOICE, 'speed': BASE_SPEED, 'youth': list(YOUTH),
+    emit({'type': 'ready', 'model': model if cloud else os.path.basename(model), 'engine': ENGINE, 'voice': voice_name, 'speed': BASE_SPEED, 'youth': list(v.youth),
           'f0': v.f0, 'threads': v.threads, 'sr': SR, 'loadMs': v.load_ms, 'warmMs': warm_ms, 'rtf': round(rtf, 3),
           'python': sys.version.split()[0]})
     for line in sys.stdin:

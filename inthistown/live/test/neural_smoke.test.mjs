@@ -1,5 +1,6 @@
-// REAL neural voice smoke test: spawns tts/voice_server.py (Kokoro am_fenrir + youthify) and renders the four kinds of
-// spoken line. Skipped (not failed) when Python, its packages or the model files are missing — run `npm run setup-voice`.
+// REAL neural voice smoke test: spawns tts/voice_server.py (Kokoro am_fenrir + youthify, and the free voice: Piper
+// LibriTTS-R #631 + youthify) and renders the four kinds of spoken line. Each is skipped (not failed) when Python, its
+// packages or the model files are missing — run `npm run setup-voice`.
 //
 //   node --test test/neural_smoke.test.mjs        (also part of `npm test`)
 import { test, after } from 'node:test';
@@ -8,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NeuralVoice, findModels, findPython } from '../tts/neural.js';
+import { NeuralVoice, findModels, findPiper, findPython } from '../tts/neural.js';
 
 const models = findModels({});
 const py = findPython({});
@@ -16,9 +17,14 @@ const probe = models.model ? spawnSync(py.cmd, [...py.args, '-c', 'import warnin
 const skip = !models.model ? 'the voice model files are not installed (npm run setup-voice)'
   : !probe || probe.status !== 0 ? `Python or its voice packages are missing (${py.cmd}; npm run setup-voice)` : false;
 
+const piper = findPiper({});
+const pprobe = piper.model ? spawnSync(py.cmd, [...py.args, '-c', 'import warnings; warnings.simplefilter("ignore"); import piper_tts, pyworld, onnxruntime, numpy'], { encoding: 'utf8', timeout: 60000 }) : null;
+const pskip = !piper.model ? 'the free voice is not installed (npm run setup-voice)'
+  : !pprobe || pprobe.status !== 0 ? `Python or the piper-tts package is missing (${py.cmd}; npm run setup-voice)` : false;
+
 const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'itt-neural-smoke-'));
-let nv = null;
-after(() => { nv?.stop(); fs.rmSync(cacheDir, { recursive: true, force: true }); });
+let nv = null, nv2 = null;
+after(() => { nv?.stop(); nv2?.stop(); fs.rmSync(cacheDir, { recursive: true, force: true }); });
 
 /** sample rate, channels, bits, seconds of a PCM WAV file */
 function wavInfo(file) {
@@ -38,6 +44,22 @@ test('real neural voice: loads, says every kind of line in ONE voice, cache make
   assert.equal(settled, 'ready', nv.reason);
   const st = nv.status();
   t.diagnostic(`model ${st.model}, ${st.threads} threads, warm-up ~${st.rtf}x real time`);
+  await sayAll(t, nv);
+});
+
+test('real free voice (Piper LibriTTS-R #631 + youthify): loads, says every kind of line, cache works', { skip: pskip, timeout: 240000 }, async (t) => {
+  nv2 = new NeuralVoice({ cfg: { engine: 'piper' }, cacheDir: path.join(cacheDir, 'piper') });
+  nv2.start();
+  const settled = await nv2.whenSettled(180000);
+  if (settled === 'failed' && /too slow for the neural voice/.test(nv2.reason || '')) { t.skip(`this PC: ${nv2.reason}`); return; }
+  assert.equal(settled, 'ready', nv2.reason);
+  const st = nv2.status();
+  assert.equal(st.backend, 'piper'); assert.equal(st.voice, 'en_US-libritts_r-medium#631');
+  t.diagnostic(`free voice ${st.voice}, ${st.threads} threads, pitch tracker ${st.f0}, warm-up ~${st.rtf}x real time`);
+  await sayAll(t, nv2);
+});
+
+async function sayAll(t, nv) {
   const lines = [
     ['viewer comment', 'Kayla says: please let me in, I brought snacks for everyone!', 1],
     ['Gus answer', 'In this town, snacks are a bribe. Bribes go to the back of the line.', 1],
@@ -67,4 +89,4 @@ test('real neural voice: loads, says every kind of line in ONE voice, cache make
   const t1 = Date.now();
   await nv.render('Noah has a priority pass! Straight to the front!');
   t.diagnostic(`second priority pass (sentence cache): ${((Date.now() - t1) / 1000).toFixed(2)} s`);
-});
+}

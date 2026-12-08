@@ -29,13 +29,21 @@ export const NEURAL_DEFAULTS = {
   modelDir: '',           // '' = live/tts/models, then ../models (the repo's models folder)
   model: 'auto',          // 'auto' = the fast full model (kokoro-v1.0.onnx) when present, else the small int8 one
   threads: 0,             // 0 = 2 ONNX threads (1 on a 2-core PC): the browser source + LIVE Studio keep the rest
-  engine: 'auto',         // 'auto' = 'cloud' when a cloud voice key is in live/.env, else 'local' · 'local' · 'cloud'
-                          // cloud: the raw am_fenrir voice comes from a hosted Kokoro-82M (DeepInfra), only youthify
-                          // runs on this PC — for a PC too slow for Kokoro (e.g. a 2-core Celeron). Costs ~$1 / 1M chars.
+  engine: 'auto',         // 'local' = Kokoro am_fenrir on this PC (the videos' exact voice)
+                          // 'piper' = the free voice: Piper LibriTTS-R speaker 631 + youthify, ~10x cheaper than Kokoro,
+                          //           for a slow PC (e.g. a 2-core Celeron). Free, offline, CC BY 4.0 (credit it).
+                          // 'cloud' = the raw am_fenrir voice from a hosted Kokoro-82M (DeepInfra), only youthify runs
+                          //           here. Costs ~$1 / 1M characters (needs DEEPINFRA_API_KEY in live/.env).
+                          // 'auto'  = cloud when that key is there, else piper on a 2-core PC, else local (and piper when
+                          //           this PC turns out too slow for local)
+  piperVoice: 'en_US-libritts_r-medium',  // the free voice's model file (tts/models/<name>.onnx + .onnx.json)
+  piperSpeaker: 631,      // which LibriTTS-R speaker: 631 (closest to the narrator) · 870 · 472
+  youthPitch: 0,          // 0 = the pitch that matches the narrator for that speaker, else youthify's pitch factor
   cloudUrl: 'https://api.deepinfra.com/v1/openai/audio/speech',
   cloudModel: 'hexgrad/Kokoro-82M',
   f0: 'auto',             // 'harvest' = the videos' exact recipe · 'dio' = ~3x cheaper pitch tracking for a very slow PC
-                          // 'auto' = harvest, or dio when harvest can't keep up on this PC (checked at start-up)
+                          // · 'dio-fast' = cheaper again (coarser frames) · 'auto' = harvest, stepping down to dio /
+                          // dio-fast when this PC can't keep up (checked at start-up)
   readerSpeed: 1,         // the reader's speed factor on the voice (0.95..1.05: "the exact same voice, all around")
   gusSpeed: 1,            // Gus's speed factor (same limits)
   cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
@@ -46,13 +54,32 @@ export const NEURAL_DEFAULTS = {
 };
 const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
 
+/** youthify's pitch factor per LibriTTS-R speaker: 1.45 x 132 Hz (am_fenrir) / the speaker's own pitch → ~195 Hz */
+export const PIPER_PITCH = { 631: 1.953, 870: 1.772, 472: 1.694 };
+export const piperPitch = (cfg = {}) => {
+  const p = Number(cfg.youthPitch) || 0;
+  if (p > 0) return Math.max(1, Math.min(2.5, p));
+  return PIPER_PITCH[Number(cfg.piperSpeaker ?? 631)] || 1.8;
+};
+const modelDirs = (cfg = {}) => [cfg.modelDir, path.join(HERE, 'models'), path.resolve(LIVE_DIR, '..', 'models')].filter(Boolean).map((d) => path.resolve(LIVE_DIR, d));
+/** the free voice's model: { model } (its .onnx.json sits next to it) or { model: null } */
+export function findPiper(cfg = {}, { exists = fs.existsSync } = {}) {
+  const name = String(cfg.piperVoice || NEURAL_DEFAULTS.piperVoice).replace(/\.onnx$/i, '');
+  for (const d of modelDirs(cfg)) {
+    const m = path.join(d, name + '.onnx');
+    if (exists(m) && exists(m + '.json')) return { model: m };
+  }
+  return { model: null };
+}
+
 /** the cloud voice key's NAME in the environment (live/.env), or '' — the value itself never leaves this process' env */
 export const cloudKeyName = (env = process.env) => (env.VOICE_CLOUD_KEY ? 'VOICE_CLOUD_KEY' : env.DEEPINFRA_API_KEY ? 'DEEPINFRA_API_KEY' : '');
-/** 'local' or 'cloud' for this config + environment */
-export function pickBackend(cfg = {}, env = process.env) {
+/** 'local' | 'piper' | 'cloud' for this config + environment (+ is the free voice installed, how many CPUs) */
+export function pickBackend(cfg = {}, env = process.env, { piper = false, cpus = os.cpus().length } = {}) {
   const e = String(cfg.engine || 'auto').toLowerCase();
-  if (e === 'cloud' || e === 'local') return e;
-  return cloudKeyName(env) ? 'cloud' : 'local';
+  if (e === 'cloud' || e === 'local' || e === 'piper') return e;
+  if (cloudKeyName(env)) return 'cloud';
+  return piper && cpus <= 2 ? 'piper' : 'local';
 }
 
 /** clamp a requested speed factor to the "same voice" range */
@@ -60,7 +87,7 @@ export const clampSpeed = (s) => Math.max(0.95, Math.min(1.05, Number(s) || 1));
 
 /** where the model files are: { model, voices, dir } or null (+ the folders searched) */
 export function findModels(cfg = {}, { exists = fs.existsSync } = {}) {
-  const dirs = [cfg.modelDir, path.join(HERE, 'models'), path.resolve(LIVE_DIR, '..', 'models')].filter(Boolean).map((d) => path.resolve(LIVE_DIR, d));
+  const dirs = modelDirs(cfg);
   const want = String(cfg.model || 'auto').toLowerCase();
   const order = want === 'int8' ? ['int8'] : want === 'full' || want === 'fp32' ? ['full'] : ['full', 'int8'];
   const voicesAt = dirs.map((d) => path.join(d, MODEL_FILES.voices)).find((f) => exists(f));
@@ -81,8 +108,10 @@ export function findPython(cfg = {}, { exists = fs.existsSync, platform = proces
 }
 
 /** cache key of one line: text + every setting that changes the sound */
-export function cacheKey(text, { speed = 1, model = '', f0 = 'harvest' } = {}) {
-  return crypto.createHash('sha1').update(JSON.stringify([2, VOICE_RECIPE, path.basename(model || ''), f0, clampSpeed(speed).toFixed(3), String(text)])).digest('hex');
+export function cacheKey(text, { speed = 1, model = '', f0 = 'harvest', voice = '' } = {}) {
+  const parts = [2, VOICE_RECIPE, path.basename(model || ''), f0, clampSpeed(speed).toFixed(3), String(text)];
+  if (voice) parts.push(String(voice));        // the free voice: speaker + pitch
+  return crypto.createHash('sha1').update(JSON.stringify(parts)).digest('hex');
 }
 
 /**
@@ -97,6 +126,7 @@ export function chooseEngine({ want = '', neural = 'off', platform = process.pla
 }
 /** one line for the server window / status.json: which voice is talking, and why */
 export function describeVoice(st = {}, platform = process.platform) {
+  if (st.state === 'ready' && st.backend === 'piper') return `neural voice ready (free voice LibriTTS-R #${st.speaker ?? '?'} + youthify, pitch ${st.f0 || '?'}, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'ready' && st.backend === 'cloud') return `neural voice ready (cloud ${VOICE_RECIPE.voice} + youthify on this PC, pitch ${st.f0 || '?'}, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'ready') return `neural voice ready (${VOICE_RECIPE.voice} + youthify, ${st.model || 'model'}, ${st.threads || '?'} threads, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'starting') return 'neural voice loading… (a few seconds)';
@@ -136,7 +166,7 @@ export class NeuralVoice extends EventEmitter {
   }
   status() {
     return { state: this.state, reason: this.reason || undefined, backend: this.backend || pickBackend(this.cfg, this.env || process.env),
-      model: this.info?.model, voice: VOICE_RECIPE.voice, rtf: this.info?.rtf, f0: this.info?.f0,
+      model: this.info?.model, voice: this.info?.voice || VOICE_RECIPE.voice, speaker: this.backend === 'piper' ? Number(this.cfg.piperSpeaker ?? 631) : undefined, rtf: this.info?.rtf, f0: this.info?.f0,
       threads: this.info?.threads, warmMs: this.info?.warmMs, renders: this.renders, avgMs: this.renders ? Math.round(this.totalMs / this.renders) : undefined,
       cacheHits: this.cacheHits, restarts: this.restarts };
   }
@@ -148,12 +178,20 @@ export class NeuralVoice extends EventEmitter {
   /** spawn the worker (once; again after a crash). Never throws. */
   start() {
     if (this.state === 'disabled' || this.state === 'starting' || this.state === 'ready') return this;
-    this.backend = pickBackend(this.cfg, this.env || process.env);
+    const piper = this.find.piper || findPiper(this.cfg);
+    this.backend = this.forced || pickBackend(this.cfg, this.env || process.env, { piper: !!piper.model, cpus: this.find.cpus || os.cpus().length });
+    const auto = String(this.cfg.engine || 'auto').toLowerCase() === 'auto';
+    if (this.backend === 'local' && auto && piper.model && !(this.find.models || findModels(this.cfg)).model) this.backend = 'piper';   // Kokoro not installed
+    if (this.backend === 'piper' && !piper.model) {
+      this._fail('the free voice is not installed (run: npm run setup-voice)');
+      return this;
+    }
     if (this.backend === 'cloud' && !cloudKeyName(this.env || process.env)) {
       this._fail('tts.neural.engine is "cloud" but there is no DEEPINFRA_API_KEY in live/.env');
       return this;
     }
-    const models = this.backend === 'cloud' ? { model: 'cloud:' + this.cfg.cloudModel, voices: '' } : (this.find.models || findModels(this.cfg));
+    const models = this.backend === 'cloud' ? { model: 'cloud:' + this.cfg.cloudModel, voices: '' }
+      : this.backend === 'piper' ? { model: piper.model, voices: '' } : (this.find.models || findModels(this.cfg));
     if (!models.model) {
       this._fail(models.voices ? 'the voice model file is missing (run: npm run setup-voice)' : 'the voice model files are not installed (run: npm run setup-voice)');
       return this;
@@ -163,9 +201,13 @@ export class NeuralVoice extends EventEmitter {
     try { fs.mkdirSync(this.cacheDir, { recursive: true }); } catch { /* render reports it */ }
     this.prune();
     this.state = 'starting'; this.reason = ''; this.buf = '';
-    const f0 = ['dio', 'harvest'].includes(this.cfg.f0) ? this.cfg.f0 : 'auto';
+    const f0 = ['dio', 'dio-fast', 'harvest'].includes(this.cfg.f0) ? this.cfg.f0 : 'auto';
+    const spk = Number(this.cfg.piperSpeaker ?? 631), pitch = piperPitch(this.cfg);
+    this.voiceTag = this.backend === 'piper' ? `${spk}@${pitch}` : '';
     const args = this.backend === 'cloud'
       ? [...py.args, '-u', WORKER, '--engine', 'cloud', '--cloud-url', this.cfg.cloudUrl, '--cloud-model', this.cfg.cloudModel, '--f0', f0]
+      : this.backend === 'piper'
+      ? [...py.args, '-u', WORKER, '--engine', 'piper', '--piper-model', models.model, '--piper-speaker', String(spk), '--youth-pitch', String(pitch), '--threads', String(this.cfg.threads || 0), '--f0', f0]
       : [...py.args, '-u', WORKER, '--model', models.model, '--voices', models.voices, '--threads', String(this.cfg.threads || 0), '--f0', f0];
     let p;
     try {
@@ -219,6 +261,15 @@ export class NeuralVoice extends EventEmitter {
         const max = Number(this.cfg.maxRtf) || 0, rtf = Number(m.rtf) || 0;
         if (max > 0 && rtf > max) {
           // too slow to keep up with a live chat (e.g. a 2-core Celeron at ~20x): don't make viewers wait for every line
+          const piper = this.find.piper || findPiper(this.cfg);
+          if (this.backend === 'local' && String(this.cfg.engine || 'auto').toLowerCase() === 'auto' && piper.model) {
+            // Kokoro is too slow here, the free voice is ~10x cheaper: switch to it
+            this.warn(`Neural voice: this PC is too slow for Kokoro (~${rtf.toFixed(1)}x real time); switching to the free voice.`);
+            this.proc = null; try { p.kill(); } catch { /* gone */ }
+            this.forced = 'piper'; this.state = 'off';
+            this.start();
+            continue;
+          }
           this.info = m; this.stopping = true; try { p.kill(); } catch { /* gone */ }
           this._fail(`this PC is too slow for the neural voice (~${rtf.toFixed(1)}x real time, needs under ${max}x), so the Windows voice is used`);
           continue;
@@ -258,7 +309,7 @@ export class NeuralVoice extends EventEmitter {
     const t = String(text || '').trim().slice(0, 400);
     if (!t) return Promise.reject(new Error('missing text'));
     const sp = clampSpeed(speed);
-    const key = cacheKey(t, { speed: sp, model: this.models?.model || this.find.models?.model || '', f0: this.info?.f0 || this.cfg.f0 });
+    const key = cacheKey(t, { speed: sp, model: this.models?.model || this.find.models?.model || '', f0: this.info?.f0 || this.cfg.f0, voice: this.voiceTag || '' });
     const file = path.join(this.cacheDir, `${key}.wav`);
     try {
       const st = fs.statSync(file);

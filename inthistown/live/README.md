@@ -767,11 +767,14 @@ pitch × 1.45, voice size × 1.12, livelier melody × 1.1). Gus and the reader a
    ```
    npm run setup-voice
    ```
-   It makes a private Python folder (`live\tts\.venv`), installs `kokoro-onnx`, `pyworld`, `soundfile`, `numpy`
-   (ready-made packages, no compiler), downloads `voices-v1.0.bin` (27 MB) and `kokoro-v1.0.int8.onnx` (88 MB) from
-   the official [kokoro-onnx release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
-   into `live\tts\models` (skipped if they are already in the repo's `models` folder), checks them, and says a test
-   line, telling you how fast your PC makes speech. Safe to run again: finished steps are skipped.
+   It makes a private Python folder (`live\tts\.venv`), installs `kokoro-onnx`, `piper-tts`, `pyworld`,
+   `soundfile`, `numpy` (ready-made packages, no compiler), downloads `voices-v1.0.bin` (27 MB) and
+   `kokoro-v1.0.int8.onnx` (88 MB) from the official
+   [kokoro-onnx release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) and the free
+   voice `en_US-libritts_r-medium.onnx` (75 MB, [see below](#a-slow-pc-the-free-voice-default-on-a-2-core-pc)) from
+   the official [Piper voices](https://huggingface.co/rhasspy/piper-voices) into `live\tts\models` (skipped if they
+   are already in the repo's `models` folder), checks them, and says a test line with each voice, telling you how
+   fast your PC makes speech. Safe to run again: finished steps are skipped.
    `npm run setup-voice -- -Fast` also gets the 310 MB full model (on some CPUs a bit quicker).
 3. `npm start` as usual. The server window says **`Voice: neural voice ready (am_fenrir + youthify, …)`**.
    Your LIVE Studio link stays the same: `http://127.0.0.1:8787/?narrator=windows&preset=low` (the
@@ -781,12 +784,29 @@ If something is missing the window says why, e.g. `Voice: fallback: windows voic
 (install Python 3, then run: npm run setup-voice)`, and the overlay uses the Windows voices (then the browser
 voices) exactly as before — it never goes silent. `http://127.0.0.1:8787/status.json` shows the same (`voice`).
 
-### A slow PC: the cloud voice (same voice, made online)
+### A slow PC: the free voice (default on a 2-core PC)
 
-On a slow PC (e.g. an Intel Celeron with 2 cores) Kokoro itself is far too slow to talk live (~20x real time). The
-server notices at start-up (`tts.neural.maxRtf`, 1.5) and switches to the Windows voice by itself, so nothing waits.
-To keep the narrator voice anyway, let a hosted Kokoro-82M make the raw `am_fenrir` voice; only the light youthify
-step runs on your PC:
+On a slow PC (e.g. an Intel Celeron with 2 cores) Kokoro itself is far too slow to talk live (~20x real time). So
+there the overlay uses **the free voice**: a small [Piper](https://github.com/OHF-Voice/piper1-gpl) model
+(`en_US-libritts_r-medium`, **speaker 631**) makes the raw voice, about 10x cheaper than Kokoro, and the same
+youthify turns it into the narrator (its pitch factor is set so it lands on the narrator's pitch). Of all the free
+voices that may be used on a stream that earns money, speaker 631 measured closest to the narrator. It is offline,
+free and needs no account.
+
+* Nothing to set up beyond `npm run setup-voice`: on a PC with 2 cores the server picks it by itself, and on a faster
+  PC that turns out too slow for Kokoro it switches to it at start-up. The window says
+  **`Voice: neural voice ready (free voice LibriTTS-R #631 + youthify, pitch …)`**.
+* **Credit it.** The voice comes from the LibriTTS-R recordings, licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): put **`Voice: LibriTTS-R (CC BY 4.0)`** in your TikTok
+  bio or the LIVE description.
+* Another speaker: `"piperSpeaker": 870` (a bit deeper) or `472` in `tts.neural`; the pitch follows by itself.
+  `"engine": "piper"` forces the free voice on any PC, `"engine": "local"` forces Kokoro.
+* If even the free voice can't keep up (`maxRtf`), the server uses the Windows voice, as before.
+
+### A slow PC: the cloud voice (the exact voice, made online)
+
+If you want the videos' **exact** voice on a slow PC, let a hosted Kokoro-82M make the raw `am_fenrir` voice; only
+the light youthify step runs on your PC:
 
 1. Make an account at **deepinfra.com**, add a little credit, and create an API key (about **$1 per 1 million
    characters**: a 3-hour stream reads roughly 200,000, so about 20 cents).
@@ -795,7 +815,8 @@ step runs on your PC:
 3. `npm run setup-voice` once (Python packages; the model files are not needed for the cloud voice), then
    `npm start`. The window says **`Voice: neural voice ready (cloud am_fenrir + youthify on this PC, pitch …)`**.
 
-`tts.neural.engine` is `"auto"` (cloud when the key is in `.env`, else local); `"local"` / `"cloud"` force one. The
+`tts.neural.engine` is `"auto"` (cloud when the key is in `.env`, else the free voice on a 2-core PC, else local);
+`"local"` / `"piper"` / `"cloud"` force one. The
 key stays in the server's environment: it is never logged, put in status.json or sent to the browser. A line that
 fails online (no internet, a wrong key) falls back to the Windows voice for that line.
 
@@ -825,7 +846,10 @@ fails online (no internet, a wrong key) falls back to the Windows voice for that
 | `readerSpeed` / `gusSpeed` | `1` | Speed of the reader / Gus on the one voice (0.95 – 1.05: still the same voice). |
 | `threads` | `0` | ONNX threads; 0 = 2 (1 on a 2-core PC). |
 | `model` | `"auto"` | `auto` = the full model if present, else int8. `"int8"` / `"full"` forces one. |
-| `f0` | `"harvest"` | `"dio"` = cheaper pitch tracking for a very slow PC (a little rougher). |
+| `engine` | `"auto"` | `"local"` (Kokoro) · `"piper"` (the free voice) · `"cloud"` · `auto` picks (see above). |
+| `piperSpeaker` | `631` | The free voice's LibriTTS-R speaker (`870`, `472` also measured close). |
+| `youthPitch` | `0` | 0 = the pitch that matches the narrator for that speaker; else youthify's pitch factor. |
+| `f0` | `"auto"` | `"harvest"` = the videos' recipe · `"dio"` / `"dio-fast"` = cheaper pitch tracking for a very slow PC (a little rougher) · `auto` steps down by itself. |
 | `python`, `modelDir` | `""` | Only if Python / the model files live somewhere else (paths relative to `live`). |
 
 ## 11. config.json explained
@@ -1130,6 +1154,9 @@ Not built yet (kept out on purpose to keep this version lean):
   cookies or TikTok login are ever asked for or stored by this program.
 * **Viewers' privacy.** Usernames and comments are only shown on your stream (which is where they were
   written anyway). Nothing is saved to disk.
+* **Voice licences.** Kokoro and its `am_fenrir` voice are Apache 2.0. The free voice is a Piper model trained on
+  LibriTTS-R, licensed CC BY 4.0: free to use on a stream that earns money **with credit**
+  (`Voice: LibriTTS-R (CC BY 4.0)` in your bio or LIVE description). No voice here copies a real person.
 * **Gifts are never faked.** In LIVE mode only real events are shown. DEMO events carry a `sim` flag, the
   overlay draws the DEMO badge, and the server refuses to run the simulator while a real LIVE (or TikFinity) is
   connected. A gift streak (holding the gift button) is shown once, with its final count.
