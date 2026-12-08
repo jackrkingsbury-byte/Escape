@@ -82,3 +82,9 @@ falling into a black hole). No guns/shooters.
 - fn01: 57.4 s, all original Three.js graphics (src/fn01), facts in episodes/fn01_wall/factcheck.md, video videos/fn01_whats_behind_the_wall.mp4.
 | fn02 | Everything New in Fortnite Infinite in 60 Seconds | Fortnite Infinite countdown, graphics only | Buffer post 6b169fd756674f72f925cc9a, scheduled Tue 8 Dec 12:30 SAST |
 - fn02: 55.5 s, src/fn02 (built from the fn01 kit), facts in episodes/fn02_new/factcheck.md, video videos/fn02_everything_new_infinite.mp4.
+
+## Ideas from the creator (not started)
+- 8 Dec 2026: "1v1 build fight" boast video. The creator sent a viral reference with two cartoon world leaders in a crate
+  build-fight and over-the-top brag slogans ("1 billion trillion…"). Our version: ORIGINAL characters only (no real
+  people or politicians), e.g. the town's two loudest neighbours wager on a build fight, with huge boast captions
+  ("I have ONE BILLION TRILLION wood"), fast build-off, a silly twist ending. Fits the Fortnite-style graphics kit (src/fn01).
