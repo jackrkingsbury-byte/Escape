@@ -2,10 +2,16 @@
 // (window.__ittAudioHook, see audio.js audioLog) and checked: no two voices at once, no stamp / HUSS on top of a voice,
 // at most one HUSS per hussEvery seconds, gift thanks never name the gift, long comments read in full.
 //
-//   node test/sound_timeline.mjs [outFile] [--sec=60]   (default docs/screens/polish/sound_timeline.txt)
+//   node test/sound_timeline.mjs [outFile] [--sec=60] [--narrator=browser|windows]
+//        (default docs/screens/polish/sound_timeline.txt; windows → sound_timeline_windows.txt)
 //
 // Headless Chromium has no speech voices, so a stand-in speechSynthesis "speaks" each line for as long as reading it
-// would take (Narrator.estimate / rate) and logs when the voice really starts and stops. Exit code 1 on a failed check.
+// would take (Narrator.estimate / rate), fires 'start' and word 'boundary' events like a real voice, and logs when the
+// voice really starts and stops. --narrator=windows: the overlay's ?narrator=windows path — GET /tts and /tts/voices
+// are answered by a stand-in (a silent WAV as long as the line, made after a 350 ms "PowerShell" delay) and played
+// through WebAudio exactly like the real server's clips. Also measured: caption start vs voice start (must be under
+// 150 ms), caption end vs voice end, no sound effect over any voice, the stamp right after Gus, the town sting → Gus
+// gap. Exit code 1 on a failed check.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -17,7 +23,8 @@ import { WebSocket } from 'ws';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LIVE = path.resolve(HERE, '..');
 const args = process.argv.slice(2);
-const OUT = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(LIVE, 'docs', 'screens', 'polish', 'sound_timeline.txt'));
+const NARR = ((args.find((a) => a.startsWith('--narrator=')) || '--narrator=browser').slice(11) === 'windows') ? 'windows' : 'browser';
+const OUT = path.resolve(args.find((a) => !a.startsWith('--')) || path.join(LIVE, 'docs', 'screens', 'polish', NARR === 'windows' ? 'sound_timeline_windows.txt' : 'sound_timeline.txt'));
 const SEC = Number((args.find((a) => a.startsWith('--sec=')) || '--sec=60').slice(6)) || 60;
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'itt-sound-'));
@@ -30,7 +37,7 @@ const PORT = Number(process.env.PORT || 8797);
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({ tiktokUsername: '', port: PORT, lanAccess: false,
   demo: { autoEvents: false, viewersPerMinute: 10, chatPerMinute: 24, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
-  ai: { provider: 'builtin' }, judge: 'ai', tts: { enabled: true, engine: 'browser' }, timings: { firstCallDelay: 1 } }));
+  ai: { provider: 'builtin' }, judge: 'ai', tts: { enabled: true, engine: NARR }, timings: { firstCallDelay: 1 } }));
 const srv = spawn(process.execPath, ['server.js', '--config', cfgFile, '--demo', '--port', String(PORT)], { cwd: LIVE, stdio: ['ignore', 'pipe', 'pipe'] });
 let slog = ''; srv.stdout.on('data', (d) => (slog += d)); srv.stderr.on('data', (d) => (slog += d));
 for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/status.json`)).ok) break; } catch { /* not up yet */ } await sleep(100); }
@@ -73,13 +80,37 @@ await P.addInitScript(() => {
       if (cur) window.__ittLog.push({ t: T(), type: 'voice-OVERLAP', text: u.text, over: cur.text });
       cur = u;
       window.__ittLog.push({ t: T(), type: 'voice-on', who: u.voice?.name || '', rate: u.rate, pitch: u.pitch, text: u.text });
-      timer = setTimeout(() => end('done'), (0.6 + u.text.length * 0.062) / Math.max(0.5, u.rate || 1) * 1000);
+      const dur = (0.6 + u.text.length * 0.062) / Math.max(0.5, u.rate || 1);
+      timer = setTimeout(() => end('done'), dur * 1000);
+      // like a real voice: 'start' right away, then a 'boundary' at every word
+      setTimeout(() => { if (cur === u) u.onstart?.({}); }, 0);
+      const re = /\S+/g; let m;
+      while ((m = re.exec(u.text))) { const ci = m.index; setTimeout(() => { if (cur === u) u.onboundary?.({ name: 'word', charIndex: ci }); }, (0.3 + ci * 0.062 / Math.max(0.5, u.rate || 1)) * 1000); }
     },
   };
   Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
   window.SpeechSynthesisUtterance = Utter;
 });
-await P.goto(`http://127.0.0.1:${PORT}/`);
+// ?narrator=windows: the server's System.Speech is not here (Linux), so /tts answers with a silent WAV as long as the line
+const ttsReqs = [];
+if (NARR === 'windows') {
+  const wav = (sec) => {
+    const rate = 16000, n = Math.max(1, Math.round(sec * rate)), b = Buffer.alloc(44 + n * 2);
+    b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVE', 8); b.write('fmt ', 12); b.writeUInt32LE(16, 16);
+    b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32);
+    b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+    return b;
+  };
+  await P.route('**/tts/voices*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ voices: [
+    { name: 'Microsoft David Desktop' }, { name: 'Microsoft Zira Desktop' }, { name: 'Microsoft Hazel Desktop' }, { name: 'Microsoft Mark' }] }) }));
+  await P.route(/\/tts\?/, async (r) => {
+    const u = new URL(r.request().url()), text = u.searchParams.get('text') || '', rate = Number(u.searchParams.get('rate')) || 1;
+    ttsReqs.push({ t: Date.now(), voice: u.searchParams.get('voice') || '', rate, text: text.slice(0, 50) });
+    await sleep(350);
+    r.fulfill({ contentType: 'audio/wav', body: wav((0.6 + text.length * 0.062) / Math.max(0.5, rate)) });
+  });
+}
+await P.goto(`http://127.0.0.1:${PORT}/${NARR === 'windows' ? '?narrator=windows' : ''}`);
 await P.waitForFunction(() => window.__overlay && window.__overlay.game.mode === 'demo' && window.__overlay.game.gifts, undefined, { timeout: 120000 });
 const badge = await P.evaluate(() => { const el = [...document.querySelectorAll('*')].find((e) => /^\s*DEMO\b/.test(e.textContent || '') && e.children.length === 0 && e.offsetParent !== null); return el ? el.textContent.trim() : ''; });
 const t0 = await P.evaluate(() => performance.now() / 1000);
@@ -122,7 +153,34 @@ for (const e of log) {
   if (e.type === 'voice-off' && open) { voiceIv.push({ a: open.t, b: e.t, text: open.text, who: open.who }); open = null; }
 }
 if (open) voiceIv.push({ a: open.t, b: Infinity, text: open.text, who: open.who });
+// what is AUDIBLE, from the narrator's own log (both engines): voice-start (audio really starts) → voice-end
+const audIv = []; let aOpen = null; let audOverlap = 0;
+for (const e of log) {
+  if (e.type === 'voice-start') { if (aOpen) audOverlap++; aOpen = e; }
+  if (e.type === 'voice-end' && aOpen) { audIv.push({ a: aOpen.t, b: e.t, text: aOpen.text, who: aOpen.voice, fetchMs: aOpen.fetchMs }); aOpen = null; }
+}
+if (aOpen) audIv.push({ a: aOpen.t, b: Infinity, text: aOpen.text, who: aOpen.voice });
+if (NARR === 'windows') voiceIv.splice(0, voiceIv.length, ...audIv);
 const fails = [];
+if (audOverlap) fails.push(`${audOverlap} audible voice overlap(s)`);
+// caption ↔ audio sync: each caption starts with its voice (< 150 ms) and ends with it
+const capStarts = log.filter((e) => e.type === 'caption-start'), capEnds = log.filter((e) => e.type === 'caption-end');
+const vStarts = log.filter((e) => e.type === 'voice-start'), vEnds = log.filter((e) => e.type === 'voice-end');
+const nearest = (arr, t) => arr.reduce((b, x) => (Math.abs(x.t - t) < Math.abs((b?.t ?? Infinity) - t) ? x : b), null);
+const capOff = capStarts.map((c) => { const v = nearest(vStarts, c.t); return v ? (c.t - v.t) * 1000 : Infinity; });
+const capEndOff = capEnds.map((c) => { const v = nearest(vEnds, c.t); return v ? (c.t - v.t) * 1000 : Infinity; });
+const maxAbs = (a) => (a.length ? Math.max(...a.map(Math.abs)) : 0);
+if (!capStarts.length) fails.push('no caption followed a voice');
+if (maxAbs(capOff) >= 150) fails.push(`caption start ${Math.round(maxAbs(capOff))} ms away from its voice (limit 150)`);
+// no sound effect at all on top of a voice (moments' own signature sounds included)
+const sfxOnVoice = log.filter((e) => e.type === 'sfx' && e.name !== 'townSting' && audIv.some((v) => e.t > v.a + 0.05 && e.t < v.b - 0.05));
+for (const e of sfxOnVoice) fails.push(`sfx ${e.name} at ${rel(e.t)} played over a voice`);
+// the stamp right after Gus finishes; the town sting → Gus's voice
+const gusEnds = audIv.filter((v) => v.who === 'gus').map((v) => v.b);
+const stampGaps = log.filter((e) => e.type === 'sfx' && e.name === 'stamp').map((e) => { const g = gusEnds.filter((b) => b <= e.t + 0.05).pop(); return g == null ? null : e.t - g; }).filter((x) => x != null && x < 5);
+const stingEnds = log.filter((e) => e.type === 'sfx-end' && e.name === 'townSting');
+const stingGaps = stingEnds.map((e) => { const v = audIv.find((x) => x.a >= e.t - 0.01); return v ? v.a - e.t : null; }).filter((x) => x != null && x < 3);
+const fetchMs = audIv.map((v) => v.fetchMs).filter((x) => Number.isFinite(x));
 const overlaps = log.filter((e) => e.type === 'voice-OVERLAP');
 if (overlaps.length) fails.push(`${overlaps.length} overlapping voice(s)`);
 for (let i = 1; i < voiceIv.length; i++) if (voiceIv[i].a < voiceIv[i - 1].b - 0.01) fails.push(`voice overlap at ${rel(voiceIv[i].a)}`);
@@ -131,9 +189,10 @@ const stingers = log.filter((e) => e.type === 'sfx' && (e.name === 'stamp' || e.
 for (const s of stingers) { const v = during(s.t); if (v) fails.push(`${s.name} at ${rel(s.t)} landed on a voice ("${v.text.slice(0, 40)}")`); }
 const huss = log.filter((e) => e.type === 'sfx' && e.name === 'huss');
 for (let i = 1; i < huss.length; i++) if (huss[i].t - huss[i - 1].t < 19.9) fails.push(`HUSS ${(huss[i].t - huss[i - 1].t).toFixed(1)} s after the last one`);
-const thanks = voiceIv.filter((v) => /^Thanks for the gift/.test(v.text));
+const thanks = (NARR === 'windows' ? log.filter((e) => e.type === 'speech-start').map((e) => ({ text: e.text || '' })) : voiceIv).filter((v) => /^Thank you for the gift/.test(v.text));
+for (const th of thanks) if (!/^Thank you for the gifts?, .+!$/.test(th.text)) fails.push(`thanks text is not "Thank you for the gift, <name>!": "${th.text}"`);
 for (const th of thanks) if (/rose|rosa|galaxy|money|gun|sunglasses|heart/i.test(th.text)) fails.push(`thanks names the gift: "${th.text}"`);
-const longRead = voiceIv.find((v) => v.text.includes('song about pigeons') && v.text.includes('okay so my grandma'));
+const longRead = log.filter((e) => e.type === 'speech-start' || e.type === 'voice-on').map((e) => ({ text: e.text || '' })).find((v) => v.text.includes('song about pigeons') && v.text.includes('okay so my grandma'));
 if (!longRead) fails.push('the 150+ character comment was not read in full');
 if (log.some((e) => e.type === 'speech-start' && /now at the gate|is coming in|Access denied!?$/.test(e.text) && !/^In this town|^Ina dis town/.test(e.text))) fails.push('a separate call-out was spoken');
 if (!/DEMO/.test(badge)) fails.push('DEMO badge not visible');
@@ -142,7 +201,7 @@ if (errors.length) fails.push(...errors.map((e) => 'browser: ' + e));
 const sfxCount = {}; for (const e of log) if (e.type === 'sfx') sfxCount[e.name] = (sfxCount[e.name] || 0) + 1;
 const skipCount = {}; for (const e of log) if (e.type === 'sfx-skip') skipCount[e.why.replace(/:.*/, '')] = (skipCount[e.why.replace(/:.*/, '')] || 0) + 1;
 const muted = log.filter((e) => e.type === 'speech-muted');
-lines.push(`In This Town LIVE — sound timeline (${SEC} s demo, real server, builtin Gus, browser voices stand-in)`);
+lines.push(`In This Town LIVE — sound timeline (${SEC} s demo, real server, builtin Gus, ${NARR === 'windows' ? '?narrator=windows path: /tts WAV stand-in played through WebAudio' : 'browser voices stand-in'})`);
 lines.push(`generated ${new Date().toISOString()} · node test/sound_timeline.mjs`);
 lines.push('');
 lines.push('SUMMARY');
@@ -154,6 +213,16 @@ lines.push(`  effects held back ......... ${Object.entries(skipCount).map(([k, v
 lines.push(`  HUSS ...................... ${huss.length} (gaps: ${huss.slice(1).map((h, i) => (h.t - huss[i].t).toFixed(1) + ' s').join(', ') || '-'})`);
 lines.push(`  stamp / HUSS on a voice ... ${stingers.filter((s) => during(s.t)).length}`);
 lines.push(`  long comment read in full . ${longRead ? 'yes (' + longRead.text.length + ' chars)' : 'NO'}`);
+const st = (a) => (a.length ? `avg ${Math.round(a.reduce((x, y) => x + y, 0) / a.length)} ms, max |${Math.round(maxAbs(a))}| ms (n=${a.length})` : '-');
+lines.push(`  caption start vs voice .... ${st(capOff)}  (limit 150 ms)`);
+lines.push(`  caption end vs voice end .. ${st(capEndOff)}`);
+lines.push(`  sfx over a voice .......... ${sfxOnVoice.length}`);
+lines.push(`  stamp after Gus ends ...... ${stampGaps.length ? stampGaps.map((x) => (x * 1000).toFixed(0) + ' ms').join(', ') : '-'}`);
+lines.push(`  town sting → Gus voice .... ${stingGaps.length ? stingGaps.map((x) => (x * 1000).toFixed(0) + ' ms').join(', ') : '- (no sting this run)'}  (target 120 ms)`);
+if (NARR === 'windows') {
+  lines.push(`  /tts requests ............. ${ttsReqs.length} (voices: ${[...new Set(ttsReqs.map((r) => (r.voice || 'default') + ' r' + r.rate))].join(' · ')})`);
+  lines.push(`  WAV ready when said ....... ${fetchMs.length ? `fetch→play avg ${Math.round(fetchMs.reduce((x, y) => x + y, 0) / fetchMs.length)} ms, max ${Math.max(...fetchMs)} ms (prefetched lines ≈ 0; a cold /tts takes 350 ms here)` : '-'}`);
+}
 lines.push(`  DEMO badge ................ ${badge || 'missing'}`);
 lines.push(`  CHECKS .................... ${fails.length ? 'FAILED' : 'all passed'}`);
 for (const f of fails) lines.push(`    ✘ ${f}`);
@@ -167,6 +236,11 @@ for (const e of log) {
     case 'voice-off': s = `VOICE ■ (${e.why})`; break;
     case 'voice-OVERLAP': s = `!!! VOICE OVERLAP "${e.text}" over "${e.over}"`; break;
     case 'speech-start': case 'speech-end': case 'speech-idle': continue;
+    case 'voice-start': if (NARR !== 'windows') continue; s = `VOICE ▶ [${e.voice} ${e.engine} ${e.dur} s, fetch ${e.fetchMs} ms] "${e.text}"`; break;
+    case 'voice-end': if (NARR !== 'windows') continue; s = `VOICE ■ ${e.voice}`; break;
+    case 'caption-start': s = `caption ▶ ${e.who} "${e.text}"`; break;
+    case 'caption-end': s = `caption ■ ${e.who}`; break;
+    case 'sfx-end': s = `sfx  ${e.name} ends`; break;
     case 'speech-drop': s = `speech dropped (${e.voice || ''}) "${e.text || ''}"`; break;
     case 'speech-muted': s = `speech muted [${e.kind}] "${e.text}"`; break;
     case 'sfx': s = `sfx  ${e.name}${e.ducked ? ' (ducked under voice)' : ''}`; break;

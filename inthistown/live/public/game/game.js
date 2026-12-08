@@ -960,10 +960,9 @@ export class Game {
     this.camFocus = 'gus';
     const beat = this.wait(0.5);
     if (!T.decided) await this.gk.think(askGus(), T, 0.5);
-    await beat;
-    this.ui.hideGk();
     gus = await Promise.race([askGus(), Promise.resolve(null)]);
     if (T.cancelled) return this.endTurn(T, 'skip');
+    const overrideAtBuild = T.override;
     const useGus = judge === 'ai' && gus && (gus.verdict === 'accept' || gus.verdict === 'deny');
     if (!vip && !useGus && !pick && !T.decided) { pick = this.ruleFor(ruleCtx()); T.pick = pick; }
     let base;
@@ -974,9 +973,9 @@ export class Game {
     if (rosa && base === 'deny' && V2.rosaAlwaysIn !== false) base = 'accept';      // a Rosa buys a guaranteed welcome (config)
     // a RUDE comment was read in full (bad words beeped) — and now goes to the town jail (never for a host decision / VIP / Rosa)
     if (gc.rude && base === 'accept' && !T.override && !vip && !rosa) base = 'deny';
-    const outcome = base === 'vip' ? 'accept' : pickOutcome({ base, censored: !!gc.rude, mood: gus?.mood, host: !!T.override, cfg: V2 });
+    let outcome = base === 'vip' ? 'accept' : pickOutcome({ base, censored: !!gc.rude, mood: gus?.mood, host: !!T.override, cfg: V2 });
     T.outcome = outcome;
-    const guest = this.guestCfg?.enabled === true && !T.override && !vip && !quick && !brisk && this.isGuestTurn();
+    let guest = this.guestCfg?.enabled === true && !T.override && !vip && !quick && !brisk && this.isGuestTurn();
     T.guest = guest;
     // under load Gus's answer gets SHORTER (never the viewer's message)
     const words = this.gusWords(quick || this.narrator.queue.pending > 2);
@@ -991,6 +990,21 @@ export class Game {
     else answer = inThisTown(useGus ? (gus.reason || gus.reaction) : pick ? pick.text : (gus?.reaction || ''), { verdict: outcome === 'accept' ? 'accept' : 'deny', maxWords: words });
     // the verdict is PART of the answer ("In this town, we don't do that. Access denied!") — no separate call-out
     answer = withVerdict(answer, base === 'vip' ? 'vip' : outcome, { guest });
+    // PREFETCH: Gus's line is known now, so on the Windows path (?narrator=windows) its WAV is made during the silent
+    // beat (and the sting), not after it — Gus starts on time and his caption starts with his voice
+    {
+      const gv0 = (guest && this.guestVoice ? this.guestVoice : this.gk.voice) || this.narrator;
+      if (speakOn(this.cfg, 'gus')) try { gv0.prepare?.(cleanForSpeech(answer, 220)); } catch (e) { /* prefetch is optional */ }
+    }
+    await beat;
+    this.ui.hideGk();
+    if (T.cancelled) return this.endTurn(T, 'skip');
+    // the host pressed Accept / Deny during the beat: Gus says the host's decision instead
+    if (!vip && T.override !== overrideAtBuild && (T.override === 'accept' || T.override === 'deny')) {
+      base = T.override; guest = false; T.guest = false;
+      outcome = pickOutcome({ base, censored: !!gc.rude, mood: gus?.mood, host: true, cfg: V2 }); T.outcome = outcome;
+      answer = withVerdict(inThisTown(base === 'accept' ? 'the host decides, and the host says YES!' : 'the host decides, and the host says NO!', { verdict: base, maxWords: words }), outcome, { guest: false });
+    }
     T.ruleText = answer;
     {
       T.phase = 'react'; T.gus = gus ? { mood: gus.mood, engine: gus.engine } : null; this.broadcast(true);

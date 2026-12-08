@@ -781,6 +781,7 @@ export class Ceremony {
     done.finish = () => {
       if (tok !== this._capTok || finished) return;
       if (!begun) { begun = true; cap.classList.add('show'); }
+      try { const hk = globalThis.__ittAudioHook; if (typeof hk === 'function') hk({ t: Math.round(performance.now()) / 1000, type: 'caption-end', who }); } catch { /* test hook */ }
       timers.forEach(clearTimeout);
       if (wi < words.length) { const p = pages.length - 1; page = p; showPage(p); for (const i of pages[p]) spans[i].classList.add('on'); }
       end();
