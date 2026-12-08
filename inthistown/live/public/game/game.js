@@ -30,7 +30,7 @@ import { Hud } from './hud.js';
 import { Ceremony, pickRole } from './ceremony.js';
 import { Town } from './town.js';
 import { Spectacles } from './spectacles.js';
-import { roseBump, rosaFront, pickOutcome, verdictLine, STAMP_FOR } from './linequeue.js';
+import { roseBump, rosaFront, pickOutcome, verdictLine, gateCanCall, STAMP_FOR } from './linequeue.js';
 import { inThisTown, guestLine, makeGuestPicker, GUEST_NAME } from './brain.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -857,13 +857,19 @@ export class Game {
     this.hud.goal({ label: G.label || `${target} ROSES = TOWN PARTY`, coins: this.goalRoses % target || (this.goalRoses && this.goalRoses % target === 0 ? target : 0), target, icon: G.icon || 'rose' });
     if (add && this.goalRoses > 0 && this.goalRoses % target === 0) this.wait(1.2).then(() => this.startParty('the whole chat'));
   }
-  /** is this a "quick" turn (long line, Rosa, or a big gift effect is playing)? */
-  quickTurn(T) { return !!(T.rush || T.v.skipAt || this.rosaJobs.length || this.gifts.running); }
+  /** RUSH pace: a long line or a big gift effect is playing → the short path (no zooms, nothing waits for voices) */
+  quickTurn(T) { return !!(T.rush || this.gifts.running); }
+  /** BRISK pace: a Rosa applicant (or Rosas waiting) — keeps every emphasis beat (message zoom, read-out, avatar zoom,
+   *  passport) but with shorter holds, so a Rosa turn stays ~6-9 s and the line keeps moving */
+  briskTurn(T) { return !this.quickTurn(T) && !!(T.v.skipAt || this.rosaJobs.length); }
 
   async appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush }) {
     const { v } = T, cer = this.cer, tm = this.cfg.timings, V2 = this.cfg.verdicts || {};
-    const rosa = !!v.skipAt, quick = this.quickTurn(T);
+    const rosa = !!v.skipAt, quick = this.quickTurn(T), brisk = this.briskTurn(T);
     const id = T.cid = `t${++this.turnSeq}`;
+    // a cap on waiting for a voice line: rush/brisk turns never stall on speech, but the queue still says the lines
+    // of this turn in order (comment → Gus → verdict share the speech group `id`)
+    const voiceCap = (p, sec) => Promise.race([p, this.wait(sec)]);
     const role = v.role || (v.role = pickRole(said || v.display, v.name || v.display));
     T.role = role;
     this.updatePrompt();
@@ -872,16 +878,16 @@ export class Game {
     T.phase = 'speak'; this.broadcast(true);
     a.act('wave', { intensity: 0.7 });
     const shown = said ? gc.display : 'wants to get in!';
-    const typed = cer.application({ id, name: v.display, avatarUrl: v.avatar, text: shown, role, kind: rosa ? 'rosa' : v.vip ? 'vip' : 'normal', censored: gc.hidden, typeSec: quick ? 1.1 : undefined });
+    const typed = cer.application({ id, name: v.display, avatarUrl: v.avatar, text: shown, role, kind: rosa ? 'rosa' : v.vip ? 'vip' : 'normal', censored: gc.hidden, typeSec: quick ? 1.1 : brisk ? 1.6 : undefined });
     if (gc.hidden) this.sound.buzzer?.();
     const zoom = this.cfg.ceremony?.focusZoom !== false && !quick;
     if (zoom) cer.focusMessage(id);
     this.camFocus = zoom ? 'message' : 'gate';
     const readable = said && !gc.hidden && this.cfg.tts.readComments;
     const sayLine = gc.hidden ? `${sayName} wrote something I can't repeat!` : readable ? `${sayName} says: ${gc.speech}` : `${sayName} wants to get in!`;
-    const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4, duration: quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : undefined });
-    const voice = this.narrator.say(sayLine, { prio: 'comment' });
-    await Promise.race([Promise.all([typed, cap, quick ? this.wait(0.2) : voice]), this.wait(quick ? 4 : 12, T), T.decidedP]);
+    const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4, duration: quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : brisk ? Math.min(3.4, 0.6 + shown.length * 0.05) : undefined });
+    const voice = this.narrator.say(sayLine, { prio: 'comment', group: id });
+    await Promise.race([Promise.all([typed, cap, quick ? voiceCap(voice, 3) : brisk ? voiceCap(voice, 4) : voice]), this.wait(quick ? 4 : brisk ? 5 : 12, T), T.decidedP]);
     a.act('idle');
     if (zoom) cer.unfocus(id);
     if (T.cancelled) return this.endTurn(T, 'skip');
@@ -892,7 +898,7 @@ export class Game {
     if (!T.decided && !vip) {
       T.phase = 'think'; this.broadcast(true);
       this.camFocus = 'gus';
-      await this.gk.think(askGus(), T, quick ? 0 : pick ? 0.4 : 0.7);
+      await this.gk.think(askGus(), T, quick || brisk ? 0 : pick ? 0.4 : 0.7);
       this.ui.hideGk();
       gus = await Promise.race([askGus(), Promise.resolve(null)]);
     }
@@ -907,7 +913,7 @@ export class Game {
     if (rosa && base === 'deny' && V2.rosaAlwaysIn !== false) base = 'accept';      // a Rosa buys a guaranteed welcome (config)
     const outcome = base === 'vip' ? 'accept' : pickOutcome({ base, censored: gc.hidden, mood: gus?.mood, host: !!T.override, cfg: V2 });
     T.outcome = outcome;
-    const guest = !T.override && !vip && !quick && this.isGuestTurn();
+    const guest = !T.override && !vip && !quick && !brisk && this.isGuestTurn();
     T.guest = guest;
     let answer;
     if (T.override) answer = inThisTown(base === 'accept' ? 'the host decides, and the host says YES!' : 'the host decides, and the host says NO!', { verdict: base });
@@ -921,10 +927,10 @@ export class Game {
       if (guest) this.guestSwap(true);
       if (gus && !guest) this.gk.playMood(gus.mood, gus.doubleTake);
       const who = guest ? 'guest' : 'gus';
-      const gcap = cer.say({ who, name: guest ? GUEST_NAME : 'Gus', text: answer, hold: 0.5, duration: quick ? Math.min(2.6, 0.5 + answer.length * 0.04) : undefined });
+      const gcap = cer.say({ who, name: guest ? GUEST_NAME : 'Gus', text: answer, hold: 0.5, duration: quick ? Math.min(2.6, 0.5 + answer.length * 0.04) : brisk ? Math.min(3.2, 0.6 + answer.length * 0.045) : undefined });
       const gv = (guest ? this.guestVoice : this.gk.voice) || this.narrator;
-      const spoken = gv.say(cleanForSpeech(answer, 160), { prio: 'reply' });
-      await Promise.race([Promise.all([gcap, quick ? this.wait(0.3) : spoken]), this.wait(quick ? 4 : 10, T)]);
+      const spoken = gv.say(cleanForSpeech(answer, 160), { prio: 'reply', group: id });
+      await Promise.race([Promise.all([gcap, quick ? voiceCap(spoken, 3) : brisk ? voiceCap(spoken, 3.5) : spoken]), this.wait(quick ? 4 : brisk ? 4.5 : 10, T)]);
     }
     if (T.cancelled) { this.guestSwap(false); return this.endTurn(T, 'skip'); }
     if (T.override === 'accept' || T.override === 'deny') T.outcome = T.override === 'accept' ? 'accept' : 'deny';
@@ -939,11 +945,11 @@ export class Game {
     this.town?.gateFanfare(out === 'accept' ? (base === 'vip' ? 'vip' : rosa ? 'rosa' : 'accept') : out === 'ko' ? 'ko' : out === 'jail' ? 'jail' : 'deny');
     this.sound.stamp(); out === 'accept' ? this.sound.ding() : this.sound.buzzer();
     const vline = verdictLine(base === 'vip' ? 'vip' : out, { name: sayName, role, guest });
-    (guest && this.guestVoice ? this.guestVoice : this.narrator).say(vline, { prio: 'verdict' });
-    await this.wait(quick ? 0.6 : 0.95);
+    (guest && this.guestVoice ? this.guestVoice : this.narrator).say(vline, { prio: 'verdict', group: id });
+    await this.wait(quick ? 0.6 : brisk ? 0.85 : 0.95);
     this.guestSwap(false);
     try {
-      if (out === 'accept') await this.appealAccept(T, { vip: base === 'vip', quick, id, role });
+      if (out === 'accept') await this.appealAccept(T, { vip: base === 'vip', quick, brisk, id, role });
       else if (out === 'jail') await this.appealJail(T, { id, role });
       else if (out === 'ko') await this.appealKo(T, { id });
       else await this.appealDeny(T, { id, mood: gus?.mood || '' });
@@ -965,26 +971,26 @@ export class Game {
     } catch (e) { console.warn('[overlay] guest swap', e); }
   }
 
-  async appealAccept(T, { vip, quick, id, role }) {
+  async appealAccept(T, { vip, quick, brisk = false, id, role }) {
     const { v, actor: a } = T, cer = this.cer, fx = this.cfg.graphics.fxScale ?? 1;
     this.world.setDoor(1); this.sound.creak();
     const n = Math.round((vip ? 420 : 260) * fx);
     this.burst(V(-1.3, 6.6, GATE_Z + 0.7), n / 2, [0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
     this.burst(V(1.3, 6.6, GATE_Z + 0.7), n / 2, [-0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
     this.gk.cheer(); this.crowd('cheer', 3);
-    const pp = cer.passport({ id, name: v.display, avatarUrl: v.avatar, role, citizenNo: this.citizens.length + 1, vip: vip || !!v.skipAt, hold: quick ? 0.6 : undefined });
+    const pp = cer.passport({ id, name: v.display, avatarUrl: v.avatar, role, citizenNo: this.citizens.length + 1, vip: vip || !!v.skipAt, hold: quick ? 0.6 : brisk ? 1.2 : undefined });
     // a weird welcome now and then (conga, red carpet, confetti cannon…) — never the same twice in a row
     const gagChance = Number(this.cfg.spectacles?.gagChance ?? 0.35);
-    if (!quick && this.spect && Math.random() < gagChance) await this.spect.verdictGag('accept', { actor: a, gatekeeper: this.gifts.guard, key: v.id, name: v.display, role });
+    if (!quick && !brisk && this.spect && Math.random() < gagChance) await this.spect.verdictGag('accept', { actor: a, gatekeeper: this.gifts.guard, key: v.id, name: v.display, role });
     else {
       const crown = vip || this.crowned(v);
       const entry = this.emoteOn('entry') ? (crown ? randomEmote('vip') : randomEmote('hype')) : null;
       if (entry) playEmote(a, entry, { vip: crown, keepCrown: crown, sfx: entry !== 'huss' });
       else { a.expr = 'laugh'; a.act('dance', { speed: 1.2 }); }
       this.sound.hussTriplet(); this.ui.hussWords(); a.expr = 'huss';
-      await this.wait(quick ? 0.6 : 1.3);
+      await this.wait(quick ? 0.6 : brisk ? 0.9 : 1.3);
     }
-    await Promise.race([pp, this.wait(quick ? 1.2 : 3.2)]);
+    await Promise.race([pp, this.wait(quick ? 1.2 : brisk ? 2.0 : 3.2)]);
     this.camFocus = 'none';
     await this.walkIn(v, a);
     this.town?.addCitizenSign(a, role);
@@ -1131,14 +1137,16 @@ export class Game {
   async giftJailbreak(job) {
     const v = job.v;
     this.narrator.say(job.host ? 'Jailbreak!' : `JAILBREAK! ${cleanForSpeech(job.name, 24)} brought the shades!`, { prio: 'reply' });
-    this.gifts.screen.headline('JAILBREAK! 😎', job.host ? 'host test' : `${job.name} brought the shades`, { cls: 'gold', top: 760 });
-    if (this.town) {
-      const freed = await this.town.jailbreak({ actors: [this.gifts.guard, ...this.citizenActors().slice(0, 14)], shadesSeconds: 6 });
-      for (const f of freed) this.adoptFreed(f, 'citizen');
-    }
-    if (v && !job.host && v.state !== 'citizen' && v.state !== 'jailed') this.makeVip(v);
-    this.updateStats();
-    await this.wait(1.2);
+    const head = this.gifts.screen.headline('JAILBREAK! 😎', job.host ? 'host test' : `${job.name} brought the shades`, { cls: 'gold', top: 760 });
+    try {
+      if (this.town) {
+        const freed = await Promise.race([this.town.jailbreak({ actors: [this.gifts.guard, ...this.citizenActors().slice(0, 14)], shadesSeconds: 6 }), this.wait(8).then(() => [])]);
+        for (const f of freed || []) this.adoptFreed(f, 'citizen');
+      }
+      if (v && !job.host && v.state !== 'citizen' && v.state !== 'jailed') this.makeVip(v);
+      this.updateStats();
+      await this.wait(1.2);
+    } finally { head.out(); }
   }
 
   /** VIP pass (a real gift): straight in, no rule */
@@ -1335,8 +1343,9 @@ export class Game {
     }
     // call the next person
     try { this.town?.update(dt, this.clock); this.spect?.update(dt, this.clock); } catch (e) { console.error('[overlay] town/spectacles update', e); }
-    if (!this.current && !this.paused && this.queue.length && this.clock >= this.nextCallAt && this.clock - this.lastTurnEnd >= 1.0 && !this.gifts.holdsGate() && !this.rosaBusy
-      && !this.queue.slice(0, 2).some((q) => q.onStage)) {            // the next one is doing a gift gag out front: wait for them
+    // (Rosas being processed do NOT hold the gate; only the next person being mid-arrival / mid-gag out front does)
+    if (gateCanCall({ current: this.current, paused: this.paused, queue: this.queue, clock: this.clock, nextCallAt: this.nextCallAt,
+      lastTurnEnd: this.lastTurnEnd, giftHolds: this.gifts.holdsGate(), pairMode: !this.cer })) {
       this.runTurn().catch((e) => { console.error('[overlay] turn failed', e); this.current = null; });
     }
     // party

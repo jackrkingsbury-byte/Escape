@@ -1,7 +1,7 @@
 # In This Town… HUSS! HUSS! — LIVE overlay
 
 An interactive game for your TikTok LIVE. Viewers type **!join** and become a little toy-block character.
-Characters queue along a street at dusk, and every 12–18 seconds the next one walks up to the big town gate
+Characters queue along a sunny street, and every 12–18 seconds the next one walks up to the big town gate
 (faster when the line is long: see [pacing](#the-game-used-by-the-overlay)). Their latest comment types out in a
 speech bubble and a narrator reads it. **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
 town, pineapple pizza people sleep outside"), and they're either **ACCEPTED** (gate opens, confetti, dance, HUSS!)
@@ -9,9 +9,9 @@ or **DENIED** (catapulted out of town). Prefer an honest game? Set `"judge": "ru
 town… only names with the letter E get in!") is shown first as **TONIGHT'S RULE**, it is **really checked** against
 the viewer's name and comment, and Gus only comments on the outcome.
 
-* **Real gifts do funny things.** 🌹 A Rose = **YOU'RE ACCEPTED** (straight through the gate), 5 coins =
-  **MONEY RAIN**, 10 coins = a **NUKE** that blows the gate off and lets *everyone* in. See
-  [What each gift does](#what-each-gift-does).
+* **Real gifts do funny things.** 🌹 A Rose = **+1** (move up one place), 🌷 a Rosa = **SKIP THE LINE** (straight to
+  the front, next at the gate), 100 coins = **DANCE PARTY**, 😎 Sunglasses = **JAILBREAK**, 💸 Money Gun = **MONEY
+  RAIN**, 🌌 Galaxy = **NUKE THE TOWN** (everyone in line gets in). See [What each gift does](#what-each-gift-does).
 * **Gus the gatekeeper reacts to every comment.** The comment types out in a big bubble, Gus "thinks…", then
   answers in his own voice with a face to match (shocked, laughing, disgusted, suspicious, love, confused,
   angry, impressed) before the verdict. Free and offline by default; optionally written live by Claude. See
@@ -28,49 +28,67 @@ It **never asks for your TikTok password** and doesn't store any login.
 ### What each gift does
 
 Only **real** gifts do this (in DEMO mode the simulator sends real gift names while the DEMO badge is on screen).
+His viewers mostly send Roses and Rosas, so those two are the stars; the rare big gifts have short, simple effects.
 First the gift's **name** is looked up (`gifts.byName` in config.json); any other gift is picked by the **total
-coins of the streak** (`gifts.tiers`). A big streak of a named gift also plays the bigger effect after it
-(`gifts.escalate`): **10 Roses = ACCEPT + NUKE**, **5 Roses = ACCEPT + MONEY RAIN**, **5 GGs = GG + MONEY RAIN**,
-**2 Finger Hearts = MONEY RAIN + NUKE**. Inside the nuke family the bigger one replaces the smaller (3 Rosas in one
-streak = one NUKE PARTY). A gift's effect starts as soon as the streak ends (TikTok sends a streak as one gift
-when the viewer stops tapping).
+coins of the streak** (`gifts.tiers`). A gift's effect starts as soon as the streak ends.
 
 **Pin this in your LIVE chat** (copy-paste):
 
-> 🌹 Rose = you're ACCEPTED · GG / TikTok / Ice Cream / Heart Me = skip 3 places + a gag · 5 coins = MONEY RAIN 💸 · 10 coins = NUKE 💣 (everyone gets in!) · 30 = NUKE PARTY · 99+ = your own STATUE · Galaxy = it's YOUR town · citizens type !dance !robot !worm !huss
+> 🌹 Rose = +1 (move up) · 🌷 Rosa = SKIP THE LINE · 💃 100 coins = DANCE PARTY · 😎 Sunglasses = JAILBREAK · 💸 Money Gun = MONEY RAIN · 🌌 Galaxy = NUKE THE TOWN (everyone gets in!) · comment WHY you should enter the town!
 
 | Gift (coins) | Effect | What happens |
 |---|---|---|
-| 🌹 **Rose** (1) | **ACCEPT** | Rose petals rain and the gifter comes to the gate in one of four entrances, in turn: a **red carpet** rolls out of the doors, a **rose-in-the-teeth tango spin**, Gus the guard **bows and kisses their hand**, or a **heart lantern** floats up. A gold ACCEPTED stamp slams down (HUSS! + confetti), they blow a kiss, emote and walk into town. A chip counts them: "🌹 ROSE #7 TONIGHT · ANA ×3". Not in line yet? They're added. Already a citizen? They leap over the wall into a spotlight, crowned, and perform out front. Whoever was at the gate steps aside and keeps their place. |
-| **GG** (1) | **GG** | The gifter hops out front into a spotlight (1.3× size, name lit), giant bouncy GG letters pop up over them, the citizens cheer; they hop back 3 places further up. |
-| **TikTok** (1) | **TIKTOK SPIN** | Out front in a spotlight: the gifter spins like a top, wobbles with dizzy stars, then hops back 3 places forward. |
-| 🍦 **Ice Cream Cone** (1) | **ICE CREAM** | A cone drops on the guard's head: BRAIN FREEZE. The gifter laughs and moves up 3. |
-| 💗 **Heart Me** (1) | **HEARTS** | Out front in a spotlight: hearts float out of the gifter, the people next to them in line blush; up 3 places. |
-| 🫰 **Finger Heart** (5), **Money Gun** (500) | **MONEY RAIN** | The gifter appears on top of the gate with a money cannon, cash rains on the whole town, everyone scrambles and dances (ka-ching!) and the gifter becomes the gold-suited **TOWN MILLIONAIRE**. (Money Gun's 500 coins also add a MEGA NUKE.) |
-| **Rosa**, **Friendship Necklace** (10) | **NUKE** 💣 | Siren, "NUKE INCOMING" and 3-2-1 with the gifter's name; a cartoon bomb whistles down onto the gate; white flash, shake, slow-mo; a mushroom cloud of confetti and glitter blows the doors off, the gate cracks and the guard's cap flies off; **everyone in line is accepted** and launched over the wall, lands sooty, dusts off and emotes ("5 IN AT ONCE! – 23 nuked in tonight"). Fewer than 3 waiting? The blast also throws citizens off the wall and they float back down on parachutes ("GATE DESTROYED!"). Then Builder Bob rebuilds the gate. Nukes in a row become DOUBLE / TRIPLE NUKE ×3, each one bigger (cloud, flash, shake, more cracks). |
-| 🍩 **Doughnut** (30), any gift 30–98 | **NUKE PARTY** | A nuke + a disco town party (a mirror ball drops over the gate and sweeps coloured lights across the square): the gifter, crowned PARTY HOST at 1.3× in a spotlight, leads a dance line of 5–7 citizens out through the gate. |
-| **Hand Heart(s)** (100), any gift 99–999 | **MEGA NUKE** | A nuke + a gold "NUKED BY <name>" statue that stays in town (up to `gifts.maxStatues`, oldest replaced), announced with a big centred caption. |
-| 🌌 **Galaxy** (1000), any gift 1000+ | **GALAXY NUKE** | A galaxy bomb, extra slow-mo, a giant cosmic statue of the gifter beside the gate, a 12-second galaxy party with the gifter leading the dance line (a "GALAXY PARTY – host <name>" chip stays up), and the town sign reads "<name>'s TOWN" (until the next Galaxy). |
-| any other 1–4 coin gift | **BOOST** | A sparkle burst, up 3 places and a mini emote. |
-| any other 5–9 / 10–29 coin gift | **MONEY RAIN** / **NUKE** | as above |
+| 🌹 **Rose** (1) | **+1** (`skipAhead`) | The sender moves **up one place** in the line (a streak of 3 = 3 places, `gifts.roseSteps` per Rose). A big "**@name +1 🌹**" pop, a hop and a "+1 ⬆" over their head. Not in line yet? They join at the back first. A Rose never jumps over Rosa senders. Thank-yous for many Roses merge ("Thanks Ana, Ben and Cy for the Roses!"). Roses also fill the **100 ROSES = TOWN PARTY** goal. |
+| 🌷 **Rosa** (10) | **SKIP THE LINE** (`skipLine`) | A full-width pink "**@name SKIPPED THE QUEUE!**" banner, then "**@name IS COMING IN!**" while they are flung to the front in one of four arrivals (sprint past everyone, parachute, rose cannon, bloom out of a giant rose). They are next at the gate, their card gets petals and a gold border, Gus reads their message, answers "In this town…", and a Rosa sender is **always ACCEPTED** (`verdicts.rosaAlwaysIn`). Snappy: about 6–9 s, but a Rosa sender still gets **every** spotlight beat a free comment gets (the zoom on their message, the read-out, the zoom on their photo and the passport), only shorter. Rosas never stop the gate: while one Rosa sender is flying in, the person already at the front still gets called. Several Rosas keep their order (first Rosa first). A Rosa from someone in **jail bails them out** first. |
+| 💃 any gift **100–198** (e.g. Hand Hearts) | **DANCE PARTY** | ~6 s (`gifts.danceSeconds`): disco lights, the whole town dances, gate lights flash. |
+| 😎 **Sunglasses** (199), any gift 199–499 | **JAILBREAK** | "JAILBREAK! 😎 @name brought the shades": the jail doors burst open, everyone inside runs free into town, Gus and the citizens put on sunglasses. The sender gets a VIP pass. |
+| 💸 **Money Gun** (500), any gift 500–999 | **MONEY RAIN** | The sender appears on top of the gate with a money cannon, cash rains on the whole town, everyone scrambles and dances, and the sender becomes the gold-suited TOWN MILLIONAIRE. |
+| 🌌 **Galaxy** (1000), any gift 1000+ | **NUKE THE TOWN** (`galaxyNuke`) | Siren, "**@NAME NUKED THE TOWN!**", a galaxy bomb, flash and slow-mo; **everyone in line is accepted** and flies in. Then the town is rebuilt and the colour **pops back** (confetti bursts, glitter, gate lights): the screen never stays white. Optional statue / town sign: `gifts.galaxy`. |
+| any other **1–9** coins | **+1** | like a Rose |
+| any other **10–99** coins | **SKIP THE LINE** | like a Rosa |
 
-Big effects (accept, money rain, nukes) play one after another, never on top of each other; whoever is waiting
-shows as a small **UP NEXT: name 💣** chip. Two Roses in a row run as a quick conveyor; **3 or more Roses waiting
-merge into one MASS ACCEPT** (everyone lines up, one stamp, all in together). A nuke that arrives while a stamp is
-on screen waits for it. The person standing at the gate steps aside politely and keeps their place at the front;
-Gus stops talking mid-sentence. A gift that arrives while Builder Bob is fixing the doors waits for him, and nobody
-is called up to a broken gate. Up to 3 small gags play at once; when more than 12 are waiting (gift spam), the
-oldest are skipped, never silently: a chip says "3 SMALL GIFT EFFECTS SKIPPED (SPAM)" and the server-side console
-logs it. Every real gift gets a slim **THANK YOU** banner **when its effect starts** (so it never hangs over
-somebody else's effect); banners for the same gift merge their names ("THANK YOU ANA, BO +9 FOR THE ROSES!") instead
-of dropping anyone. A nuke's gifter gets in with the blast too, even if they never typed !join.
-The control page has **HOST** test buttons for every effect: they say "HOST · … TEST", never "thank you", a
-"HOST TEST · <effect>" chip stays up while it plays, and no line names a gift or says anyone is "buying" anything
-("Host's choice: straight in!", "The HOST makes it rain!").
+A big streak of a named gift becomes the bigger effect (`gifts.escalate`): **10 Roses = one Rosa skip** (the skip
+family replaces, it does not stack), a 150-Rose streak = +150 places and then a dance party. Big effects (jailbreak,
+money rain, nuke) play one after another, never on top of each other; Roses and Rosas never wait for them.
+
+**The older effects are still there.** Any gift can be set back to them by name in `gifts.byName`: `accept`
+(Rose = straight in), `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `nuke`, `nukeParty`, `megaNuke`
+(and `mention` = just a big thank-you pop). Example: `"Rose": "accept", "Doughnut": "nukeParty"`.
+
+The control page has **HOST** test buttons for every effect: they say "HOST · … TEST", never "thank you", and
+never move the Rose goal.
 
 Editing it: change names or numbers in `gifts` in config.json and restart. An entry with a typo
 (`"Rose": "acept"`) is ignored (the server window and the overlay's console say so) and the default is used, so
 a typo can never make Roses do nothing. `"none"` switches a gift's effect off (the thank-you still shows).
+
+### The gate: comment, answer, verdict
+
+1. The visitor walks up. Their **comment types out** on the entry card and in huge karaoke captions, and the
+   camera **zooms in on the message** (`camera.cinematic`). The narrator reads it out first.
+2. **Gus answers.** Every answer starts with **"In this town…"**, is at most ~18 words, family-friendly, and
+   answers what they wrote ("In this town, geese are VIPs, so your goose walks in first!").
+   About **1 visitor in 8** (`ai.guest.every`, never twice in a row) Gus's cousin **Cousin Dez** answers instead,
+   in a warm island accent: "**Ina dis town**, wi nuh tek pineapple pon pizza. No sah!" He is our own character
+   (green-and-gold cap, sunglasses), never swears and never makes fun of anyone.
+3. **The verdict**: the camera zooms on the visitor, the card is stamped and Gus slams his 3D stamp:
+   - **ACCEPTED**: passport, confetti, they walk into town with a role sign (citizen).
+   - **DENIED**: the **launcher** (spring pad or cannon) shoots them out of town.
+   - **JAIL**: rude, hateful or censored comments (and an angry / disgusted Gus) go to the **jail at the back**
+     (`verdicts.jail`). A Rosa or Sunglasses gets them out.
+   - **K.O.**: now and then a cartoon BONK instead of the launcher (`verdicts.koChance`, 0.15).
+
+**Everything gets read out**, most important first: verdict > Gus's answer > comments > thank-yous. One visitor's
+lines always come in story order, though: **their comment first, then Gus, then the verdict**, even when they had to
+wait behind another line. If chat is very busy, the oldest and least important lines are dropped instead of piling
+up (`tts.maxPending`), and old lines are skipped rather than read late.
+
+**About the voices:** they are your PC's own text-to-speech voices (Windows or the browser). Cousin Dez is the
+same speech engine with a different voice / pitch (`ai.guest.voice`, `rate`, `pitch`); it is not a real person
+and not a recording of anyone. The accent is in the words he says, not in a voice clone.
+
+Only the gate visitor and the next ~3 people in line show a name tag, so the screen is not full of little names.
+At most `timings.maxQueueShown` (6) people stand in the line; the rest show as "**+N waiting**".
 
 ### Emotes
 
@@ -134,6 +152,17 @@ start screen is [01_demo_empty.png](docs/screens/01_demo_empty.png).
 | GG: the gifter performs out front in a spotlight | a nuke on a short line: GATE DESTROYED!, parachutes | 5 Roses at once: MASS ACCEPT | 3 Rosas: TRIPLE NUKE |
 | ![Emote](docs/screens/qa/09_emote_chicken.jpg) | ![Rose tango](docs/screens/qa/30_rose_x10_tango.jpg) | ![Host test](docs/screens/qa/49_host_test_banner.jpg) | ![Gift spam](docs/screens/qa/50_gift_spam_skipped.jpg) |
 | citizens type !chicken / !robot | Rose entrances vary (tango, OLÉ!) | HOST test buttons: HOST TEST chip, never "thank you" | 20 GGs at once: merged THANK YOU, skipped count |
+
+**The full overlay** (from `npm run screens:appeal`, DEMO mode, 1080×1920):
+
+| | | | |
+|---|---|---|---|
+| ![Prompt](docs/screens/appeal/full_01_prompt.png) | ![Message zoom](docs/screens/appeal/full_02_card_message.png) | ![Approved](docs/screens/appeal/full_03_avatar_approved.png) | ![Jail](docs/screens/appeal/full_04_jail.png) |
+| Empty gate: comment prompt | The comment types out, camera on the message | Camera on the visitor: ACCEPTED | JAIL (the jail is at the back) |
+| ![Rose](docs/screens/appeal/full_05_rose_pop.png) | ![Rosa](docs/screens/appeal/full_06_rosa_notice.png) | ![Rosa arrival](docs/screens/appeal/full_06b_rosa_arrival.png) | ![Town](docs/screens/appeal/full_07_town.png) |
+| Rose +1 pop | Rosa: SKIPPED THE QUEUE | …and IS COMING IN | The town with citizens |
+| ![Launcher](docs/screens/appeal/full_08_deny_launcher.png) | ![Stamp](docs/screens/appeal/full_09_gus_stamp.png) | ![Jailbreak](docs/screens/appeal/full_11_jailbreak.png) | ![After the Galaxy](docs/screens/appeal/full_10_after_galaxy.png) |
+| DENIED: the launcher | Gus slams the stamp | Sunglasses: JAILBREAK | 3 s after a Galaxy nuke: full colour |
 
 ### The gate card, big captions and the HUD (new look)
 
@@ -317,9 +346,9 @@ npm run demo
 
 You'll see a box with the addresses. **Keep this window open.** Closing it stops the overlay.
 
-* Open **http://localhost:8787/** in Chrome or Edge to see the overlay. Click once on the page to allow sound
+* Open **http://127.0.0.1:8787/** in Chrome or Edge to see the overlay. Click once on the page to allow sound
   (browsers block sound until you click; OBS and LIVE Studio don't need this).
-* Open **http://localhost:8787/control** in another tab for the big host buttons.
+* Open **http://127.0.0.1:8787/control** in another tab for the big host buttons.
 
 Fake viewers will join, comment and send fake gifts, and there's a big **DEMO** badge on screen. Use the
 **Demo / test mode** buttons on the control page to send a big gift (town party), a follow, likes and so on. Try
@@ -339,7 +368,7 @@ Press **Ctrl+C** in the command window to stop.
 2. Open **TikTok LIVE Studio**. Make sure your scene is **portrait / vertical** (TikTok's default).
 3. In the **Sources** panel, click **Add source** (the **+**) and choose **Link** (in some versions it's called
    "Web page" or "Browser"; names change a little between updates).
-4. Paste this address: `http://localhost:8787/`
+4. Paste this address: `http://127.0.0.1:8787/`
 5. Set the size to **1080 × 1920** if it asks. Then drag the corners so it fills the whole scene.
 6. Put your camera source **above** or **below** the overlay as you like. The overlay is a full scene with sky,
    street and gate, so a small camera bubble in a corner works well.
@@ -352,7 +381,7 @@ If the overlay looks frozen or old after you change something, right-click the s
 ## 8. …or add the overlay to OBS Studio
 
 1. In **Sources**, click **+** and choose **Browser**, then name it "Town".
-2. **URL:** `http://localhost:8787/`
+2. **URL:** `http://127.0.0.1:8787/`
 3. **Width:** `1080`, **Height:** `1920` (portrait, for TikTok).
    For a landscape (16:9) scene use **Width `1920`, Height `1080`**. The town is then drawn centred.
 4. Tick **Control audio via OBS** so the HUSS and sound effects go into your stream mix. Leave
@@ -554,7 +583,7 @@ refresh the overlay source after changing settings.
 | Setting | Default | What it does |
 |---|---|---|
 | `tiktokUsername` | `"alexlivealert"` | Your TikTok username, without the @. Leave it empty `""` to never connect (demo only). |
-| `port` | `8787` | The number in `http://localhost:8787`. Only change it if something else already uses 8787; then use the new number in your overlay link too. |
+| `port` | `8787` | The number in `http://127.0.0.1:8787`. Only change it if something else already uses 8787; then use the new number in your overlay link too. |
 | `lanAccess` | `true` | `true` lets your phone open the control page over Wi-Fi. `false` means this PC only. |
 | `controlPin` | `""` | Optional PIN for the control page. Empty means no PIN. |
 | `tikfinity.enabled` | `false` | Also take LIVE events from the TikFinity app (see Troubleshooting). Same as starting with `npm run tikfinity`. |
@@ -573,12 +602,23 @@ refresh the overlay source after changing settings.
 | `timings.ruleHold` / `checkBeat` | `1.8` / `0.8` | How long the rule card holds, and the "checking…" drum-roll beat before the stamp. |
 | `timings.tonightTurns` | `4` | A comment rule ("say a food!") stays up as TONIGHT'S RULE for this many turns. |
 | `timings.firstCallDelay` | `2.5` | When the queue was empty, how fast the first person walks up. |
-| `timings.maxQueueShown` | `10` | How many characters are drawn in the line (the rest are counted as "+N more in line"). |
+| `timings.maxQueueShown` | `6` | How many characters are drawn in the line (the rest are counted as "+N waiting"). |
 | `timings.maxCitizensShown` | `24` | How many accepted citizens are drawn inside the town. |
 | `timings.rejoinCooldown` | `20` | Seconds before a denied viewer may !join again. |
-| `gifts.byName` | Rose → accept, … | Which effect a gift does, by its name (case doesn't matter). Effects: `accept`, `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `moneyRain`, `nuke`, `nukeParty`, `megaNuke`, `galaxyNuke`. Set a gift to `"none"` to ignore it. See [What each gift does](#what-each-gift-does). |
-| `gifts.tiers` | 1–4 boost … 1000+ galaxyNuke | For every other gift: the effect by the streak's total coins (`{"min":5,"max":9,"effect":"moneyRain"}`; `"max": null` = no upper limit). |
-| `gifts.escalate` | `true` | A big streak of a named gift also plays the bigger tier effect after it (10 Roses = accept + NUKE). |
+| `gifts.byName` | Rose → skipAhead, Rosa → skipLine, Sunglasses → jailbreak, Money Gun → moneyRain, Galaxy → galaxyNuke | Which effect a gift does, by its name (case doesn't matter). Effects: `skipAhead`, `skipLine`, `danceParty`, `jailbreak`, `moneyRain`, `galaxyNuke`, and the older `mention`, `accept`, `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `nuke`, `nukeParty`, `megaNuke`. Set a gift to `"none"` to ignore it. See [What each gift does](#what-each-gift-does). |
+| `gifts.tiers` | 1–9 +1, 10–99 skip, 100–198 party, 199–499 jailbreak, 500–999 money rain, 1000+ nuke | For every other gift: the effect by the streak's total coins (`{"min":100,"max":198,"effect":"danceParty"}`; `"max": null` = no upper limit). |
+| `gifts.escalate` | `true` | A big streak of a named gift becomes / adds the bigger tier effect (10 Roses = one Rosa skip). |
+| `gifts.roseSteps` | `1` | Places one Rose moves the sender up (1–10). |
+| `gifts.danceSeconds` | `6` | How long the 100-coin DANCE PARTY lasts. |
+| `gifts.galaxy` | `{ "statue": false, "townSign": false, "partySeconds": 5 }` | Galaxy extras: leave a statue / rename the town sign, and the party after the rebuild. |
+| `verdicts.jail` | `true` | Rude / censored comments go to the town jail (`false`: they are DENIED instead). |
+| `verdicts.koChance` | `0.15` | Share of the not-accepted who get a cartoon K.O. instead of the launcher (0–1). |
+| `verdicts.rosaAlwaysIn` | `true` | A Rosa sender is always ACCEPTED. |
+| `camera.cinematic` / `speed` | `true` / `2.4` | Zoom on the comment while it types, then on the visitor for the verdict; `speed` = how snappy the camera is. `false` = a fixed shot of the gate. |
+| `world.time` | `"day"` | `"day"`: bright sunny town (blue sky, puffy clouds). `"dusk"`: the older sunset look. |
+| `ai.guest` | `{ "enabled": true, "every": 8, "voice": "", "rate": 1.0, "pitch": 1.2 }` | Cousin Dez, Gus's guest: about 1 visitor in `every` (never twice in a row). `voice` = part of a voice name. `enabled: false` = only Gus. |
+| `tts.maxPending` | `6` | Lines waiting to be spoken; over this the least important / oldest are dropped. |
+| `spectacles.gagChance` | `0.35` | How often a verdict plays a weird gag instead of the plain animation (0–1). |
 | `gifts.maxStatues` | `6` | How many "NUKED BY <name>" statues stay in town (the oldest is replaced). |
 | `gifts.partySeconds` | `10` | How long a party lasts (the town party button and NUKE PARTY; the Galaxy party lasts 12 s). |
 | `gifts.vipMinCoins` / `partyMinCoins` | `1` / `99` | Older settings, no longer used by the gift effects (kept so old config files still load). |
@@ -615,7 +655,7 @@ refresh the overlay source after changing settings.
 
 ### The 3D town: jail, launcher, gags
 
-The square behind the gate has a few extra 3D pieces (code: `public/game/town.js` and `public/game/spectacles.js`; test bench: `http://localhost:8787/3d-test.html`).
+The square behind the gate has a few extra 3D pieces (code: `public/game/town.js` and `public/game/spectacles.js`; test bench: `http://127.0.0.1:8787/3d-test.html`).
 
 - **Town jail**: a cartoon jail above the gate, at the back of the square. Jailed people stand behind the bars with a name plate. At most `town.jail.cap` people (max 6) are inside; when it is full, the one who has been in longest walks out with "TIME SERVED". Bail and the Sunglasses jailbreak open the door.
 - **Role signs**: an accepted citizen gets a chunky wooden sign with their town job. With `signs.mode` `"arrive"`, the sign shows for `signs.seconds` and then folds away, so the screen does not fill up with little names. With `"always"`, the sign stays. `signs.max` caps how many show at once. Signs always stay inside the TikTok-safe part of the screen.
@@ -639,7 +679,7 @@ The square behind the gate has a few extra 3D pieces (code: `public/game/town.js
   "fanfare": { "bulbs": true, "flags": true, "bunting": true },
   "kick": 1
 },
-"spectacles": { "gags": true, "rosaVariants": ["sprint", "parachute", "cannon", "bloom"] }
+"spectacles": { "gags": true, "gagChance": 0.35, "rosaVariants": ["sprint", "parachute", "cannon", "bloom"] }
 ```
 
 Everything is built from simple shapes drawn by the overlay itself; nothing is downloaded. Particle counts follow `graphics.fxScale`, so the low preset shows fewer particles. The demo and the test page only ever show test people. In a real LIVE, the jail, signs and gags only show people who really joined.
@@ -681,7 +721,12 @@ This can happen (see the small print). First try updating it: in the `live` fold
 3. The window says `>>> Connected to TikFinity`. TikFinity's events count as real LIVE events.
 
 **The overlay is black or says "server not connected"**
-The server window must be open. Check the address is exactly `http://localhost:8787/`, then refresh the source.
+The server window must be open. Check the address is exactly `http://127.0.0.1:8787/`, then refresh the source.
+
+**Edge (or Chrome) says "can't reach this page" / "connection isn't private"**
+Type the address exactly as `http://127.0.0.1:8787/`, with **http** (not https) and the numbers 127.0.0.1. Edge
+sometimes changes `localhost` or a typed address into `https://…`, which this local server does not use. The
+server window prints the right link when it starts.
 
 **No narrator voice / no sound in the stream**
 * In OBS tick **Control audio via OBS** on the browser source and check its volume in the Audio Mixer.
@@ -691,9 +736,9 @@ The server window must be open. Check the address is exactly `http://localhost:8
   only on your PC speakers. If viewers can't hear the narrator, set `"engine": "windows"` under `tts` in
   config.json (or add `?narrator=windows` to the overlay link), restart the server and refresh the source.
   Capturing your **Desktop Audio** also works.
-* Test the Windows voice directly: open http://localhost:8787/tts?text=hello in Chrome. You should hear (or
-  download) a short WAV. http://localhost:8787/tts/voices lists the voices you can name in `tts.voice`.
-* Test: open http://localhost:8787/ in Chrome, click the page once, and listen.
+* Test the Windows voice directly: open http://127.0.0.1:8787/tts?text=hello in Chrome. You should hear (or
+  download) a short WAV. http://127.0.0.1:8787/tts/voices lists the voices you can name in `tts.voice`.
+* Test: open http://127.0.0.1:8787/ in Chrome, click the page once, and listen.
 
 **The control page doesn't open on my phone**
 * Phone and PC must be on the same Wi-Fi (not mobile data, not a "guest" network).
@@ -739,6 +784,17 @@ on your PC and the rest doesn't, `"fxScale": 0.5` on its own already helps.
 **I see "DEMO" on my real stream!**
 That means the server is **not** connected to your LIVE. Look at the server window. Real LIVE mode never
 shows the DEMO badge, and demo events can't run while a real LIVE is connected.
+
+---
+
+## Ideas for later
+
+Not built yet (kept out on purpose to keep this version lean):
+
+* **Gold Pass**: a bigger gift that gives a gold passport and a permanent gold name tag.
+* **Houses**: each citizen gets a little house in town with their name on it.
+* **Top-gifter panel**: tonight's top 3 gifters (real gifts only, never faked).
+* **Side legend** of what each gift does (`hud.legend` exists but is off; most streamers show their own coin panel).
 
 ---
 
@@ -888,10 +944,16 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                the demo flag were still set; going live stops the demo and clears the screen;
                                gift streaks are shown once; pages can't inject chat/gift events; ai_react
                                round trip and no secrets in the browser config
-                               + test/gift_router.test.mjs: every gift → effect (Rose, Rose×10 = accept +
-                               nuke, GG×5 = gg + money rain, TikTok, Ice Cream Cone, Heart Me, Finger Heart,
-                               Rosa, Friendship Necklace, Doughnut, Hand Hearts, Money Gun, Galaxy, unknown
-                               15-coin gift = nuke …), config overrides/typos, the help line, and, with the
+                               + test/gift_router.test.mjs: every gift → effect (Rose +1, Rosa skip, Sunglasses,
+                               Money Gun, Galaxy; unlisted gifts by streak total 5/50/150/300/600/1500 →
+                               +1/skip/party/jailbreak/money rain/nuke; 10 Roses = one skip …), config
+                               overrides/typos (old effects by name), the help line, and, with the
+                               + test/appeal.test.mjs: Rose +1 never passes Rosa senders, Rosa → front, several
+                               Rosas keep their order, accept/deny/jail/K.O. outcomes, the speech queue
+                               (priority, dropping, merged thank-yous, stale lines), every Gus answer starts
+                               "In this town", <= 18 words and passes the output filter, Cousin Dez ~1 in 8 and
+                               never twice in a row, new config defaults, live-mode honesty source checks
+                               + test/ceremony_roles.test.mjs: requested roles are deterministic and family-safe
                                LIVE state faked server-side, that simulated gifts are refused and HOST test
                                buttons only ever relay as HOST controls
                                + test/safety_rules.test.mjs: the viewer-comment path (swears / injection /
@@ -934,6 +996,10 @@ node test/emote_lab.mjs [dir]  every emote on a real character, 8 frames each, a
                                (emotes_sheet_N.png); fails if any joint jumps more than 0.6 rad in one frame
 node test/emote_e2e.mjs [dir]  accepted/denied emotes, !robot etc. from citizens (cooldown, non-citizens
                                ignored), gifter crown, idle emotes, 1920x1080, DEMO badge never covered
+npm run qa:nuke                browser QA: a Galaxy nuke in DEMO, then checks the screen is NOT left white
+                               (near-white pixels, brightness + saturation, flash gone, fog/exposure restored)
+npm run screens:appeal         ~90 s scripted demo (comments, Roses, Rosas, Sunglasses, Money Gun, Galaxy):
+                               no console errors + docs/screens/appeal/full_*.png + the same nuke check
 ```
 
 The e2e script needs Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`). It

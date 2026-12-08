@@ -191,9 +191,9 @@ export class Narrator {
    * Queue a line (see speechqueue.js). prio: 'verdict' | 'reply' | 'comment' | 'thanks' (default 'reply');
    * merge: {key, name} merges waiting gift thank-yous. Resolves when spoken or dropped.
    */
-  say(text, { prio = 'reply', merge = null, ...opts } = {}) {
+  say(text, { prio = 'reply', merge = null, group = null, ...opts } = {}) {
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(opts.minTime || 0, Narrator.estimate(text || '') * 0.7) * 1000));
-    return this.queue.say(text, { prio, merge, voice: this.key, opts: { ...opts, __voice: this } });
+    return this.queue.say(text, { prio, merge, group, voice: this.key, opts: { ...opts, __voice: this } });
   }
   _speak(text, { rate, pitch, minTime = 0 } = {}) {
     const est = Narrator.estimate(text);

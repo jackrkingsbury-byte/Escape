@@ -5,6 +5,7 @@
 //                                                 (several Rosas keep their arrival order)
 //   outcome            pickOutcome(...)       → 'accept' | 'deny' | 'jail' | 'ko'
 //   spoken verdict     verdictLine(...)       → "Kayla — ACCEPTED as Trampoline Inspector!"
+//   gate scheduler     gateCanCall(...)       → may the next person in line be called to the gate now?
 
 /** index where the next priority (Rosa / VIP) person goes: after everyone already marked as priority at the front */
 export function priorityInsertIndex(queue) {
@@ -70,4 +71,16 @@ export function verdictLine(outcome, { name = '', role = '', guest = false } = {
 }
 
 /** the stamp kind for ceremony.stamp / town.stamp3d */
+/**
+ * May the gate call the next person? Rosas being processed do NOT hold the gate (a steady trickle of Rosas must
+ * still produce gate turns); only the person who would be called next being mid-arrival / mid-gag (onStage) does.
+ * pairMode (old non-card mode): the next two are checked, because the second one may come up as a partner.
+ */
+export function gateCanCall({ current = null, paused = false, queue = [], clock = 0, nextCallAt = 0, lastTurnEnd = -Infinity,
+  giftHolds = false, pairMode = false } = {}) {
+  if (current || paused || !queue.length || giftHolds) return false;
+  if (clock < nextCallAt || clock - lastTurnEnd < 1.0) return false;
+  return !queue.slice(0, pairMode ? 2 : 1).some((q) => q && q.onStage);
+}
+
 export const STAMP_FOR = { accept: 'approved', deny: 'denied', jail: 'jailed', ko: 'ko', vip: 'vip' };

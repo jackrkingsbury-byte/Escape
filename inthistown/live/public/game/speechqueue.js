@@ -7,6 +7,8 @@
 //   • gift thank-yous that wait together are MERGED into one line ("Thanks Ana, Ben and Cy for the Roses!")
 //   • the same text twice in the queue is only said once
 //   • every line is cut to maxChars on a word boundary
+//   • lines that share a `group` (one gate turn: comment → Gus's reply → verdict) are said IN THE ORDER THEY WERE
+//     QUEUED, even when they pile up while another line is playing: priority decides between turns, FIFO inside one
 // say() returns a Promise that resolves when the line was spoken OR dropped (callers never hang).
 
 export const PRIO = { thanks: 0, comment: 1, reply: 2, verdict: 3 };
@@ -31,7 +33,7 @@ export class SpeechQueue {
   }
   get pending() { return this.items.length; }
 
-  say(text, { prio = 'reply', voice = 'narrator', merge = null, opts = {} } = {}) {
+  say(text, { prio = 'reply', voice = 'narrator', merge = null, group = null, opts = {} } = {}) {
     const p = typeof prio === 'number' ? prio : (PRIO[prio] ?? PRIO.reply);
     const line = cutWords(text, this.maxChars);
     if (!line) return Promise.resolve(false);
@@ -49,21 +51,33 @@ export class SpeechQueue {
       }
     }
     let resolve; const promise = new Promise((r) => (resolve = r));
-    const item = { text: line, prio: p, voice, opts, t: this.now(), resolve, promise, id: ++this.seq,
+    const item = { text: line, prio: p, voice, opts, t: this.now(), resolve, promise, id: ++this.seq, group: group ?? null,
       merge: merge ? { key: merge.key, names: [merge.name] } : null };
     this.items.push(item);
     while (this.items.length > this.maxPending) this._drop(this._victim());
     this._pump();
     return promise;
   }
-  /** lowest priority, then oldest */
-  _victim() { return this.items.reduce((a, b) => (b.prio < a.prio || (b.prio === a.prio && b.id < a.id) ? b : a)); }
+  /** lowest priority (a grouped line counts as its group's most important line), then oldest */
+  _victim() {
+    const e = (x) => this._groupPrio(x);
+    return this.items.reduce((a, b) => (e(b) < e(a) || (e(b) === e(a) && b.id < a.id) ? b : a));
+  }
+  _groupPrio(x) {
+    let p = x.prio;
+    if (x.group != null) for (const y of this.items) if (y.group === x.group && y.prio > p) p = y.prio;
+    return p;
+  }
   _drop(item) { this.items = this.items.filter((x) => x !== item); this.dropped++; item.resolve(false); }
+  /** a grouped line goes stale only when the most important line of its group would (keeps a turn together) */
+  _staleSec(x) { return this.stale[this._groupPrio(x)] ?? 12; }
   _next() {
     const now = this.now();
-    for (const x of [...this.items]) if ((now - x.t) / 1000 > (this.stale[x.prio] ?? 12)) this._drop(x);
+    for (const x of [...this.items]) if ((now - x.t) / 1000 > this._staleSec(x)) this._drop(x);
     if (!this.items.length) return null;
-    const best = this.items.reduce((a, b) => (b.prio > a.prio || (b.prio === a.prio && b.id < a.id) ? b : a));
+    let best = this.items.reduce((a, b) => (b.prio > a.prio || (b.prio === a.prio && b.id < a.id) ? b : a));
+    // same turn: the earliest queued line of that group first (comment → reply → verdict, never reversed)
+    if (best.group != null) best = this.items.reduce((a, b) => (b.group === best.group && b.id < a.id ? b : a), best);
     this.items = this.items.filter((x) => x !== best);
     return best;
   }

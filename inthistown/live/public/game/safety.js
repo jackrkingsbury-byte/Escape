@@ -40,7 +40,8 @@ const PERSONAL_WORDS = new RegExp(String.raw`\b(?:my\s*(?:home\s*)?address\b|i\s
 // "@someone" (a TikTok / Insta handle): never quoted or read aloud verbatim
 const HANDLE_RE = /(^|[^\w.@])@[\w.]{3,30}/g;
 // the word right after "my snap is", "add me on insta", "dm me @": treated as a handle too
-const AFTER_SOCIAL_RE = new RegExp(String.raw`(\b(?:${SOCIAL.slice(1, -1)}|add\s*me(?:\s*on)?|dm\s*me(?:\s*on)?)\s*(?:is|=|:|-|on|at)?\s*)(?!${SOCIAL}\b)([\w.@]{3,30})`, 'gi');
+// (\b after the social word: "wa" = WhatsApp must not eat the "nts" of "wants")
+const AFTER_SOCIAL_RE = new RegExp(String.raw`(\b(?:${SOCIAL.slice(1, -1)}|add\s*me(?:\s*on)?|dm\s*me(?:\s*on)?)\b\s*(?:is|=|:|-|on|at)?\s*)(?!${SOCIAL}\b)([\w.@]{3,30})`, 'gi');
 
 // ── outputs: topics a PG-13 gatekeeper never touches (on top of the profanity list in text.js) ──
 const OUTPUT_BLOCK_RES = [

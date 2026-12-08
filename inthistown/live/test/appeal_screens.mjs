@@ -58,7 +58,7 @@ async function shot(name) { if (taken.has(name)) return; taken.add(name); await 
 const state = () => P.evaluate(() => {
   const g = window.__overlay.game, T = g.current;
   return { ph: T?.phase || '', out: T?.outcome || '', who: T?.v?.display || '', f: g.camFocus, q: g.queue.length, cit: g.citizens.length,
-    jail: g.town ? g.town.jailCount : 0, ay: T?.actor?.pos ? T.actor.pos.y : 0, gifts: !!(g.gifts.running || g.gifts.major.length), rosa: !!g.rosaBusy, clock: g.clock };
+    jail: g.town ? g.town.jailCount : 0, ay: T?.actor?.spin ? Math.abs(T.actor.spin.x) : 0, gifts: !!(g.gifts.running || g.gifts.major.length), rosa: !!g.rosaBusy, clock: g.clock };
 });
 /** mean brightness / saturation of the frame, measured in the page from a screenshot */
 async function look() {
@@ -94,7 +94,7 @@ while (Date.now() - t0 < LIMIT) {
   const sinceV = verdictAt ? (Date.now() - verdictAt) / 1000 : 99;
   if (s.ph === 'verdict' && s.out && s.out !== 'accept' && sinceV < 0.6) await shot('full_09_gus_stamp');
   if (s.ph === 'verdict' && s.out === 'accept' && s.f === 'avatar' && sinceV > 0.5) await shot('full_03_avatar_approved');
-  if (s.ph === 'verdict' && s.out === 'deny' && s.ay > 1.6) await shot('full_08_deny_launcher');
+  if (s.ph === 'verdict' && s.out === 'deny' && s.ay > 3 && s.ay < 11) await shot('full_08_deny_launcher');
   lastPh = s.ph; lastWho = s.who;
   // gifts at fixed moments
   if (!roseAt && el > 14) { gift('Zed', 'Rose'); roseAt = Date.now(); }
@@ -127,6 +127,10 @@ check(after.mean < 235 && after.sat > before.sat * 0.6, 'full colour is back (br
 check(after.exposureOk && after.fogOk && after.timeScale === 1, 'fog, exposure and time scale restored');
 for (const n of ['full_01_prompt', 'full_02_card_message', 'full_03_avatar_approved', 'full_04_jail', 'full_05_rose_pop', 'full_06_rosa_notice', 'full_07_town', 'full_08_deny_launcher', 'full_09_gus_stamp', 'full_10_after_galaxy'])
   check(taken.has(n), `screenshot ${n}`);
+// no follow happened in this run: the NEW RESIDENT sign must not be on screen (not even parked behind the gift bar)
+const sign = await P.evaluate(() => { const s = document.getElementById('sign'); if (!s) return { ok: true }; const cs = getComputedStyle(s), r = s.getBoundingClientRect();
+  return { ok: cs.visibility === 'hidden' || cs.display === 'none' || r.bottom <= 0 || r.top >= innerHeight, cls: s.className, top: Math.round(r.top) }; });
+check(sign.ok, `no NEW RESIDENT sign on screen without a follow${sign.ok ? '' : ` (class "${sign.cls}", top ${sign.top})`}`);
 check(errors.length === 0, `no console errors${errors.length ? ':\n  ' + errors.slice(0, 10).join('\n  ') : ''}`);
 await browser.close(); ws.close(); srv.kill();
 fs.rmSync(TMP, { recursive: true, force: true });

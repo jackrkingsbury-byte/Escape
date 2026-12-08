@@ -13,7 +13,8 @@
     "qa": "node test/qa_session.mjs",
     "test:ai": "node --test test/brain.test.mjs test/claude_mock.test.mjs",
     "screens:ai": "node test/ai_screens.mjs",
-    "qa:nuke": "node test/nuke_brightness.mjs"
+    "qa:nuke": "node test/nuke_brightness.mjs",
+    "screens:appeal": "node test/appeal_screens.mjs"
   },
   "engines": {
     "node": ">=20"

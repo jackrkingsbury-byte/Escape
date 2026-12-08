@@ -113,3 +113,11 @@ test('config: judge defaults to "ai"; preset=low switches off shadows, lowers re
   // the overlay safe zone (TikTok UI) is configurable
   assert.ok(Number.isFinite(hi.overlay.safeTop) && Number.isFinite(hi.overlay.safeBottom));
 });
+
+test('maskPersonal: ordinary words that start with a social-app name are not masked ("wants" is not WhatsApp)', async () => {
+  const { maskPersonal } = await import('../public/game/safety.js');
+  assert.equal(maskPersonal('she wants in'), 'she wants in');
+  assert.equal(maskPersonal('my mom wants 2 cats'), 'my mom wants 2 cats');
+  assert.equal(maskPersonal('whatsapp kaicool'), 'whatsapp •••');
+  assert.equal(maskPersonal('add me on insta kai2009'), 'add me on insta •••');
+});

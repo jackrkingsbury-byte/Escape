@@ -168,7 +168,10 @@
   #sign .hdr { font: 46px/1 var(--title); color: var(--gold); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
   #sign .name { margin-top: 8px; font: 900 40px/1.1 var(--body); overflow-wrap: anywhere; }
   #sign.show { animation: signIn 1s cubic-bezier(.3,1.4,.5,1) forwards, swing 2.4s ease-in-out 1s infinite alternate; }
-  #sign.leave { transition: transform .5s ease-in; transform: translateY(-900px) !important; animation: none; }
+  #sign.leave { transition: transform .5s ease-in, visibility 0s linear .5s; transform: translateY(-900px) !important; animation: none; }
+  /* parked off-screen it would still peek out behind the top gift bar: really hidden unless a follow is shown */
+  #sign:not(.show) { visibility: hidden; }
+  #sign.leave { visibility: hidden; }
   @keyframes signIn { to { transform: translateY(0) rotate(0deg); } }
   @keyframes swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
@@ -203,7 +206,8 @@
   body.hud2 #demo b { font-size: 60px; letter-spacing: 3px; }
   body.hud2 #demo small { width: 250px; font-size: 21px; }
   body.hud2 #chip { top: 1352px; left: 24px; }
-  body.hud2 #sign { right: 150px; top: 1010px; }
+  body.hud2 #sign { right: 150px; top: 1010px; transform: translateY(-1400px) rotate(0deg); }
+  body.hud2 #sign.leave { transform: translateY(-1400px) !important; }
   body.hud2 #paused { top: 1060px; }
   body.hud2 #bubble { font-size: 50px; max-width: 760px; border-width: 7px; }
   body.hud2 #gk { font-size: 44px; max-width: 620px; }
@@ -235,7 +239,7 @@
         <div id="help">
           <span>Type <b>!join</b> to try to get in</span>
           <span data-help="emotes">Citizens: <b>!dance</b> <b>!robot</b> <b>!worm</b> <b>!huss</b> <b>!flex</b></span>
-          <span data-help="gifts"><b>🌹 ROSE = YOU'RE ACCEPTED</b></span>
+          <span data-help="gifts"><b>🌹 Rose +1</b></span>
           <span data-help="gifts"><b>5 COINS = MONEY RAIN</b></span>
           <span data-help="gifts"><b>10 COINS = NUKE 💣</b></span>
           <span>❤️ Likes light the lanterns</span>

@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { roseBump, rosaFront, priorityInsertIndex, pickOutcome, verdictLine, STAMP_FOR } from '../public/game/linequeue.js';
+import { roseBump, rosaFront, priorityInsertIndex, pickOutcome, verdictLine, gateCanCall, STAMP_FOR } from '../public/game/linequeue.js';
 import { SpeechQueue, PRIO, cutWords, mergedThanks } from '../public/game/speechqueue.js';
 import { inThisTown, guestLine, makeGuestPicker, shortWords, react, GUEST_NAME } from '../public/game/brain.js';
 import { checkOutput } from '../public/game/safety.js';
@@ -108,6 +108,29 @@ test('speech queue: verdict > reply > comment > thanks', async () => {
   for (let i = 0; i < 5; i++) await V.next();
   assert.deepEqual(V.said, ['first line', 'ACCEPTED!', 'In this town, geese are fine.', 'a comment', 'thanks Ana']);
   assert.ok(PRIO.verdict > PRIO.reply && PRIO.reply > PRIO.comment && PRIO.comment > PRIO.thanks);
+});
+
+test('speech queue: one turn\'s lines queued while busy play in order (comment → Gus → verdict), turns by priority', async () => {
+  const V = fakeVoice(), Q = new SpeechQueue(V.speak, { maxPending: 8 });
+  Q.say('Thanks Ana, Ben and Cy for the Roses!', { prio: 'thanks' });     // playing now
+  Q.say('Kayla says: can I bring my goose', { prio: 'comment', group: 't1' });
+  Q.say('In this town, geese are the mayor.', { prio: 'reply', group: 't1' });
+  Q.say('Kayla — ACCEPTED as Goose Ambassador!', { prio: 'verdict', group: 't1' });
+  Q.say('a stray thank-you', { prio: 'thanks' });
+  for (let i = 0; i < 5; i++) await V.next();
+  assert.deepEqual(V.said, ['Thanks Ana, Ben and Cy for the Roses!', 'Kayla says: can I bring my goose',
+    'In this town, geese are the mayor.', 'Kayla — ACCEPTED as Goose Ambassador!', 'a stray thank-you']);
+});
+
+test('speech queue: a turn\'s comment is kept as long as its verdict would be (not dropped as a stale comment)', async () => {
+  let now = 0;
+  const V = fakeVoice(), Q = new SpeechQueue(V.speak, { now: () => now });
+  Q.say('busy line', { prio: 'verdict' });
+  Q.say('Kayla says: hi', { prio: 'comment', group: 't9' });
+  Q.say('DENIED!', { prio: 'verdict', group: 't9' });
+  now = 13000;                                                            // > comment stale (12 s), < verdict stale (18 s)
+  for (let i = 0; i < 3; i++) await V.next();
+  assert.deepEqual(V.said, ['busy line', 'Kayla says: hi', 'DENIED!']);
 });
 
 test('speech queue: over maxPending the least important / oldest are dropped, never the verdict', async () => {
@@ -225,4 +248,45 @@ test('live honesty: goal / thanks only from real gifts, inject refused in live, 
     const src = fs.readFileSync(path.join(HERE, '..', 'public', 'game', f), 'utf8');
     assert.ok(!/tiktokcdn|p16-webcast|webcast\..*\.(png|webp)/i.test(src), `${f} hotlinks a TikTok gift image`);
   }
+});
+
+// ── gate scheduler liveness: a steady trickle of Rosas must never freeze the gate ──────────────────────────────────
+test('gate scheduler: Rosas every 4 s for 60 s still produce gate turns, and Rosa senders reach the gate', () => {
+  const dt = 0.05, TURN = 7.5, GAP = 2.5;
+  const queue = line('a', 'b', 'c', 'd', 'e', 'f');
+  let clock = 0, current = null, nextCallAt = 0, lastTurnEnd = -99, turns = 0, rosaTurns = 0;
+  const jobs = [];
+  let job = null;                                                          // the Rosa being processed (banner + arrival)
+  let n = 0, idle = 0, maxIdle = 0;
+  for (; clock < 60; clock += dt) {
+    if (Math.abs((clock % 4)) < dt / 2 || (clock % 4) > 4 - dt / 2) { const v = { id: `rosa${++n}`, display: `rosa${n}` }; queue.push(v); jobs.push({ v, at: clock }); }
+    // runRosas: one job at a time — SKIPPED THE QUEUE banner (1.2-2.2 s) + arrival (≤ 4 s), sender onStage meanwhile
+    if (!job && jobs.length) { job = jobs.shift(); const fast = jobs.length >= 1; rosaFront(queue, job.v, clock); job.v.onStage = true; job.until = clock + (fast ? 1.2 : 2.2) + 4; }
+    if (job && clock >= job.until) { job.v.onStage = false; job = null; }
+    if (current && clock >= current.until) { current = null; lastTurnEnd = clock; }
+    if (gateCanCall({ current, paused: false, queue, clock, nextCallAt, lastTurnEnd })) {
+      const v = queue.shift(); turns++;
+      if (v.skipAt) rosaTurns++;
+      current = { v, until: clock + TURN }; nextCallAt = clock + GAP;
+    }
+    idle = !current && queue.length ? idle + dt : 0; maxIdle = Math.max(maxIdle, idle);
+  }
+  assert.ok(turns >= 6, `only ${turns} gate turns in 60 s`);
+  assert.ok(rosaTurns >= 5, `only ${rosaTurns} Rosa senders reached the gate`);
+  assert.ok(maxIdle < 7, `the gate stood idle for ${maxIdle.toFixed(1)} s with people waiting (at most one arrival)`);
+});
+
+test('gate scheduler: the person who would be called next being mid-arrival holds the gate; one further back does not', () => {
+  const q = line('a', 'b');
+  const base = { queue: q, clock: 10, nextCallAt: 0, lastTurnEnd: 0 };
+  assert.equal(gateCanCall(base), true);
+  q[1].onStage = true;
+  assert.equal(gateCanCall(base), true, 'a Rosa arriving behind the next person does not freeze the gate');
+  assert.equal(gateCanCall({ ...base, pairMode: true }), false, 'old pair mode: the partner may be next too');
+  q[0].onStage = true;
+  assert.equal(gateCanCall(base), false);
+  assert.equal(gateCanCall({ ...base, queue: [] }), false);
+  assert.equal(gateCanCall({ queue: line('x'), clock: 10, lastTurnEnd: 9.5 }), false, 'a 1 s breather after each turn');
+  assert.equal(gateCanCall({ queue: line('x'), clock: 10, current: {} }), false);
+  assert.equal(gateCanCall({ queue: line('x'), clock: 10, giftHolds: true }), false);
 });
