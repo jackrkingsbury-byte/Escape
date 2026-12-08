@@ -2,7 +2,7 @@
 // `npm run setup-voice` - installs the ONE neural voice (Kokoro am_fenrir + youthify).
 //  - Windows: runs tts/setup_voice.ps1 (the real installer; see that file).
 //  - macOS / Linux: does the same steps here (Python check, tts/.venv, pip packages, model files, test line).
-// Safe to run again: every finished step is skipped. Flags: --no-fast (skip the 310 MB full model), --force (reinstall packages).
+// Safe to run again: every finished step is skipped. Flags: --fast (also get the 310 MB full model), --force (reinstall packages).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const flag = (n) => args.some((a) => a.replace(/^-+/, '').toLowerCase() === n);
 
 if (process.platform === 'win32') {
   const ps = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(HERE, 'setup_voice.ps1')];
-  if (flag('no-fast') || flag('nofast')) ps.push('-NoFast');
+  if (flag('fast')) ps.push('-Fast');
   if (flag('force')) ps.push('-Force');
   const r = spawnSync('powershell.exe', ps, { stdio: 'inherit', cwd: LIVE });
   process.exit(r.status ?? 1);
@@ -110,7 +110,7 @@ else {
 step(4, 'Getting the voice model files...');
 fs.mkdirSync(MODELS, { recursive: true });
 for (const m of MODEL_FILES) {
-  if (m.fast && (flag('no-fast') || flag('nofast'))) { info(`${m.name}: skipped (--no-fast)`); continue; }
+  if (m.fast && !flag('fast') && !findModel(m.name, m.size)) continue;
   const found = findModel(m.name, m.size);
   if (found) { ok(`${m.name} is already there (${found})`); continue; }
   info(`downloading ${m.name} (${Math.round(m.size / 1048576)} MB) from the kokoro-onnx GitHub release...`);

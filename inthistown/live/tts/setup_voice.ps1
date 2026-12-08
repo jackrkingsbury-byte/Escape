@@ -9,13 +9,15 @@
 #   3. installs kokoro-onnx, pyworld, soundfile, numpy into it (ready-made packages, no compiler needed)
 #   4. downloads the voice model files from the official kokoro-onnx release into live\tts\models
 #      (skipped when they are already there, or already in the repo's ..\models folder):
-#        voices-v1.0.bin (28 MB), kokoro-v1.0.int8.onnx (92 MB) and the faster full model kokoro-v1.0.onnx (310 MB)
+#        voices-v1.0.bin (28 MB) and kokoro-v1.0.int8.onnx (92 MB)   [+ the full model kokoro-v1.0.onnx (310 MB) with -Fast]
 #   5. says a test line and tells you how fast this PC makes it
 #
-# Switches:  -NoFast   skip the 310 MB full model (the small int8 model is about 3-4x slower on most PCs)
+# Switches:  -Fast     also get the 310 MB full model (the worker then uses it; try it if the test line below takes
+#                      more than ~1 s per second of speech: on some CPUs it is quicker than the small int8 model)
 #            -Force    reinstall the Python packages
+#   e.g.  npm run setup-voice -- -Fast
 # Nothing here needs an account, a key or a password. Nothing is written outside the live folder.
-param([switch]$NoFast, [switch]$Force)
+param([switch]$Fast, [switch]$Force)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'      # downloads are many times faster without PowerShell's progress bar
@@ -124,12 +126,15 @@ New-Item -ItemType Directory -Force -Path $Models | Out-Null
 function Find-Model($name, $size) {
   foreach ($d in @($Models, $RepoModels)) {
     $f = Join-Path $d $name
-    if ((Test-Path $f) -and ((Get-Item $f).Length -eq $size)) { return $f }
+    if (-not (Test-Path $f)) { continue }
+    $len = -1
+    try { $s = [IO.File]::OpenRead($f); $len = $s.Length; $s.Close() } catch { }   # (follows a link / shortcut target)
+    if ($len -eq $size) { return $f }
   }
   return $null
 }
 foreach ($m in $Files) {
-  if ($m.Fast -and $NoFast) { Info "$($m.Name): skipped (-NoFast)"; continue }
+  if ($m.Fast -and -not $Fast -and -not (Find-Model $m.Name $m.Size)) { continue }
   $found = Find-Model $m.Name $m.Size
   if ($found) { Ok "$($m.Name) is already there ($found)"; continue }
   $dest = Join-Path $Models $m.Name
@@ -163,6 +168,7 @@ Step 5 'Saying a test line (the first start loads the model: up to ~30 s on a sl
 $Worker = Join-Path $Here 'voice_server.py'
 $TestWav = Join-Path $Models 'setup_test.wav'
 $req = '{"id": 1, "text": "In this town, the new voice works. Welcome!", "out": "' + ($TestWav -replace '\\', '/') + '"}'
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false     # the request goes to Python as UTF-8 (a user name like Jose with an accent)
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $out = $req | & $VPy -u $Worker --model "$Model" --voices "$Voices" 2>$null
 $sw.Stop()
