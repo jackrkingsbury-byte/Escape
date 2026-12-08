@@ -212,8 +212,8 @@ export class Town {
     // ── bulbs round the arch sign + down the door posts
     if (F.bulbs !== false) {
       const pts = [];
-      for (let i = 0; i < 9; i++) { const x = -1.55 + i * 3.1 / 8; pts.push(V(x, 4.3, front - 0.38), V(x, 3.27, front - 0.38)); }
-      for (let i = 0; i < 6; i++) { const y = 0.55 + i * 0.5; pts.push(V(-GATE_HALF - 0.1, y, front - 0.02), V(GATE_HALF + 0.1, y, front - 0.02)); }
+      for (let i = 0; i < 9; i++) { const x = -1.55 + i * 3.1 / 8; pts.push(V(x, 4.3, front - 0.1), V(x, 3.27, front - 0.1)); }
+      for (let i = 0; i < 6; i++) { const y = 0.55 + i * 0.5; pts.push(V(-GATE_HALF - 0.12, y, front + 0.02), V(GATE_HALF + 0.12, y, front + 0.02)); }
       const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), pts.length);
       const M4 = new THREE.Matrix4();
       pts.forEach((p, i) => { m.setMatrixAt(i, M4.makeTranslation(p.x, p.y, p.z)); m.setColorAt(i, new THREE.Color('#fff2c0')); });
@@ -493,7 +493,7 @@ export class Town {
     P.doorOpen += (P.doorTarget - P.doorOpen) * Math.min(1, dt * 7);
     P.door.rotation.y = -P.doorOpen * 1.7;
     P.shake *= Math.exp(-dt * 5);
-    this.jailG.children[0].parent.position.x = (+this.T.jail.x) + Math.sin(this.time * 60) * 0.03 * P.shake;
+    this.jailG.position.x = (+this.T.jail.x) + Math.sin(this.time * 60) * 0.03 * P.shake;
     const sOn = this.time < P.sirenUntil;
     P.siren.rotation.y += dt * (sOn ? 14 : 0);
     P.sMat[0].color.set(sOn ? (Math.sin(this.time * 14) > 0 ? '#ff2a2a' : '#661010') : '#7a2020');
@@ -823,9 +823,9 @@ export class Town {
       this.play('whistle', 0.5);
       await this.tween(0.55, (u) => { prop.position.y = head.y + 0.25 + 9 * (1 - u * u); });
     } else {
-      prop.position.set(head.x - 0.9, head.y + 0.3, head.z + 0.2);
+      prop.position.set(head.x - 1.55, head.y + 0.95, head.z + 0.2);
       await this.tween(0.25, (u) => { prop.rotation.z = lerp(0, 1.3, smooth(u)); });
-      await this.tween(0.12, (u) => { prop.rotation.z = lerp(1.3, -0.62, easeInQuad(u)); });
+      await this.tween(0.12, (u) => { prop.rotation.z = lerp(1.3, -0.45, easeInQuad(u)); });
     }
     // BONK
     this.play('thud'); this.play('clank'); this.cameraKick(0.6);

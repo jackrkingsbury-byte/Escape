@@ -132,6 +132,26 @@
     "helpSeconds": 3.6
   },
 
+  "hud": {
+    "_readme": "Gift bar, counters, status line, Rose/Rosa pops (README 'HUD: gift bar, counters, Rose/Rosa pops'). Positions are px of the 1080x1920 stage. legend=false because the streamer shows his own coin panel. giftBar null = built-in Rose/Rosa-first bar.",
+    "enabled": true,
+    "safeRight": 140,
+    "mentionCorner": "top-left",
+    "mentionSeconds": 1.5,
+    "legend": false,
+    "giftBar": null,
+    "goal": { "enabled": true, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" }
+  },
+
+  "ceremony": {
+    "_readme": "The gate card + big captions (README 'Gate card, stamps & captions').",
+    "captionBottom": 1330,
+    "captionSize": 76,
+    "focusZoom": true,
+    "passportHold": 1.4,
+    "petals": true
+  },
+
   "judge": "ai",
 
   "ai": {

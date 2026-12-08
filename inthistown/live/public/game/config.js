@@ -62,6 +62,21 @@ export const DEFAULTS = {
   // provider/model/limits live on the server (ai/index.js); the overlay only needs Gus's voice and the chat blurts
   ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, blurts: { enabled: true, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
   aiStatus: null,             // filled by the server: { provider, claudeReady, judge }
+  // HUD v2 (hud.js): pinned gift bar, counters, status line, comment prompt, Rose/Rosa pops. Positions are px of the
+  // 1080×1920 stage; safeRight keeps everything left of TikTok's like/share buttons. giftBar null = the built-in
+  // Rose/Rosa-first bar (hud.js DEFAULT_GIFT_BAR): [{ gift, icon, coins, label, sub, big, min, max }].
+  // mentionCorner: 'top-left' (under the status line) | 'bottom-left' (just above TikTok's comments) | 'top-right'.
+  hud: {
+    enabled: true, safeRight: 140, top: 184, countersTop: 300, cardTop: 362, statusTop: 708, dockTop: 1000,
+    mentionCorner: 'top-left', mentionTop: 784, mentionSeconds: 1.5, bannerTop: 820,
+    rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
+    promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
+    giftBar: null,
+    goal: { enabled: true, label: '100 ROSES = TOWN PARTY', target: 100, icon: 'rose' },
+  },
+  // the gate card + captions (ceremony.js): card height, where the karaoke captions end (px from the top), their font
+  // size, the message/avatar zoom moves, how long the passport stays big in the middle, rose petals on Rosa/VIP cards
+  ceremony: { cardHeight: 336, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true },
 };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -132,6 +147,20 @@ export function normalize(raw = {}) {
     out.ai = { provider: a.provider === 'claude' ? 'claude' : (a.provider ? 'builtin' : undefined), voice: typeof a.voice === 'string' ? a.voice : undefined, rate: num(a.rate, undefined), pitch: num(a.pitch, undefined) };
     if (a.blurts === false || a.blurts === true) out.ai.blurts = { enabled: a.blurts };
     else if (isObj(a.blurts)) out.ai.blurts = { enabled: a.blurts.enabled, minGap: num(a.blurts.minGap, undefined), perUser: num(a.blurts.perUser, undefined), speak: a.blurts.speak, minScore: num(a.blurts.minScore, undefined) };
+  }
+  if (isObj(r.hud)) {
+    out.hud = { ...r.hud };
+    for (const k of ['safeRight', 'top', 'countersTop', 'cardTop', 'statusTop', 'dockTop', 'mentionTop', 'mentionSeconds', 'bannerTop', 'rosaSeconds', 'comingSeconds', 'pendingSeconds'])
+      if (r.hud[k] !== undefined) out.hud[k] = num(r.hud[k], undefined);
+    if (r.hud.giftBar !== undefined) out.hud.giftBar = Array.isArray(r.hud.giftBar) ? r.hud.giftBar.filter((x) => isObj(x) && x.gift) : null;
+    if (r.hud.goal === false) out.hud.goal = { enabled: false };
+    if (!['top-left', 'bottom-left', 'top-right', undefined].includes(out.hud.mentionCorner)) delete out.hud.mentionCorner;
+    for (const k of Object.keys(out.hud)) if (k.startsWith('_')) delete out.hud[k];
+  }
+  if (isObj(r.ceremony)) {
+    out.ceremony = { ...r.ceremony };
+    for (const k of ['cardHeight', 'captionBottom', 'captionSize', 'passportHold']) if (r.ceremony[k] !== undefined) out.ceremony[k] = num(r.ceremony[k], undefined);
+    for (const k of Object.keys(out.ceremony)) if (k.startsWith('_')) delete out.ceremony[k];
   }
   if (isObj(r.aiStatus)) out.aiStatus = { provider: String(r.aiStatus.provider || ''), judge: String(r.aiStatus.judge || ''), claudeReady: !!r.aiStatus.claudeReady };
   // strip undefined so deepMerge keeps defaults

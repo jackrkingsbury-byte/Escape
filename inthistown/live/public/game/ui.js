@@ -265,7 +265,9 @@ export class UI {
     this.layoutDock();
     // nothing speaks over the board + dock at the top (rule card, help pill, chips): bubbles hang below the dock
     const dk = this.el.dock;
-    const floor = dk && dk.offsetHeight ? dk.offsetTop + dk.offsetHeight + 14 : 330;
+    // HUD v2: the card + status line own the top; bubbles hang below the status line (the dock sits lower, mid-scene)
+    const floor = document.body.classList.contains('hud2') ? (Number(this.cfg.hud?.statusTop) || 708) + 84
+      : dk && dk.offsetHeight ? dk.offsetTop + dk.offsetHeight + 14 : 330;
     // Gus's bubble first: the viewer's bubble makes room for it
     let gkBox = null;
     if (this.gkShown && this.gkActor && this.gkActor.ready && this.el.gk) {
@@ -309,7 +311,8 @@ export class UI {
     const d = this.el.dock; if (!d) return;
     if (!this._nextMoved) { const n = document.getElementById('gfxNext'); if (n) { d.insertBefore(n, this.el.hud); this._nextMoved = true; } }
     let top = this.safeTop + 140;
-    for (const b of [this.el.rule, this.el.prompt]) if (!b.classList.contains('hide')) top = Math.max(top, b.offsetTop + b.offsetHeight + 16);
+    if (document.body.classList.contains('hud2')) top = Number(this.cfg.hud?.dockTop) || 1000;   // HUD v2: under the status line, clear of the card
+    else for (const b of [this.el.rule, this.el.prompt]) if (!b.classList.contains('hide')) top = Math.max(top, b.offsetTop + b.offsetHeight + 16);
     top = Math.min(top, this.safeBottom - 260);
     if (Math.abs((this._dockTop || 0) - top) > 0.5) { d.style.top = top + 'px'; this._dockTop = top; }
     // the help pill + stats only while nothing else is talking (no banner, no rule card, no gift effect)
