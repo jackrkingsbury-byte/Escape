@@ -85,17 +85,31 @@
     "volume": 1,
     "rate": 1.02,
     "pitch": 1,
-    "maxChars": 110,
+    "maxChars": 240,
     "readComments": true,
     "viewerVoices": true,
     "viewerSpread": 1,
-    "maxPending": 6
+    "maxPending": 6,
+    "announcer": { "voice": "", "pitch": 1.18, "rate": 1.08, "wavShift": 1.05 },
+    "speak": { "comments": true, "gus": true, "thanks": true, "verdict": false, "banners": false, "jail": false, "status": false, "censored": false },
+    "thanksEvery": 10
   },
 
   "sound": {
+    "_readme": "CALM by default (README 'Sound: calm by default'). sfxVolume = effects under the voices, duck = effects while someone talks, hussEvery = at most one HUSS every N seconds (only on ACCEPTED), hussStyle one|triplet, repeatGap/minGap = no stacked or repeated effects, emoteSfx/keyClicks = the little dance-move sounds and typing clicks.",
     "volume": 0.9,
+    "sfx": true,
+    "sfxVolume": 0.45,
     "huss": true,
-    "sfx": true
+    "hussEvery": 20,
+    "hussStyle": "one",
+    "hussVolume": 0.7,
+    "duck": 0.2,
+    "repeatGap": 2,
+    "minGap": 0.6,
+    "stingerWait": 4,
+    "emoteSfx": false,
+    "keyClicks": false
   },
 
   "rules": {

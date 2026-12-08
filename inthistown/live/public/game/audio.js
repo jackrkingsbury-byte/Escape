@@ -45,7 +45,7 @@ export class Sound {
   /** opts.now: seconds clock (tests); default performance.now() */
   constructor(cfg, { now = null } = {}) {
     this.cfg = cfg;
-    this.ctx = null; this.master = null; this.sfxBus = null; this.huss = [];
+    this.ctx = null; this.master = null; this.sfxBus = null; this.hussBufs = [];
     this.muted = false;
     this.now = now || (() => performance.now() / 1000);
     this.speaking = false;
@@ -76,7 +76,7 @@ export class Sound {
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = this._sfxLevel();
     this.sfxBus.connect(this.master);
-    this.huss = await Promise.all(HUSS_URLS.map(async (u) => {
+    this.hussBufs = await Promise.all(HUSS_URLS.map(async (u) => {
       try { const b = await (await fetch(u)).arrayBuffer(); return await this.ctx.decodeAudioData(b); } catch { return null; }
     }));
   }
@@ -143,9 +143,10 @@ export class Sound {
     const until = this.now() + Math.max(0, wait);
     this.lastCue.set(name, this.now());     // no second copy while this one waits
     audioLog({ type: 'sfx-wait', name });
+    let tries = Math.ceil(Math.max(0, wait) / 0.06) + 5;   // also bounded by count (a frozen clock never polls forever)
     const poll = () => {
       if (!this.speaking) return this._play(name, fn);
-      if (this.now() >= until) { this.stats.suppressed++; audioLog({ type: 'sfx-skip', name, why: 'voice-still-talking' }); return; }
+      if (this.now() >= until || --tries <= 0) { this.stats.suppressed++; audioLog({ type: 'sfx-skip', name, why: 'voice-still-talking' }); return; }
       setTimeout(poll, 60);
     };
     setTimeout(poll, 60);
@@ -189,8 +190,8 @@ export class Sound {
     this.lastHuss = t; this.stats.huss++;
     const vol = Math.max(0, Math.min(1, Number(S.hussVolume ?? 0.7)));
     const play = () => {
-      if (S.hussStyle === 'triplet') [0, 0.21, 0.40].forEach((w, i) => this._buf(this.huss[i % 3], w, vol, pitch * [1, 1.02, 0.98][i]));
-      else this._buf(this.huss[this.hussIdx++ % 3], 0, vol, pitch);
+      if (S.hussStyle === 'triplet') [0, 0.21, 0.40].forEach((w, i) => this._buf(this.hussBufs[i % 3], w, vol, pitch * [1, 1.02, 0.98][i]));
+      else this._buf(this.hussBufs[this.hussIdx++ % 3], 0, vol, pitch);
     };
     if (this.speaking) return this._afterSpeech('huss', play, Math.min(2, Number(S.stingerWait ?? 4)));
     return this._play('huss', play);

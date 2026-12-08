@@ -156,12 +156,12 @@ test('speech queue: thank-yous merge, duplicates are said once, stale lines are 
   Q.say('x', { prio: 'thanks', merge: { key: 'Rose', name: 'Cy' } });
   Q.say('same', { prio: 'comment' }); Q.say('same', { prio: 'comment' });
   assert.equal(Q.pending, 2, 'three thank-yous became one line, the duplicate comment is said once');
-  assert.ok(Q.items.some((x) => x.text === 'Thanks Ana, Ben and Cy for the Roses!'));
+  assert.ok(Q.items.some((x) => x.text === 'Thanks for the gifts, Ana, Ben and Cy!'), 'merged, and the gift item is never named');
   now = 60_000;                                       // a minute later everything waiting is stale
   Q.say('fresh verdict', { prio: 'verdict' });
   for (let i = 0; i < 4; i++) await V.next();
   assert.deepEqual(V.said, ['busy', 'fresh verdict'], 'stale lines are skipped, not read late');
-  assert.equal(mergedThanks(['a', 'b', 'c', 'd', 'e'], 'Rosa'), 'Thanks a, b and c and 2 more for the Rosas!');
+  assert.equal(mergedThanks(['a', 'b', 'c', 'd', 'e'], 'Rosa'), 'Thanks for the gifts, a, b, c and 2 more!');
   assert.ok(cutWords('word '.repeat(80), 40).length <= 41);
 });
 
@@ -247,7 +247,7 @@ test('live honesty: goal / thanks only from real gifts, inject refused in live, 
   const game = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'game.js'), 'utf8');
   const main = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'main.js'), 'utf8');
   assert.match(game, /if \(!job\.host && isRose\) this\.goal\(/, 'host tests never move the Rose goal');
-  assert.match(game, /if \(!job\.host\) this\.narrator\.say\(`Thanks for the/, 'host tests never say thank you');
+  assert.match(game, /if \(!job\.host\) this\.narrator\.thank\(/, 'host tests never say thank you');
   assert.match(main + game, /inject[\s\S]{0,400}live/, 'the test hook refuses in live mode');
   const html = fs.readFileSync(path.join(HERE, '..', 'public', 'index.html'), 'utf8');
   assert.match(html + game + main, /DEMO/, 'DEMO badge');

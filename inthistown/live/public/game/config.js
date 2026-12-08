@@ -57,13 +57,23 @@ export const DEFAULTS = {
     engine: 'auto',           // 'auto' | 'browser' (speechSynthesis) | 'windows' (server /tts → into the stream audio) — see audio.js
     voice: '',                // part of a voice name, e.g. "Google UK English Male", "David", "Zira" ('' = default)
     volume: 1, rate: 1.02, pitch: 1,
-    maxChars: 110,            // longest comment read aloud (longer ones are cut)
-    readComments: true,       // false = the narrator reads rules/verdicts but not viewers' comments
+    maxChars: 240,            // a comment is read IN FULL (TikTok allows ~150 characters); never less than 240
+    readComments: true,       // false = viewers' comments are shown but not read aloud
     viewerVoices: true,       // each viewer's comment is read in their OWN voice (hash of the name → voice + pitch/speed)
     viewerSpread: 1,          // how far viewers' pitch/speed differ (0 = same pitch for everyone, 1 = default, 1.5 = wild)
     maxPending: 6,            // lines waiting to be spoken; over this the least important / oldest are dropped
+    // the ANNOUNCER (reads names / thanks): lighter and friendlier than Gus — '' = the first light / female natural
+    // voice found (never Gus's or Cousin Dez's); wavShift = the Windows clip played this much higher (no pitch there)
+    announcer: { voice: '', pitch: 1.18, rate: 1.08, wavShift: 1.05 },
+    // what is SPOKEN (audio.js SPEAK_DEFAULTS): only the main parts — the viewer's comment, Gus's answer (with the
+    // verdict at its end) and one short "Thanks for the gift, <name>!". Everything else is on screen only.
+    speak: { comments: true, gus: true, thanks: true, verdict: false, banners: false, jail: false, status: false, censored: false },
+    thanksEvery: 10,          // at most one spoken thank-you per gifter per this many seconds
   },
-  sound: { volume: 0.9, huss: true, sfx: true },
+  // CALM sound (audio.js SOUND_DEFAULTS): effects quieter than the voices, ducked under speech, never piled up; ONE
+  // short HUSS at most every hussEvery s (only on ACCEPTED); big gift moments get ONE sound each
+  sound: { volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7, duck: 0.2,
+    repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false },
   rules: null,                // null = every rule on · ['letterE','please',…] = only these · { emoji:false } = all but these
   // preset: 'high' (default) | 'low' (weak PC / laptop: no shadows, 0.8 render scale, no antialias, fewer particles,
   // fewer citizens drawn; see README "Performance") — explicit keys next to it still win

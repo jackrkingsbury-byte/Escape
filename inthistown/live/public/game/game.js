@@ -626,8 +626,8 @@ export class Game {
   }
   /** narrator line + minimum on-screen time (game clock), interruptible by host decisions.
    *  waitVoice false (rush mode): only the minimum time is waited, the voice runs on in the background. */
-  async say(text, minSec, T = null, { waitVoice = true } = {}) {
-    const p = this.narrator.say(text);
+  async say(text, minSec, T = null, { waitVoice = true, kind = 'comments' } = {}) {
+    const p = this.narrator.announce(kind, text);
     const w = this.wait(minSec, T);
     await Promise.race([waitVoice ? Promise.all([p, w]) : w, T ? T.decidedP : new Promise(() => {}), this.wait(minSec + 9, T)]);
   }
@@ -728,10 +728,10 @@ export class Game {
       // censor's note in a grey bubble (and Gus gets to react to the censorship)
       const typed = this.gk.typeComment(a, v.display, gc.display, { maxSec: rush ? tm.rushTypeMax : 0, censored: gc.hidden });
       if (gc.hidden) this.sound.buzzer?.();
-      await Promise.race([Promise.all([this.say(sayLine, rush ? 0.8 : gc.hidden ? 1.6 : 2.4, T, { waitVoice: !rush }), typed]), this.wait(rush ? 3 : 12, T), T.decidedP]);
+      await Promise.race([Promise.all([this.say(sayLine, rush ? 0.8 : gc.hidden ? 1.6 : 2.4, T, { waitVoice: !rush, kind: gc.hidden ? 'censored' : speech ? 'comments' : 'status' }), typed]), this.wait(rush ? 3 : 12, T), T.decidedP]);
     } else {
       a.act('wave');
-      await this.say(sayLine, rush ? 0.8 : 1.8, T, { waitVoice: !rush });
+      await this.say(sayLine, rush ? 0.8 : 1.8, T, { waitVoice: !rush, kind: 'status' });
     }
     a.act('idle');
     if (T.cancelled) return this.endTurn(T, 'skip');
@@ -743,7 +743,7 @@ export class Game {
     if (pick && !T.decided) {
       T.phase = 'rule'; T.ruleText = `In this town… ${pick.text}`; this.broadcast(true);
       this.ui.showRule(pick.text.replace(/^only /, 'ONLY '));
-      this.narrator.say(T.ruleText);
+      this.narrator.announce('banners', T.ruleText);
       a.expr = 'determined';
     }
 
@@ -776,14 +776,14 @@ export class Game {
       a.expr = 'determined';
       // his voice finishes first, then (not in rush) the narrator reads the card; the card holds at least ruleHold
       const voiceDone = this.gk.lastSpoken || Promise.resolve();
-      const read = rush ? Promise.resolve() : voiceDone.then(() => (T.decided || T.cancelled ? null : this.narrator.say(reason)));
+      const read = rush ? Promise.resolve() : voiceDone.then(() => (T.decided || T.cancelled ? null : this.narrator.announce('banners', reason)));
       await Promise.race([Promise.all([read, this.wait(tm.ruleHold, T)]), this.wait(tm.ruleHold + 7, T), T.decidedP]);
       this.gk.done();
     } else {
       if (!T.ruleText) {        // fallback rule (Gus gave no verdict): show it now
         T.phase = 'rule'; T.ruleText = `In this town… ${pick.text}`; this.broadcast(true);
         this.ui.showRule(pick.text.replace(/^only /, 'ONLY '));
-        if (!rush) this.narrator.say(T.ruleText);
+        if (!rush) this.narrator.announce('banners', T.ruleText);
       }
       await Promise.race([this.wait(tm.ruleHold * (rush ? 0.6 : 0.8), T), T.decidedP]);
       this.gk.done();

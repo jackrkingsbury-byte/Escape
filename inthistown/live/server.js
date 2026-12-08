@@ -373,7 +373,7 @@ $s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.Voic
 async function handleTts(req, res) {
   if (process.platform !== 'win32') return sendJSON(res, { error: 'The Windows narrator is only available on Windows. Use tts.engine "browser".' }, 501);
   const u = new URL(req.url, 'http://local');
-  const text = String(u.searchParams.get('text') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 220);
+  const text = String(u.searchParams.get('text') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400);
   if (!text) return sendJSON(res, { error: 'missing text' }, 400);
   const voice = String(u.searchParams.get('voice') || CONFIG.tts.voice || '').slice(0, 80);
   const rate = Math.max(-10, Math.min(10, Math.round(((Number(u.searchParams.get('rate')) || CONFIG.tts.rate || 1) - 1) * 10)));
