@@ -25,36 +25,51 @@ const MOOD_POP = {
 };
 
 /** Gus's own voice: same engines as the narrator, but a different voice (config ai.voice) or, if none is set, the
- *  first voice that is NOT the narrator's, a bit lower and quicker. */
+ *  first (male / deeper) voice that is NOT the announcer's (nor, for Cousin Dez, Gus's), a bit lower and quicker.
+ *  The announcer is the light, friendly voice (audio.js pickLightVoice); Gus and Dez never use it. */
 export class GusVoice extends Narrator {
-  constructor(cfg, sound, narrator, { key = 'gus', voice = null, rate = null, pitch = null, lang = null } = {}) {
+  constructor(cfg, sound, narrator, { key = 'gus', voice = null, rate = null, pitch = null, lang = null, avoid = [] } = {}) {
     const ai = cfg.ai || {};
     super({ ...cfg, tts: { ...cfg.tts, voice: voice ?? (ai.voice || ''), rate: rate ?? ai.rate ?? 1.08, pitch: pitch ?? ai.pitch ?? 0.7 } }, sound, { queue: narrator?.queue, key });
     this.lang = lang;
     this.narrator = narrator;
+    this.avoidVoices = avoid;          // other GusVoices (Dez avoids Gus)
     this.wantVoice = String(voice ?? ai.voice ?? '').toLowerCase();
+    if (narrator && Array.isArray(narrator.others)) narrator.others.push(this);
     if (this.synth) {
       const pick = () => {
         const vs = this.synth.getVoices(); if (!vs.length) return;
-        const theirs = narrator && narrator.voice ? narrator.voice.name : '';
+        const taken = new Set([narrator && narrator.voice ? narrator.voice.name : '', ...this.avoidVoices.map((o) => o && o.voice ? o.voice.name : '')].filter(Boolean));
+        const free = (v) => !taken.has(v.name);
         this.voice = (this.wantVoice && vs.find((v) => v.name.toLowerCase().includes(this.wantVoice)))
-          || (this.lang && vs.find((v) => this.lang.test(v.lang)))
-          || vs.find((v) => /^en/i.test(v.lang) && v.name !== theirs && /us|david|mark|guy|alex|fred|aaron|male/i.test(v.name + v.lang))
-          || vs.find((v) => /^en/i.test(v.lang) && v.name !== theirs) || vs.find((v) => v.name !== theirs) || vs[0];
+          || (this.lang && vs.find((v) => this.lang.test(v.lang) && free(v)))
+          || vs.find((v) => /^en/i.test(v.lang) && free(v) && /david|mark|guy|alex|fred|aaron|george|ryan|james|daniel|arthur|thomas|brian|christopher|eric|roger|steffan|male/i.test(v.name) && !/female/i.test(v.name))
+          || vs.find((v) => /^en/i.test(v.lang) && free(v)) || vs.find(free) || vs[0];
+        // an explicit ai.voice that is the announcer's own: the announcer moves to another light voice
+        if (this.wantVoice && narrator && narrator.voice && this.voice && narrator.voice.name === this.voice.name) narrator._pickBrowser?.();
       };
       pick(); this.synth.addEventListener?.('voiceschanged', pick);
     }
   }
   async init() {
     await super.init();
-    // server (Windows) voices: pick one that differs from the narrator's, unless ai.voice names one
-    if (this.engine === 'windows' && !this.wantVoice) {
+    // server (Windows) voices: a voice that differs from the announcer's (and Gus's, for Dez), unless ai.voice names one
+    if (this.engine === 'windows') {
       try {
-        const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json();
-        const names = (j.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean);
-        const theirs = String(this.narrator?.cfg?.tts?.voice || '').toLowerCase();
-        const other = names.find((n) => !theirs || !n.toLowerCase().includes(theirs));
-        if (other && names.length > 1) this.cfg = { ...this.cfg, tts: { ...this.cfg.tts, voice: other } };
+        await Promise.race([this.narrator?.ready, new Promise((r) => setTimeout(r, 4000))]);
+        for (const o of this.avoidVoices) await Promise.race([o?.ready, new Promise((r) => setTimeout(r, 4000))]);
+        const names = (this.serverVoices && this.serverVoices.length ? this.serverVoices : (await (await fetch('/tts/voices', { cache: 'no-store' })).json()).voices || [])
+          .map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean);
+        const taken = [this.narrator?.voiceName?.() || '', ...this.avoidVoices.map((o) => o?.voiceName?.() || '')].filter(Boolean).map((x) => x.toLowerCase());
+        const isTaken = (n) => taken.some((t) => n.toLowerCase().includes(t) || t.includes(n.toLowerCase()));
+        if (this.wantVoice) {
+          const hit = names.find((n) => n.toLowerCase().includes(this.wantVoice));
+          if (hit) this.serverVoice = hit;
+        } else {
+          const male = names.find((n) => !isTaken(n) && /david|mark|guy|george|ryan|james|richard|sean|ravi|eric|male/i.test(n) && !/female/i.test(n));
+          const other = male || names.find((n) => !isTaken(n));
+          if (other) this.serverVoice = other;
+        }
       } catch { /* keep the default */ }
     }
   }
@@ -123,7 +138,7 @@ export class Gatekeeper {
   }
   keyClick(ch) {
     const s = this.g.sound;
-    if (!s || !s._noise || /\s/.test(ch)) return;
+    if (!s || !s._noise || /\s/.test(ch) || !s.S?.keyClicks) return;      // config sound.keyClicks (off by default)
     try { s._noise({ dur: 0.018, gain: 0.05 + Math.random() * 0.03, freq: 2600 + Math.random() * 1800, q: 1.2, type: 'bandpass' }); } catch { /* sound off */ }
   }
 

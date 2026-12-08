@@ -1,4 +1,4 @@
-import { SpeechQueue } from './speechqueue.js';
+import { SpeechQueue, GiftThanks } from './speechqueue.js';
 // Sound: the real HUSS sample (audio/sfx/huss_1..3.wav, the same takes audio/build_audio.py real_huss() uses),
 // small synthesized SFX (gate creak, boing, ding, drum roll, party beat) and the narrator (browser speechSynthesis).
 //
@@ -242,6 +242,51 @@ export class Sound {
 
 // ═════════════════════════════════════════════ narrator ═════════════════════════════════════════════════════════════
 /**
+ * What is SPOKEN (config.json tts.speak; the streamer: "maybe not read out everything, only the main parts"). By default
+ * only: the viewer's comment (in their own voice), Gus's answer (which already ends with the verdict: "…Access
+ * denied!") and one short "Thanks for the gift, <name>!". Every other line (verdict call-outs, banners, "is coming in",
+ * Rose +1, counters, Gus blurts, combo lines, jail lines, "next!") stays on screen only, unless switched back on here.
+ */
+export const SPEAK_DEFAULTS = {
+  comments: true,     // the viewer's comment, in their own voice
+  gus: true,          // Gus's / Cousin Dez's "In this town…" answer (with the verdict at the end)
+  thanks: true,       // "Thanks for the gift, <name>!" (max one per gifter per 10 s, merged, dropped while busy)
+  verdict: false,     // a separate "ACCEPTED!" / "DENIED!" call-out on top of Gus's answer
+  banners: false,     // gift banners read aloud ("VIP coming through!", "Make it rain!", "Nuke incoming!", "skipped the queue")
+  jail: false,        // "Keep it nice, chat!"
+  status: false,      // "Next in line!", "X wants to get in!" (no comment), role names
+  censored: false,    // "X wrote something I can't repeat!"
+};
+/** may this kind of line be spoken? (cfg.tts.speak[kind]; unknown kinds are off) */
+export function speakOn(cfg, kind) {
+  const S = { ...SPEAK_DEFAULTS, ...(cfg?.tts?.speak || {}) };
+  if (kind === 'thanks' && cfg?.tts?.thanks === false) return false;
+  return S[kind] === true;
+}
+/**
+ * The announcer (the voice that reads names / thanks — not the viewers, not Gus): lighter and friendlier than Gus.
+ * tts.announcer { voice, pitch, rate, wavShift } — voice '' = the first light / female natural voice found (never the
+ * one Gus or Cousin Dez uses); wavShift = the Windows clip's playback shift (System.Speech has no pitch).
+ */
+export const ANNOUNCER_DEFAULTS = { voice: '', pitch: 1.18, rate: 1.08, wavShift: 1.05 };
+/** light / female voices first, natural / neural ones before the rest */
+export const LIGHT_VOICE_RE = /\b(aria|jenny|michelle|ana|emma|ava|libby|sonia|maisie|natasha|clara|sara|nancy|jane|samantha|karen|moira|tessa|fiona|victoria|serena|zira|hazel|susan|eva|catherine|heera|linda|female|woman|girl)\b/i;
+const NATURAL_RE = /natural|neural|online|premium|enhanced/i;
+/** pick the announcer's voice from a list of voices (objects with .name/.lang or plain names); avoid = names to skip */
+export function pickLightVoice(voices = [], { want = '', avoid = [] } = {}) {
+  const list = (voices || []).map((v) => (typeof v === 'string' ? { name: v, lang: 'en' } : v)).filter((v) => v && v.name);
+  if (!list.length) return null;
+  const w = String(want || '').toLowerCase();
+  if (w) { const hit = list.find((v) => v.name.toLowerCase().includes(w)); if (hit) return hit; }
+  const bad = new Set((avoid || []).filter(Boolean).map((x) => String(x).toLowerCase()));
+  const ok = list.filter((v) => !bad.has(v.name.toLowerCase()));
+  const en = (v) => !v.lang || /^en/i.test(v.lang);
+  return ok.find((v) => en(v) && LIGHT_VOICE_RE.test(v.name) && NATURAL_RE.test(v.name))
+    || ok.find((v) => en(v) && LIGHT_VOICE_RE.test(v.name))
+    || ok.find((v) => en(v) && v.default) || ok.find((v) => en(v)) || ok[0] || list[0];
+}
+
+/**
  * Narrator. say() resolves when the line finished (or after a safety timeout, so the game never hangs if there is no
  * voice). With TTS off it resolves after a reading-time estimate, so the on-screen text still gets its time.
  *
@@ -252,56 +297,84 @@ export class Sound {
  *              exactly like the HUSS sample, so it reaches the stream. Lines are fetched a little ahead (prepare()).
  *   'auto'     (default) 'windows' inside OBS (window.obsstudio) when the server can speak; otherwise the browser
  *              voice if there is one; otherwise 'windows' if available.
+ *
+ * Every voice (announcer, viewers, Gus, Cousin Dez) shares ONE SpeechQueue: strictly one line at a time.
  */
 export class Narrator {
   /** opts.queue: share one SpeechQueue between voices (Gus + narrator + guest never talk over each other) */
   constructor(cfg, sound = null, { queue = null, key = 'narrator' } = {}) {
     this.cfg = cfg; this.sound = sound; this.key = key;
+    this.announcer = key === 'narrator';
+    this.A = { ...ANNOUNCER_DEFAULTS, ...(cfg.tts?.announcer || {}) };
     this.queue = queue || new SpeechQueue((item) => item.opts.__voice._speak(item.text, item.opts),
-      { maxPending: Number(cfg.tts?.maxPending) || 6, maxChars: Math.max(40, Number(cfg.tts?.maxChars) || 140) });
-    this.synth = window.speechSynthesis || null;
+      { maxPending: Number(cfg.tts?.maxPending) || 6, maxChars: 400, onEvent: (e) => this._onQueue(e) });
+    this.synth = (typeof window !== 'undefined' && window.speechSynthesis) || null;
     this.voice = null;
     this.engine = 'browser';
     this.cache = new Map();     // text → Promise<AudioBuffer|null>   (windows engine)
     this.gen = 0;               // bumped by stop(), so a clip that arrives late is not played
     this.enabled = !!cfg.tts.enabled && !!this.synth;
-    if (this.synth) {
+    this.serverVoice = '';      // windows engine: the server voice this narrator asks for ('' = the server default)
+    this.others = [];           // other voices (Gus, Dez) whose voice the announcer must not use
+    let ready; this.ready = new Promise((r) => (ready = r)); this._ready = ready;
+    if (this.synth && this.announcer) {
       const pickVoice = () => {
         const vs = this.synth.getVoices();
         if (!vs.length) return;
-        const want = (cfg.tts.voice || '').toLowerCase();
-        this.voice = (want && vs.find((v) => v.name.toLowerCase().includes(want)))
-          || vs.find((v) => /en[-_]GB/i.test(v.lang) && /male|daniel|george|arthur|ryan/i.test(v.name))
-          || vs.find((v) => /^en/i.test(v.lang) && v.default) || vs.find((v) => /^en/i.test(v.lang)) || vs[0];
+        this.voice = pickLightVoice(vs, { want: this.A.voice || cfg.tts.voice || '', avoid: this.others.map((o) => o.voiceName && o.voiceName()) });
       };
+      this._pickBrowser = pickVoice;
       pickVoice();
       this.synth.addEventListener?.('voiceschanged', pickVoice);
     }
+    if (this.announcer) {
+      this.thanks = new GiftThanks((line) => this.say(line, { prio: 'thanks' }), {
+        perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2,
+        isBusy: () => this.queue.isBusy,
+      });
+    }
+  }
+  _onQueue(e) {
+    if (e.type === 'start') this.sound?.setSpeaking?.(true);
+    if (e.type === 'idle') this.sound?.setSpeaking?.(false);
+    audioLog({ type: 'speech-' + e.type, voice: e.voice, text: e.text, pending: e.pending });
+  }
+  /** the announcer's default rate / pitch (viewer lines pass their own) */
+  get baseRate() { return this.announcer ? Number(this.A.rate ?? 1.08) : Number(this.cfg.tts.rate ?? 1); }
+  get basePitch() { return this.announcer ? Number(this.A.pitch ?? 1.18) : Number(this.cfg.tts.pitch ?? 1); }
+  /** Windows clips: the voice's own playback shift (announcer a little lighter, Gus deeper — from its pitch) */
+  get baseShift() {
+    if (this.announcer) return Number(this.A.wavShift ?? 1.05);
+    return Math.max(0.9, Math.min(1.1, 1 + (Number(this.cfg.tts.pitch ?? 1) - 1) * 0.2));
   }
   /** pick the engine (see above). Never throws; safe to skip (then it is 'browser'). */
   async init() {
-    const want = String(this.cfg.tts.engine || 'auto').toLowerCase();
-    let serverOk = null;
-    const server = async () => {
-      if (serverOk === null) {
-        try { const r = await fetch('/tts/voices', { cache: 'no-store' }); const j = await r.json(); serverOk = Array.isArray(j.voices) && j.voices.length > 0; }
-        catch { serverOk = false; }
+    try {
+      const want = String(this.cfg.tts.engine || 'auto').toLowerCase();
+      let serverOk = null;
+      const server = async () => {
+        if (serverOk === null) {
+          try { const r = await fetch('/tts/voices', { cache: 'no-store' }); const j = await r.json(); serverOk = Array.isArray(j.voices) && j.voices.length > 0; }
+          catch { serverOk = false; }
+        }
+        return serverOk;
+      };
+      this._server = server;
+      if (!this.cfg.tts.enabled) this.engine = 'browser';
+      else if (want === 'browser') this.engine = 'browser';
+      else if (want === 'windows') this.engine = (await server()) ? 'windows' : 'browser';
+      else if (typeof window !== 'undefined' && window.obsstudio && (await server())) this.engine = 'windows';
+      else if (await this.browserHasVoices(1500)) this.engine = 'browser';
+      else this.engine = (await server()) ? 'windows' : 'browser';
+      this.enabled = !!this.cfg.tts.enabled && (this.engine === 'windows' || !!this.synth);
+      if (this.engine === 'windows') {
+        try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); this.serverVoices = (j.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean); }
+        catch { this.serverVoices = []; }
+        // the announcer: a light / female Windows voice (Zira, Hazel, Aria…) unless tts.announcer.voice / tts.voice names one
+        if (this.announcer) { const v = pickLightVoice(this.serverVoices, { want: this.A.voice || this.cfg.tts.voice || '' }); this.serverVoice = v ? v.name : ''; }
       }
-      return serverOk;
-    };
-    this._server = server;
-    if (!this.cfg.tts.enabled) this.engine = 'browser';
-    else if (want === 'browser') this.engine = 'browser';
-    else if (want === 'windows') this.engine = (await server()) ? 'windows' : 'browser';
-    else if (window.obsstudio && (await server())) this.engine = 'windows';
-    else if (await this.browserHasVoices(1500)) this.engine = 'browser';
-    else this.engine = (await server()) ? 'windows' : 'browser';
-    this.enabled = !!this.cfg.tts.enabled && (this.engine === 'windows' || !!this.synth);
-    if (this.engine === 'windows') {
-      try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); this.serverVoices = (j.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean); }
-      catch { this.serverVoices = []; }
-    }
-    console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}`);
+      if (this.announcer) console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}${this.voiceName() ? ' · announcer ' + this.voiceName() : ''}`);
+    } finally { this._ready(); }
   }
   /** the voices this engine can use (browser: speechSynthesis voices; windows: the server's installed voice names) */
   voices() {
@@ -309,7 +382,7 @@ export class Narrator {
     try { return this.synth ? this.synth.getVoices() : []; } catch { return []; }
   }
   /** the name of the voice this narrator speaks with (browser voice or the server voice it asks for) */
-  voiceName() { return this.engine === 'windows' ? String(this.cfg.tts.voice || '') : (this.voice ? this.voice.name : ''); }
+  voiceName() { return this.engine === 'windows' ? String(this.serverVoice || this.cfg.tts.voice || '') : (this.voice ? this.voice.name : ''); }
   browserHasVoices(ms) {
     return new Promise((resolve) => {
       if (!this.synth) return resolve(false);
@@ -331,8 +404,8 @@ export class Narrator {
   /** windows engine: a per-viewer voice / speed (opts.voiceName, opts.rate) is passed to the server; System.Speech
    *  has no pitch control, so a viewer's pitch offset is applied as a small playback shift (opts.wavShift, ±8 %) */
   _wav(text, { voiceName = null, rate = null } = {}) {
-    const voice = voiceName || this.cfg.tts.voice || '';
-    const r = String(rate ?? this.cfg.tts.rate ?? 1);
+    const voice = voiceName || this.serverVoice || this.cfg.tts.voice || '';
+    const r = String(rate ?? this.baseRate ?? 1);
     const key = `${voice}|${r}|${text}`;
     let p = this.cache.get(key);
     if (!p) {
@@ -354,7 +427,20 @@ export class Narrator {
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(opts.minTime || 0, Narrator.estimate(text || '') * 0.7) * 1000));
     return this.queue.say(text, { prio, merge, group, voice: this.key, opts: { ...opts, __voice: this } });
   }
-  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = 1 } = {}) {
+  /**
+   * A line that is only spoken when config tts.speak[kind] is on (off by default for everything but the main parts:
+   * see SPEAK_DEFAULTS). Off → resolves at once, nothing is queued.
+   */
+  announce(kind, text, opts = {}) {
+    if (!speakOn(this.cfg, kind)) { audioLog({ type: 'speech-muted', kind, text: String(text || '') }); return Promise.resolve(false); }
+    return this.say(text, opts);
+  }
+  /** a gift arrived from `name`: "Thanks for the gift, <name>!" (merged, max one per gifter per 10 s, dropped when busy) */
+  thank(name) {
+    if (!this.thanks || !speakOn(this.cfg, 'thanks')) return false;
+    return this.thanks.add(name);
+  }
+  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = null } = {}) {
     const est = Narrator.estimate(text);
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
     if (this.engine === 'windows') {
@@ -363,10 +449,11 @@ export class Narrator {
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
-        this._wav(text, { voiceName, rate }).then((buf) => {
+        this._wav(text, { voiceName, rate: rate ?? this.baseRate }).then((buf) => {
           if (done || gen !== this.gen || !buf) return finish();
           const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
-          const shift = Math.max(0.92, Math.min(1.08, Number(wavShift) || 1));   // viewers: their pitch offset
+          // viewers: their pitch offset; announcer / Gus / Dez: their own shift (lighter / deeper)
+          const shift = Math.max(0.9, Math.min(1.1, Number(wavShift ?? this.baseShift) || 1));
           this.clip = this.sound.playVoice(buf, vol, finish, shift);
         });
       });
@@ -376,10 +463,12 @@ export class Narrator {
       const finish = () => { if (!done) { done = true; resolve(); } };
       const start = performance.now();
       try {
+        // strictly one voice at a time: anything the browser is still saying (a line that overran its safety timer) stops
+        if (this.synth.speaking || this.synth.pending) this.synth.cancel();
         const u = new SpeechSynthesisUtterance(text);
         const own = voiceName && this.synth.getVoices().find((v) => v.name === voiceName);
         if (own) { u.voice = own; u.lang = own.lang; } else if (this.voice) u.voice = this.voice;
-        u.rate = rate ?? this.cfg.tts.rate ?? 1; u.pitch = pitch ?? this.cfg.tts.pitch ?? 1;
+        u.rate = rate ?? this.baseRate; u.pitch = pitch ?? this.basePitch;
         u.volume = Math.max(0, Math.min(1, this.cfg.tts.volume ?? 1));
         u.onend = () => { const el = (performance.now() - start) / 1000; setTimeout(finish, Math.max(0, minTime - el) * 1000); };
         u.onerror = finish;

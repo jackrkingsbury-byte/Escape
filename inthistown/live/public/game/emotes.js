@@ -1088,7 +1088,8 @@ function step(h, dt) {
   readJoints(ch, h.lastOut); h.haveLast = true;
 
   // ── sound cues (once per loop, when the emote clock passes them) ──
-  if (h.sfx && SOUND && h.def.cues && h.out < 0) {
+  // (config sound.emoteSfx: the dance moves are silent by default — the streamer asked for calmer sound)
+  if (h.sfx && SOUND && h.def.cues && h.out < 0 && SOUND.S?.emoteSfx === true) {
     const prev = h.lastT;
     for (const [ct, fn] of h.def.cues) {
       if ((prev < ct && t >= ct) || (t < prev && (ct > prev || ct <= t))) { try { fn(SOUND); } catch { /* audio not ready */ } }

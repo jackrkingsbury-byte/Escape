@@ -212,7 +212,9 @@ export class GiftDirector {
       kind, big: `THANK YOU ${v.display.toUpperCase()}`, small: `FOR THE ${what}!`, img: g.image || null, shown: false,
       merge: { key: 'thanks:' + gname.toUpperCase(), name: v.display.toUpperCase(), what, whatMany: many },
     };
-    if (kind === 'gift') this.sfx.coin();
+    // ONE spoken thank-you per gifter (audio.js Narrator.thank): "Thanks for the gift, <name>!" — never names the gift,
+    // merged when several arrive together, max one per gifter per 10 s, dropped while anyone is talking
+    if (!m.host) this.g.narrator?.thank?.(cleanForSpeech(v.display, 24));
     // Rose / Rosa / mention pops ARE their thank-you (hud.mention / hud.rosa): no extra banner for them
     if (route.effects.every((e) => e === 'skipAhead' || e === 'skipLine' || e === 'mention')) thanks.shown = true;
     thanks.hud = { name: v.display, avatarUrl: v.avatar || null, gift: gname, count, coins: route.total };
@@ -386,7 +388,7 @@ export class GiftDirector {
     const G = this.g;
     if (G.hud && t.hud) {
       try { G.hud.thanks(t.hud); } catch (e) { console.warn('[gifts] hud.thanks', e); }
-      G.narrator.say(`Thanks for the ${cleanForSpeech(t.hud.gift, 24)}, ${cleanForSpeech(t.hud.name, 24)}!`, { prio: 'thanks', merge: { key: cleanForSpeech(t.hud.gift, 24), name: cleanForSpeech(t.hud.name, 24) } });
+      G.narrator.thank?.(cleanForSpeech(t.hud.name, 24));
       return;
     }
     G.ui.banner(t.kind, t.big, t.small, { img: t.img, dur, owner: 'thanks', merge: t.merge });
@@ -560,10 +562,11 @@ export class GiftDirector {
     this.countRose(job);
     // 1) rose petals rain on them, then they come to the gate — one of four entrances, in turn
     const variant = conveyor ? 'dash' : ROSE_VARIANTS[this.roseVariant++ % ROSE_VARIANTS.length];
-    this.fx.petals(a.pos, 100, 1.0, 3.2); this.sfx.harp();
+    this.fx.petals(a.pos, 100, 1.0, 3.2);
     const nm = cleanForSpeech(v.display, 24);
     // a HOST test never names a gift (no "rose") — it is the host's choice, not a viewer's gift
-    G.narrator.say(job.host ? pickOne(["Host's choice: straight in!", `${nm}, the host says come in!`])
+    G.sound.moment?.('rose', 5, () => this.sfx.harp());
+    G.narrator.announce('banners', job.host ? pickOne(["Host's choice: straight in!", `${nm}, the host says come in!`])
       : pickOne([`${nm}, straight in!`, 'A rose! Come on in!', `Rose for ${nm}!`]));
     let carpet = null;
     if (variant === 'carpet') {
@@ -588,7 +591,7 @@ export class GiftDirector {
     if (!job.host && G.gk && G.cfg.ai?.giftLines) this.wait(1.8 * k).then(() => G.gk.giftLine(v, job.gift || 'Rose', 'accept'));
     G.ui.stamp('vip', 'ACCEPTED'); this.wait(1.7 * k).then(() => G.ui.stampOut());
     this.cam.shake(0.35); this.cam.punch(V(0, 1.4, -3.4), 0.16, 0.6 * k);
-    G.sound.stamp(); G.sound.hussTriplet(); G.ui.hussWords();
+    G.sound.stamp(); G.sound.huss(); G.ui.hussWords();
     G.burst(V(0, 4.9, GATE_Z + 1.0), 170);
     this.fx.petals(V(0, 0, JUDGE.z), 80, 1.6, 4.5);
     this.openDoor();
@@ -691,13 +694,14 @@ export class GiftDirector {
     });
     G.layoutQueue();
     const head = this.screen.headline(`MASS ACCEPT! ×${jobs.length}`, `${n} in at once`, { cls: 'pink', top: 1180 });   // below the line-up: the THANK YOU banner and the stamp own the top half
-    G.narrator.say(`Mass accept! ${n} straight in!`);
-    this.fx.petals(V(0, 0, JUDGE.z), 140, 3.0, 5); this.sfx.harp();
+    G.narrator.announce('banners', `Mass accept! ${n} straight in!`);
+    G.sound.moment?.('mass', 5, () => this.sfx.harp());
+    this.fx.petals(V(0, 0, JUDGE.z), 140, 3.0, 5);
     await Promise.all(actors.map((a, i) => this.wait(i * 0.08).then(() => this.dash(a, V(xs[i], 0, JUDGE.z + 0.25), 0.6))));
     actors.forEach((a) => { a.faceYaw(0); a.lookCam = true; a.act('cheer', { speed: 1.2 }); a.expr = 'grin'; });
     this.guardSwoon(1.4);
     G.ui.stamp('vip', 'ACCEPTED'); this.wait(1.7).then(() => G.ui.stampOut());
-    this.cam.shake(0.4); G.sound.stamp(); G.sound.hussTriplet(); G.ui.hussWords();
+    this.cam.shake(0.4); G.sound.stamp(); G.sound.huss(); G.ui.hussWords();
     G.burst(V(0, 4.9, GATE_Z + 1.0), 220);
     this.openDoor(); this.crowdCheer(2, 0.14);
     await this.wait(1.8);
@@ -939,6 +943,8 @@ export class GiftDirector {
     const G = this.g, v = job.v;
     if (!v) return;
     await this.claimGate();
+    // ONE sound for the money rain: a single ka-ching (the cannon thoomps and register dings stay quiet)
+    G.sound.moment?.('money', 9, () => this.sfx.kaChing());
     this.fromQueue(v);
     const prevState = v.state;
     v.state = 'gate'; v.vip = true; v.millionaire = true;
@@ -951,9 +957,8 @@ export class GiftDirector {
     a.pos.copy(ARCH_TOP); a.yaw = a.targetYaw = 0; a.lift = 0; a.lookCam = true;
     G.ui.tag(a, v.display, 'gate vip millionaire');
     this.fx.dust(ARCH_TOP, 12, { color: '#b9f7a0', size: 0.7 }); this.fx.glitterBurst(ARCH_TOP.clone().add(V(0, 1, 0)), 50, { colors: ['#ffe36b', '#7cf08a', '#ffffff'] });
-    this.sfx.kaChing();
     const head = this.screen.headline('MAKE IT RAIN!', job.host ? `host test · on ${v.display}` : `${v.display} is buying the town`, { cls: 'green', top: 520 });
-    G.narrator.say(job.host ? 'The HOST makes it rain!' : pickOne(['Make it rain!', 'Money money money!', `${cleanForSpeech(v.display, 24)} is buying the town!`]));
+    G.narrator.announce('banners', job.host ? 'The HOST makes it rain!' : pickOne(['Make it rain!', 'Money money money!', `${cleanForSpeech(v.display, 24)} is buying the town!`]));
     this.cam.punch(V(0, 4.8, -5), 0.12, 1.2);
     // the cartoon money cannon
     const cannon = makeMoneyCannon(); cannon.position.set(0, 0.18, 0.32); cannon.rotation.x = -0.45;
@@ -988,7 +993,7 @@ export class GiftDirector {
     // TOWN MILLIONAIRE — accepted
     a.act('cheer'); a.expr = 'huss';
     const stamp = this.screen.headline('TOWN MILLIONAIRE', 'ACCEPTED 💰', { cls: 'gold', top: 820 });
-    G.sound.stamp(); G.sound.hussTriplet(); this.cam.shake(0.35); this.sfx.tada();
+    G.sound.stamp(); this.cam.shake(0.35);
     G.burst(V(0, 5.6, GATE_Z + 0.6), 180);
     await this.wait(1.5);
     stamp.out();
@@ -1030,6 +1035,8 @@ export class GiftDirector {
     const word = ['', '', 'DOUBLE', 'TRIPLE', 'QUADRUPLE', 'MEGA COMBO'][Math.min(5, this.combo)];
     // every step of a combo hits harder: bigger cloud, longer flash, stronger shake
     const kk = Math.min(1.9, 1 + 0.3 * (this.combo - 1));
+    // ONE sound for the nuke: the BOOM (signature below); siren, countdown, whistle, fizz, cheer and HUSS stay quiet
+    G.sound.moment?.(galaxy ? 'galaxy' : 'nuke', 14);
     // ── 1. the warning ──
     const cast = [...this.queueActors(), ...G.citizenActors()];
     let head;
@@ -1038,14 +1045,14 @@ export class GiftDirector {
       this.sfx.siren(galaxy ? 3.2 : 2.6);
       if (galaxy) this.sfx.cosmic(3);
       head = this.screen.headline(galaxy ? 'GALAXY NUKE' : 'NUKE INCOMING', `from ${name} 💣`, { cls: galaxy ? 'cosmic' : '', top: 600, blink: true });
-      G.narrator.say(galaxy ? `Galaxy nuke from ${speakName}!` : `Nuke incoming! From ${speakName}!`);
+      G.narrator.announce('banners', galaxy ? `Galaxy nuke from ${speakName}!` : `Nuke incoming! From ${speakName}!`);
       for (const c of cast) { c.expr = pickOne(['terrified', 'scared', 'shocked']); c.act(Math.random() < 0.5 ? 'cower' : 'surprised', { tremble: true }); }
       this.guard.act('backUp'); this.guard.expr = 'terrified';
       this.tween(1.2, (u) => { this.guard.pos.z = GUARD_POS.z + smooth(u) * 0.8; this.guard.pos.x = GUARD_POS.x - smooth(u) * 0.6; });
     } else {
       head = this.screen.headline(`${word} NUKE! ×${this.combo}`, `${name} 💣`, { cls: galaxy ? 'cosmic' : 'gold', top: 600 });
       this.sfx.siren(1.0); this.screen.alarm(true, galaxy);
-      G.narrator.say(`${word.toLowerCase()} nuke!`);
+      G.narrator.announce('banners', `${word.toLowerCase()} nuke!`);
     }
     // ── 2. the bomb falls (with the gifter's name on it), countdown on top ──
     const bomb = makeBomb({ galaxy, label: name.length > 14 ? name.slice(0, 13) + '…' : name });
@@ -1076,7 +1083,7 @@ export class GiftDirector {
     this.screen.flash(1.25 * kk, galaxy ? '#f2e6ff' : '#ffffff');
     this.cam.shake((galaxy ? 1.25 : 1.0) * kk); this.cam.punch(V(0, 2.4, -5), 0.22, 0.9);
     this.cam.slowmo(galaxy ? 0.14 : 0.22, chain ? 0.45 : (galaxy ? 1.5 : 0.75));
-    this.sfx.boom((galaxy ? 1.4 : 1) * Math.min(1.4, kk));
+    G.sound.signature?.('boom', () => this.sfx.boom((galaxy ? 1.4 : 1) * Math.min(1.4, kk)));
     this.mushroom(galaxy, false, kk);
     this.blowDoors();
     this.crackGate(this.combo);
@@ -1095,8 +1102,8 @@ export class GiftDirector {
     const stampTxt = n >= 2 ? `${n} IN AT ONCE!` : 'GATE DESTROYED!';
     const who = this.combo > 1 ? `${word} NUKE ×${this.combo}` : galaxy ? `@${name} NUKED THE TOWN!` : `nuked by ${name}`;
     const big = this.screen.headline(galaxy && !job.host ? `@${name.toUpperCase()} NUKED THE TOWN!` : stampTxt, job.host ? `${who} – host test` : `${who} – ${this.nukedTotal} nuked in tonight`, { cls: galaxy ? 'cosmic' : 'gold', top: 800 });
-    G.sound.hussTriplet(); G.ui.hussWords(); this.sfx.cheer(2.4, 0.2);
-    G.narrator.say(n >= 2 ? 'Everybody gets in!' : 'The gate is gone!');
+    G.ui.hussWords();
+    G.narrator.announce('banners', n >= 2 ? 'Everybody gets in!' : 'The gate is gone!');
     await this.wait(chain ? 1.4 : 2.2);
     big.out();
     // ── 5. variant extras ──

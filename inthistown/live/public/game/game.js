@@ -32,7 +32,8 @@ import { Ceremony, pickRole } from './ceremony.js';
 import { Town } from './town.js';
 import { Spectacles } from './spectacles.js';
 import { roseBump, rosaFront, pickOutcome, verdictLine, gateCanCall, STAMP_FOR } from './linequeue.js';
-import { inThisTown, guestLine, makeGuestPicker, GUEST_NAME } from './brain.js';
+import { inThisTown, guestLine, makeGuestPicker, GUEST_NAME, withVerdict } from './brain.js';
+import { Narrator, speakOn } from './audio.js';   // calm speech: only the main parts are spoken (config tts.speak)
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _rv = new THREE.Vector3();
@@ -682,14 +683,16 @@ export class Game {
       this.ui.tag(pa, T.partner.display, T.partner.vip ? 'gate vip' : 'gate');
     }
     this.ui.hidePrompt();
-    if (!this.cer) this.narrator.say(T.partner ? pickOne(['Next two!', 'Two at a time!', 'Step forward, both of you!']) : pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
+    if (!this.cer) this.narrator.announce('status', T.partner ? pickOne(['Next two!', 'Two at a time!', 'Step forward, both of you!']) : pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
     // what they'll be quoted as saying: their latest real comment, through the town censor (safety.js gateComment):
     // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
     // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
     const last = [...v.comments].reverse().find((c) => !isJoinCommand(c.text, this.cfg.joinCommand)) ||
       [...v.comments].reverse().find((c) => c.text.replace(/^\s*!\s*join/i, '').trim());
     const said = last ? last.text.replace(/^\s*!\s*join\s*/i, '').trim() : '';
-    const gc = gateComment(said, { max: 90, maxSpeech: this.cfg.tts.maxChars });
+    // the WHOLE comment (TikTok allows ~150 characters): shown and read in full — "if someone says something weird, put the
+    // entire thing" — still through the safety filter (slurs / personal info / links masked, rude ones go to jail)
+    const gc = gateComment(said, { max: 260, maxSpeech: Math.max(240, Number(this.cfg.tts.maxChars) || 0) });
     const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
     const speech = said && !gc.hidden && this.cfg.tts.readComments && !rush ? gc.speech : '';
     const sayLine = gc.hidden ? `${sayName}'s comment got censored!` : speech ? `${sayName} says: ${speech}` : rush ? `${sayName}!` : `${sayName} wants to get in!`;
@@ -849,7 +852,7 @@ export class Game {
     const gcfg = { every: 8, enabled: true, voice: '', rate: 1.0, pitch: 1.2, ...(cfg.ai?.guest || {}) };
     this.guestCfg = gcfg;
     this.isGuestTurn = makeGuestPicker(gcfg);
-    this.guestVoice = safe('guest voice', () => { const g = new GusVoice(cfg, this.sound, this.narrator, { key: 'guest', voice: gcfg.voice, rate: gcfg.rate, pitch: gcfg.pitch, lang: /en[-_](JM|TT|BB)/i }); g.init().catch(() => {}); return g; });
+    this.guestVoice = safe('guest voice', () => { const g = new GusVoice(cfg, this.sound, this.narrator, { key: 'guest', voice: gcfg.voice, rate: gcfg.rate, pitch: gcfg.pitch, lang: /en[-_](JM|TT|BB)/i, avoid: [this.gk?.voice].filter(Boolean) }); g.init().catch(() => {}); return g; });
     if (typeof window !== 'undefined') window.addEventListener('itt:focus', (e) => { this.camFocus = e?.detail?.target || 'none'; });
   }
   /**
@@ -904,13 +907,19 @@ export class Game {
     const zoom = this.cfg.ceremony?.focusZoom !== false && !quick;
     if (zoom) cer.focusMessage(id);
     this.camFocus = zoom ? 'message' : 'gate';
-    const readable = said && !gc.hidden && this.cfg.tts.readComments;
-    // the comment is read in the viewer's OWN voice (voicepick.js: same person = same voice + pitch, every time)
+    const readable = said && !gc.hidden && this.cfg.tts.readComments && speakOn(this.cfg, 'comments');
+    // the comment is read in the viewer's OWN voice (voicepick.js: same person = same voice + pitch, every time), in
+    // FULL; without per-viewer voices the announcer says the name once: "Ava says: …". Nothing else is said here.
     const vv = readable && this.cfg.tts.viewerVoices !== false ? this.viewerVoice(v) : null;
-    const sayLine = gc.hidden ? `${sayName} wrote something I can't repeat!` : readable ? (vv ? gc.speech : `${sayName} says: ${gc.speech}`) : `${sayName} wants to get in!`;
-    const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4, duration: quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : brisk ? Math.min(3.4, 0.6 + shown.length * 0.05) : undefined });
-    const voice = this.narrator.say(sayLine, { prio: 'comment', group: id, ...(vv || {}) });
-    await Promise.race([Promise.all([typed, cap, quick ? voiceCap(voice, 3) : brisk ? voiceCap(voice, 4) : voice]), this.wait(quick ? 4 : brisk ? 5 : 12, T), T.decidedP]);
+    const sayLine = gc.hidden ? (speakOn(this.cfg, 'censored') ? `${sayName} wrote something I can't repeat!` : '')
+      : readable ? (vv ? gc.speech : `${sayName} says: ${gc.speech}`) : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
+    // a long comment keeps its captions on screen for as long as it is read (paged, 2 lines a page)
+    const long = shown.length > 70, est = Narrator.estimate(sayLine || shown);
+    const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4,
+      duration: long ? (sayLine ? undefined : Math.max(2.4, shown.length * 0.045)) : quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : brisk ? Math.min(3.4, 0.6 + shown.length * 0.05) : undefined });
+    const voice = sayLine ? this.narrator.say(sayLine, { prio: 'comment', group: id, ...(vv || {}) }) : Promise.resolve();
+    const capSec = long ? est + 1.5 : 0;
+    await Promise.race([Promise.all([typed, cap, quick ? voiceCap(voice, Math.max(3, capSec)) : brisk ? voiceCap(voice, Math.max(4, capSec)) : voice]), this.wait(Math.max(quick ? 4 : brisk ? 5 : 12, capSec + 1), T), T.decidedP]);
     a.act('idle');
     if (zoom) cer.unfocus(id);
     if (T.cancelled) return this.endTurn(T, 'skip');
@@ -944,6 +953,8 @@ export class Game {
     else if (guest) answer = guestLine(outcome, { extra: this.guestCfg.lines });
     else if (rosa && (!useGus || gus.verdict !== 'accept')) answer = inThisTown('a Rosa opens every door. Come on in!', { verdict: 'accept', maxWords: this.gusWords() });
     else answer = inThisTown(useGus ? (gus.reason || gus.reaction) : pick ? pick.text : (gus?.reaction || ''), { verdict: outcome === 'accept' ? 'accept' : 'deny', maxWords: this.gusWords() });
+    // the verdict is PART of the answer ("In this town, we don't do that. Access denied!") — no separate call-out
+    answer = withVerdict(answer, base === 'vip' ? 'vip' : outcome, { guest });
     T.ruleText = answer;
     if (!T.decided || T.override) {
       T.phase = 'react'; T.gus = gus ? { mood: gus.mood, engine: gus.engine } : null; this.broadcast(true);
@@ -952,7 +963,7 @@ export class Game {
       const who = guest ? 'guest' : 'gus';
       const gcap = cer.say({ who, name: guest ? GUEST_NAME : 'Gus', text: answer, hold: 0.5, duration: quick ? Math.min(2.6, 0.5 + answer.length * 0.04) : brisk ? Math.min(3.2, 0.6 + answer.length * 0.045) : undefined });
       const gv = (guest ? this.guestVoice : this.gk.voice) || this.narrator;
-      const spoken = gv.say(cleanForSpeech(answer, 160), { prio: 'reply', group: id });
+      const spoken = speakOn(this.cfg, 'gus') ? gv.say(cleanForSpeech(answer, 200), { prio: 'reply', group: id }) : Promise.resolve();
       await Promise.race([Promise.all([gcap, quick ? voiceCap(spoken, 3) : brisk ? voiceCap(spoken, 3.5) : spoken]), this.wait(quick ? 4 : brisk ? 4.5 : 10, T)]);
     }
     if (T.cancelled) { this.guestSwap(false); return this.endTurn(T, 'skip'); }
@@ -966,9 +977,14 @@ export class Game {
     cer.stamp(id, kind);
     this.town?.stamp3d(kind, { gatekeeper: this.gifts.guard, strength: 0.9 }).catch(() => {});
     this.town?.gateFanfare(out === 'accept' ? (base === 'vip' ? 'vip' : rosa ? 'rosa' : 'accept') : out === 'ko' ? 'ko' : out === 'jail' ? 'jail' : 'deny');
-    this.sound.stamp(); out === 'accept' ? this.sound.ding() : this.sound.buzzer();
-    const vline = verdictLine(base === 'vip' ? 'vip' : out, { name: sayName, role, guest });
-    (guest && this.guestVoice ? this.guestVoice : this.narrator).say(vline, { prio: 'verdict', group: id });
+    // ONE sound: the stamp (it waits for Gus's voice to finish, never lands on a voice); the gate's own fanfare / siren
+    // stays quiet for a moment so nothing piles on top of it
+    this.sound.stamp(); this.sound.moment?.('verdict', 1.6);
+    // a separate "ACCEPTED as …!" call-out only with config tts.speak.verdict (Gus's answer already says it)
+    if (speakOn(this.cfg, 'verdict')) {
+      const vline = verdictLine(base === 'vip' ? 'vip' : out, { name: sayName, role, guest });
+      (guest && this.guestVoice ? this.guestVoice : this.narrator).say(vline, { prio: 'verdict', group: id });
+    }
     await this.wait(quick ? 0.6 : brisk ? 0.85 : 0.95);
     this.guestSwap(false);
     try {
@@ -999,7 +1015,7 @@ export class Game {
 
   async appealAccept(T, { vip, quick, brisk = false, id, role }) {
     const { v, actor: a } = T, cer = this.cer, fx = this.cfg.graphics.fxScale ?? 1;
-    this.world.setDoor(1); this.sound.creak();
+    this.world.setDoor(1);
     const n = Math.round((vip ? 420 : 260) * fx);
     this.burst(V(-1.3, 6.6, GATE_Z + 0.7), n / 2, [0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
     this.burst(V(1.3, 6.6, GATE_Z + 0.7), n / 2, [-0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
@@ -1013,7 +1029,8 @@ export class Game {
       const entry = this.emoteOn('entry') ? (crown ? randomEmote('vip') : randomEmote('hype')) : null;
       if (entry) playEmote(a, entry, { vip: crown, keepCrown: crown, sfx: entry !== 'huss' });
       else { a.expr = 'laugh'; a.act('dance', { speed: 1.2 }); }
-      this.sound.hussTriplet(); this.ui.hussWords(); a.expr = 'huss';
+      // ONE short "huss" — at most one every sound.hussEvery (20) seconds, so it stays a treat, not a wall of HUSS
+      this.sound.huss?.(); this.ui.hussWords(); a.expr = 'huss';
       await this.wait(quick ? 0.6 : brisk ? 0.9 : 1.3);
     }
     await Promise.race([pp, this.wait(quick ? 1.2 : brisk ? 2.0 : 3.2)]);
@@ -1042,7 +1059,7 @@ export class Game {
     const { v, actor: a } = T;
     this.cer.jailed({ id });
     v.state = 'jailed'; v.deniedAt = Date.now();
-    this.narrator.say(pickOne(['Keep it nice, chat!', 'The town keeps it clean!']), { prio: 'thanks' });
+    this.narrator.announce('jail', pickOne(['Keep it nice, chat!', 'The town keeps it clean!']), { prio: 'thanks' });
     if (!this.town) { await this.bounceOut(v, a); return; }
     let done = false;
     if (this.spect && Math.random() < Number(this.cfg.spectacles?.gagChance ?? 0.35)) {
@@ -1105,7 +1122,7 @@ export class Game {
       if (!a.motion && !a.path) a.hop(0.45, 0.4);
       this.ui.flashTag(a, 2.5, true);
     }
-    if (!job.host) this.narrator.say(`Thanks for the ${cleanForSpeech(job.gift || 'Rose', 20)}, ${cleanForSpeech(v.display, 24)}!`, { prio: 'thanks', merge: { key: cleanForSpeech(job.gift || 'Rose', 20), name: cleanForSpeech(v.display, 24) } });
+    if (!job.host) this.narrator.thank(cleanForSpeech(v.display, 24));     // "Thanks for the gift, <name>!" (merged, calm)
     await this.wait(0.2);
   }
   giftSkipLine(job) {
@@ -1129,7 +1146,7 @@ export class Game {
         if (job.vipEntry) { await this.vipArrival(job, v, nm, fast); continue; }
         if (v.state === 'citizen' || v.state === 'gate') {      // already in / at the gate: a big thank-you instead
           this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, text: 'THANK YOU!', sub: v.state === 'citizen' ? 'already a citizen ❤️' : 'at the gate now!' });
-          this.narrator.say(`Thanks for the Rosa, ${nm}!`, { prio: 'thanks' });
+          if (!job.host) this.narrator.thank(nm);
           continue;
         }
         this.ensureInLine(v);
@@ -1139,7 +1156,10 @@ export class Game {
         if (!a) a = this.spawnActor(v, RUN_IN.clone(), -2.2);
         this.ui.tagRank(a, 0); this.ui.flashTag(a, 6, true);
         this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
-        this.narrator.say(`${nm} skipped the queue!`, { prio: 'reply' });
+        this.narrator.announce('banners', `${nm} skipped the queue!`, { prio: 'reply' });
+        if (!job.host) this.narrator.thank(nm);
+        // ONE sound for the Rosa moment (a soft harp); the arrival's thuds and whooshes stay quiet
+        this.sound.moment?.('rosa', fast ? 2.5 : 4, () => this.gifts.sfx?.harp?.());
         if (this.hud) await Promise.race([this.hud.skipQueue({ name: v.display, avatarUrl: v.avatar, gift: job.gift }), this.wait(fast ? 1.2 : 2.2)]);
         const to = this.slots[Math.min(idx, this.slots.length - 1)].clone();
         const arrive = this.spect && !a.dead ? this.spect.rosaArrival(a, { name: v.display, to, line: this.queue.filter((q) => q !== v).map((q) => this.actors.get(q.id)).filter(Boolean), fast }) : Promise.resolve();
@@ -1166,7 +1186,7 @@ export class Game {
     if (v.state === 'citizen' || v.state === 'gate') {       // already in / at the gate: the VIP pass upgrades them
       this.makeVip(v);
       this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, text: 'VIP!', sub: v.state === 'citizen' ? 'VIP citizen ⭐' : 'VIP at the gate!' });
-      if (!job.host) this.narrator.say(`Thanks for the gift, ${nm}! VIP!`, { prio: 'thanks' });
+      if (!job.host) this.narrator.thank(nm);
       return;
     }
     this.ensureInLine(v);
@@ -1179,7 +1199,10 @@ export class Game {
     this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
     const to = this.slots[0].clone(), from = a.pos.clone();
     const head = this.gifts.screen.headline('VIP ENTRY ⭐', job.host ? 'host test' : `make way for ${v.display}!`, { cls: 'gold', top: 560 });
-    this.narrator.say(job.host ? 'VIP coming through!' : `VIP coming through! Make way for ${nm}!`, { prio: 'reply' });
+    this.narrator.announce('banners', job.host ? 'VIP coming through!' : `VIP coming through! Make way for ${nm}!`, { prio: 'reply' });
+    if (!job.host) this.narrator.thank(nm);
+    // ONE sound for the VIP moment: the fanfare (the carpet whirr and the crowd cheer stay quiet)
+    this.sound.moment?.('vip', fast ? 3 : 5.5, () => this.sound.fanfare());
     // the red carpet: rolls out from the front of the line towards them
     const carpet = makeCarpet(), len = Math.max(0.8, from.distanceTo(to) + 0.6);
     carpet.position.set(to.x, 0.012, to.z); carpet.rotation.y = Math.atan2(from.x - to.x, from.z - to.z); carpet.scale.set(1.2, 1, 0.001);
@@ -1187,7 +1210,7 @@ export class Game {
     this.gifts.sfx?.whirr?.(0.5);
     await this.gifts.tween(fast ? 0.35 : 0.6, (u) => { carpet.scale.z = Math.max(0.001, (1 - Math.pow(1 - u, 3)) * len); });
     this.spect?.spotlight(to, fast ? 3 : 5.5, '#ffd23f');
-    this.crowd('cheer', fast ? 2 : 3.5); this.gifts.sfx?.cheer?.(fast ? 1.6 : 2.6, 0.2); this.sound.fanfare?.();
+    this.crowd('cheer', fast ? 2 : 3.5);
     if (!a.dead) {
       a.lookCam = false; a.expr = 'grin';
       await Promise.race([a.walkTo([to], { speed: fast ? 2.4 : 1.5, face: Math.atan2(JUDGE.x - to.x, JUDGE.z - to.z) }), this.wait(fast ? 3 : 5)]);
@@ -1208,12 +1231,14 @@ export class Game {
     this.startParty(job.host ? 'the HOST' : job.name);
     this.cfg.gifts.partySeconds = was;
     try { this.town?.celebrate(1); this.town?.gateFanfare('party', sec); } catch { /* optional */ }
-    this.narrator.say(job.host ? 'Dance party!' : `${cleanForSpeech(job.name, 24)} started a dance party!`, { prio: 'reply' });
+    this.narrator.announce('banners', job.host ? 'Dance party!' : `${cleanForSpeech(job.name, 24)} started a dance party!`, { prio: 'reply' });
     await this.wait(1);
   }
   async giftJailbreak(job) {
     const v = job.v;
-    this.narrator.say(job.host ? 'Jailbreak!' : `JAILBREAK! ${cleanForSpeech(job.name, 24)} brought the shades!`, { prio: 'reply' });
+    this.narrator.announce('banners', job.host ? 'Jailbreak!' : `JAILBREAK! ${cleanForSpeech(job.name, 24)} brought the shades!`, { prio: 'reply' });
+    // ONE sound for the jailbreak: the jail's alarm stays quiet, a single ta-da as the doors fly
+    this.sound.moment?.('jailbreak', 7, () => this.gifts.sfx?.tada?.());
     const head = this.gifts.screen.headline('JAILBREAK! 😎', job.host ? 'host test' : `${job.name} brought the shades`, { cls: 'gold', top: 760 });
     try {
       if (this.town) {
@@ -1247,8 +1272,8 @@ export class Game {
     this.ui.hideBubble();
     this.ui.stamp(vip ? 'vip' : 'ok', vip ? 'VIP!' : 'ACCEPTED');
     this.wait(rush ? 2.0 : 2.8).then(() => this.ui.stampOut());
-    this.sound.stamp(); this.sound.ding();
-    this.world.setDoor(1); this.sound.creak();
+    this.sound.stamp(); this.sound.moment?.('verdict', 1.6);
+    this.world.setDoor(1);
     // confetti RAINS from above the arch (twice the old count), plus side cannons for VIPs
     const n = Math.round((vip ? 520 : 340) * fx);
     this.burst(V(-1.3, 6.6, GATE_Z + 0.7), n / 2, [0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.6 });
@@ -1263,8 +1288,8 @@ export class Game {
     else { a.expr = 'laugh'; a.act(Math.random() < 0.5 ? 'dance' : 'dance2', { speed: 1.2 }); }
     this.crowd('cheer', 3);
     await this.wait(0.55);
-    this.sound.hussTriplet(); this.ui.hussWords(); a.expr = 'huss';
-    this.narrator.say(rush ? (vip ? 'VIP!' : 'Accepted!') : vip ? `VIP! Welcome to town, ${sayName}!` : `Accepted! Welcome to town, ${sayName}!`);
+    this.sound.huss?.(); this.ui.hussWords(); a.expr = 'huss';
+    this.narrator.announce('verdict', rush ? (vip ? 'VIP!' : 'Accepted!') : vip ? `VIP! Welcome to town, ${sayName}!` : `Accepted! Welcome to town, ${sayName}!`);
     await this.wait(rush ? 0.7 : 1.1);
     if (!entry) { a.twirl(0.8); a.expr = 'laugh'; }
     await this.wait(rush ? 0.6 : 1.4);
@@ -1292,13 +1317,13 @@ export class Game {
     this.ui.hideBubble();
     this.ui.stamp('no', 'DENIED');
     this.wait(rush ? 1.8 : 2.4).then(() => this.ui.stampOut());
-    this.sound.stamp(); this.sound.buzzer();
+    this.sound.stamp(); this.sound.moment?.('verdict', 1.6);
     // denied: a sad / angry emote that keeps going while they are bounced out of town (mobile = survives the catapult)
     const sad = this.emoteOn('denied') ? randomEmote('sad') : null;
     if (sad) playEmote(a, sad, { loops: 3, mobile: true, intensity: 1 });
     else { a.expr = 'shocked'; a.act('surprised'); }
     this.crowd('pointLaugh', 2.5);
-    this.narrator.say(rush ? 'Denied!' : pickOne([`Denied! Bye bye, ${sayName}!`, `Denied! Off you go, ${sayName}!`, `Not today, ${sayName}!`]));
+    this.narrator.announce('verdict', rush ? 'Denied!' : pickOne([`Denied! Bye bye, ${sayName}!`, `Denied! Off you go, ${sayName}!`, `Not today, ${sayName}!`]));
     await this.wait(rush ? 0.9 : sad ? 1.5 : 1.1);
     this.ui.hideRule();
     await this.bounceOut(v, a);
@@ -1394,7 +1419,8 @@ export class Game {
     const was = this.partyOn;
     this.partyUntil = Math.max(this.partyUntil, this.clock + dur);
     this.ui.banner('party', '🎉 TOWN PARTY! 🎉', byName ? `${byName} started the party!` : 'everybody dance!', { dur: 3.4 });
-    if (!was) this.sound.partyBeat(dur);
+    // ONE sound for the party: the beat (everything else stays quiet while it starts)
+    if (!was) this.sound.moment?.('party', Math.min(dur, 6), () => this.sound.partyBeat(dur));
     this.world.setParty(true);
     this.nextPartyBurst = this.clock;
   }

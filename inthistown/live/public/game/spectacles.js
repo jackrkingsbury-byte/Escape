@@ -67,7 +67,7 @@ export class Spectacles {
   }
   // ── helpers ──
   play(name, ...a) { try { if (this.sound && typeof this.sound[name] === 'function') this.sound[name](...a); else if (this.sfx && typeof this.sfx[name] === 'function') this.sfx[name](...a); } catch { /* optional */ } }
-  honk() { if (!this.sfx) return; [0, 0.22].forEach((w) => this.sfx.osc({ type: 'square', freqs: [[0, 330], [0.12, 270]], dur: 0.16, gain: 0.08, when: w })); }
+  honk() { if (!this.sfx) return; const go = () => [0, 0.22].forEach((w) => this.sfx.osc({ type: 'square', freqs: [[0, 330], [0.12, 270]], dur: 0.16, gain: 0.08, when: w })); if (this.sound?.cue) this.sound.cue('honk', go); else go(); }
   tween(d, f) { return this.tw.tween(d, f); }
   wait(s) { return this.tw.wait(s); }
   add(o) { this.scene.add(o); this.props.add(o); return o; }

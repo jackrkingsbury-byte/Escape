@@ -126,7 +126,9 @@ const CSS = BASE_CSS + `
 .cer-rrow .cer-lbl { margin: 0; flex: none; }
 .cer-lbl:first-child { margin-top: 0; }
 .cer-name { font: 52px/1.02 var(--title); flex: none; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 6px; letter-spacing: .5px; }
-.cer-msg { flex: none; margin-top: 4px; font: 900 40px/1.13 var(--body); color: var(--ink); height: 92px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+/* the WHOLE reason: never clamped with "…"; a long one shrinks to fit (fitMsg), and past the smallest size the box follows
+   the typing so the newest words stay in view (the captions show every word too) */
+.cer-msg { flex: none; margin-top: 4px; font: 900 40px/1.13 var(--body); color: var(--ink); height: 92px; overflow: hidden; overflow-wrap: anywhere; }
 .cer-msg.censored { color: #6b6378; font-style: italic; }
 .cer-role { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 8px 20px 3px; border-radius: 18px; background: #ffd23f; border: 5px solid var(--ink);
   color: var(--ink); font: 38px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 rgba(0,0,0,.25);
@@ -283,6 +285,25 @@ function offsetIn(el, anc) {
   return { x, y };
 }
 
+/**
+ * The card's REASON FOR ENTRY shows the whole comment (TikTok comments are at most ~150 characters): the font shrinks
+ * step by step until every word fits the box. Returns true when even the smallest size overflows (the box then follows
+ * the typing). Works on the live element (measured with the real font).
+ */
+export const MSG_SIZES = [40, 36, 32, 29, 26, 24, 22];
+export function fitMsg(el, text) {
+  if (!el) return false;
+  const prev = el.textContent;
+  el.textContent = String(text ?? '');
+  let over = true;
+  for (const px of MSG_SIZES) {
+    el.style.fontSize = px + 'px';
+    if (!el.clientHeight || el.scrollHeight <= el.clientHeight + 1) { over = false; break; }
+  }
+  el.textContent = prev;
+  return over;
+}
+
 export class Ceremony {
   /**
    * @param rootEl  the overlay's #ui element (anything absolutely positioned over the 1080×1920 stage)
@@ -378,11 +399,16 @@ export class Ceremony {
     // the reason types out (quotes around it), then the role pops in
     const text = String(o.text ?? '');
     const quoted = rec.fullText = o.censored ? text : `“${text}”`;
-    return wait(380).then(() => (rec.gone ? false : typeInto(msg, quoted, { holder: rec, key: 'msg', maxSec: Number(o.typeSec) || 2.4 })))
-      .then((ok) => { if (!rec.gone) { roleEl.classList.add('on'); this._sfx('pop'); } return ok; });
+    const overflow = fitMsg(msg, quoted);
+    // a long reason types a little longer (still well under the time it takes to read it out)
+    const typeSec = Number(o.typeSec) || 2.4, secs = quoted.length > 80 ? Math.max(typeSec, Math.min(4.5, quoted.length * 0.028)) : typeSec;
+    let follow = null;
+    if (overflow) follow = setInterval(() => { msg.scrollTop = msg.scrollHeight; }, 60);
+    return wait(380).then(() => (rec.gone ? false : typeInto(msg, quoted, { holder: rec, key: 'msg', maxSec: secs })))
+      .then((ok) => { if (follow) { clearInterval(follow); msg.scrollTop = msg.scrollHeight; } if (!rec.gone) { roleEl.classList.add('on'); this._sfx('pop'); } return ok; });
   }
   /** show the whole reason now (e.g. the line is long) */
-  finishTyping(id) { const c = this.cards.get(String(id ?? this.cur)); if (!c || c.gone) return; typeFinish(c.msg, c.fullText, { holder: c, key: 'msg' }); c.roleEl.classList.add('on'); }
+  finishTyping(id) { const c = this.cards.get(String(id ?? this.cur)); if (!c || c.gone) return; fitMsg(c.msg, c.fullText); typeFinish(c.msg, c.fullText, { holder: c, key: 'msg' }); c.msg.scrollTop = c.msg.scrollHeight; c.roleEl.classList.add('on'); }
 
   _petals(host, n) {
     n = Math.round(n * this.fx);

@@ -1021,6 +1021,31 @@ export function inThisTown(text, { guest = false, verdict = 'deny', maxWords = 1
 }
 
 /**
+ * The verdict is PART of Gus's answer (the streamer: "access denied should be part of the answer"), not a separate
+ * announcement: the line ends with it, in the same caption and the same voice line.
+ *   accept / vip → "…Welcome to the town!" or "…You're in!"   deny / ko → "…Access denied!"   jail → "…Straight to jail!"
+ * (Cousin Dez: "…Yuh in!" / "…Access denied!" / "…Straight to jail!"). A verdict phrase the line already ends with
+ * (e.g. Claude wrote one, or a cut left "Access") is replaced, so it is never said twice or contradicted.
+ */
+export const VERDICT_TAILS = {
+  accept: ['Welcome to the town!', "You're in!"], vip: ['Welcome to the town!'], deny: ['Access denied!'], ko: ['Access denied!'], jail: ['Straight to jail!'],
+};
+const GUEST_TAILS = { accept: ['Yuh in!'], vip: ['Yuh in!'], deny: ['Access denied!'], ko: ['Access denied!'], jail: ['Straight to jail!'] };
+const TAIL_RE = /(?:[\s,;:–—-]*(?:access(?:\s+denied)?|denied|accepted|approved|you'?re\s+in|yuh\s+in|welcome\s+(?:to\s+(?:the|di|dis|this)\s+town|in|home)|straight\s+to\s+(?:the\s+)?jail|to\s+jail|come\s+(?:on\s+)?(?:in|een)|get\s+in|bounce(?:,?\s*bounce)?|no\s+entry|request\s+denied)\s*[.!?…]*)+\s*$/i;
+export function verdictTail(outcome = 'deny', { guest = false, rng = Math.random } = {}) {
+  const T = guest ? GUEST_TAILS : VERDICT_TAILS;
+  const pool = T[outcome] || T.deny;
+  return pool[Math.floor(rng() * pool.length) % pool.length];
+}
+export function withVerdict(line, outcome = 'deny', { guest = false, rng = Math.random } = {}) {
+  let body = String(line || '').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 3; i++) { const b = body.replace(TAIL_RE, '').trim(); if (b === body) break; body = b; }
+  if (!body) body = guest ? 'Ina dis town, di gate has spoken' : 'In this town, the gate has spoken';
+  if (!/[.!?…]$/.test(body)) body = body.replace(/[,;:–—-]+$/, '') + '.';
+  return `${body} ${verdictTail(outcome, { guest, rng })}`;
+}
+
+/**
  * Short and punchy: a line over `maxWords` keeps just its first sentence when that is a real one (5+ words, fits);
  * one long sentence is never cut mid-thought below 18 words (shortWords' hard cap).
  */

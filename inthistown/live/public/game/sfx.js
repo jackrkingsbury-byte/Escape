@@ -5,10 +5,26 @@
 //   const fx = new GiftSfx(sound);   fx.siren(2.4); fx.whistle(1.6); fx.boom(); fx.kaChing(); …
 //
 // All functions are fire-and-forget and safe to call before audio is unlocked (they just do nothing).
+//
+// Every named effect goes through the Sound's calm gate (audio.js Sound.cue): the same effect at most once per
+// sound.repeatGap, effects spaced by sound.minGap, only the signature sound inside a big gift moment, and everything
+// plays into the ducked effects bus (quieter while someone speaks).
+
+const CUES = ['siren', 'whistle', 'tick', 'boom', 'fizz', 'clank', 'tada', 'kaChing', 'cannon', 'coin', 'kiss', 'swoon', 'harp',
+  'sparkle', 'heartPop', 'whirr', 'tweet', 'splat', 'brainFreeze', 'gg', 'cheer', 'land', 'dust', 'cosmic', 'statue'];
 
 export class GiftSfx {
-  constructor(sound) { this.s = sound; }
-  get ok() { const s = this.s; return !!(s && s.ctx && s.master && s.cfg.sound.sfx !== false); }
+  constructor(sound) {
+    this.s = sound;
+    if (sound && typeof sound.cue === 'function') {
+      for (const name of CUES) {
+        const orig = this[name].bind(this);
+        this[name] = (...a) => sound.cue('fx:' + name, () => orig(...a));
+      }
+    }
+  }
+  get ok() { const s = this.s; return !!(s && s.ctx && s.master && s.cfg.sound?.sfx !== false); }
+  get out() { return this.s.sfxOut || this.s.master; }
   get ctx() { return this.s.ctx; }
   get now() { return this.s.ctx.currentTime; }
 
@@ -23,7 +39,7 @@ export class GiftSfx {
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.setValueAtTime(gain, t + Math.max(attack, dur - release)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(dest || this.s.master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g).connect(dest || this.out); o.start(t); o.stop(t + dur + 0.05);
   }
   /** filtered white noise with an envelope; freq can sweep (f0 → f1) */
   noise({ dur = 0.3, gain = 0.2, when = 0, f0 = 1500, f1 = f0, q = 0.8, type = 'bandpass', attack = 0.005, decay = true } = {}) {
@@ -37,7 +53,7 @@ export class GiftSfx {
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
     if (decay) g.gain.exponentialRampToValueAtTime(0.0001, t + dur); else { g.gain.setValueAtTime(gain, t + dur - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-    s.connect(f).connect(g).connect(this.s.master); s.start(t); s.stop(t + dur + 0.02);
+    s.connect(f).connect(g).connect(this.out); s.start(t); s.stop(t + dur + 0.02);
   }
 
   // ── NUKE ─────────────────────────────────────────────────────────────────────────────────────────────────────
