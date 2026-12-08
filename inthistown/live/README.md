@@ -252,7 +252,7 @@ wall on the right (`node test/polish_screens.mjs`, DEMO mode, 1080×1920):
 The streamer's feedback after the first Windows test: too many sounds on top of each other (HUSS HUSS HUSS, access
 denied, a voice reading everything). Now **one thing at a time**:
 
-* **Spoken by default: only the main parts.** (1) the viewer's message, in their own voice, their name said at most
+* **Spoken by default: only the main parts.** (1) the viewer's message, read by the light reader voice ("Ava says: …"), their name said at most
   once; (2) Gus's answer, which **contains the verdict** ("…Access denied!" / "…Welcome to the town!" /
   "…Straight to jail!"); (3) gift thanks, exactly **"Thank you for the gift, Ava!"** (never the gift's name, never their
   message; several gifts close together are merged: "Thank you for the gifts, Ava and Ben!"; at most one per gifter
@@ -291,7 +291,7 @@ The screen shows **only the main things**, one at a time, so a viewer understand
 
 1. **The viewer talks.** Their **entry card** sits right under TikTok's top bar: profile picture, name,
    **REASON FOR ENTRY:** (their comment, typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*).
-   Their comment is read out in their own voice, with **big captions** (the whole sentence, the spoken word lit up).
+   Their comment is read out by the reader voice, with **big captions** (the whole sentence, the spoken word lit up).
 2. **Gus answers.** Always one short line that starts with **"In this town…"** ("In this town, we don't do that."),
    in his own voice and big captions. Then the **stamp** slams across the card (ACCEPTED · DENIED · TOWN JAIL ·
    K.O. · VIP) and the outcome plays: confetti and a passport, the launcher, the jail.
@@ -607,7 +607,7 @@ config.json. The control page will then ask for the PIN.
 
 Gus guards the gate. When a visitor walks up:
 
-1. their comment **types out** in a big bubble while it is read out (in full, in their own voice),
+1. their comment **types out** in a big bubble while it is read out (in full, by the reader voice),
 2. Gus shows a **"thinking…"** bubble,
 3. his reply types out in **his own bubble** and he says it in a **different, deeper voice**,
 4. he pulls a matching **face and move**: shocked, laughing, disgusted, suspicious, love, confused, angry or
@@ -779,9 +779,9 @@ refresh the overlay source after changing settings.
 | `verdicts.koChance` | `0.15` | Share of the not-accepted who get a cartoon K.O. instead of the launcher (0–1). |
 | `verdicts.rosaAlwaysIn` | `true` | A Rosa sender is always ACCEPTED. |
 | `camera.cinematic` / `speed` | `true` / `2.4` | A close, head-height camera: over the visitor's shoulder at Gus's desk, cutting to whoever speaks (the visitor three-quarter to camera for their comment, over their shoulder onto Gus for his answer, close on them for the verdict), a wider street shot for gifts, VIP / Rosa arrivals and launches. `speed` = how snappy the camera is. `false` = a fixed shot of the gate. |
-| `tts.viewerVoices` / `viewerSpread` | `true` / `1` | Each viewer's comment in their own voice (picked from their username, always the same) with a small personal pitch / speed offset (`viewerSpread` 0–2). `false` = every comment in the narrator's voice. |
+| `tts.viewerVoices` / `viewerSpread` | `false` / `1` | `true` = each viewer's comment in their own voice (picked from their username, always the same) with a small personal pitch / speed offset (`viewerSpread` 0–2). `false` (default) = two voices: every comment in the light reader's voice, Gus in his. |
 | `world.time` | `"day"` | `"day"`: bright sunny town (blue sky, puffy clouds). `"dusk"`: the older sunset look. |
-| `ai.guest` | `{ "enabled": true, "every": 8, "voice": "", "rate": 1.0, "pitch": 1.2 }` | Cousin Dez, Gus's guest: about 1 visitor in `every` (spaced `every` ± a quarter apart, so never twice in a row). `voice` = part of a voice name. `enabled: false` = only Gus. |
+| `ai.guest` | `{ "enabled": false, "every": 8, "voice": "", "rate": 1.0, "pitch": 1.2 }` | Cousin Dez, Gus's guest: about 1 visitor in `every` (spaced `every` ± a quarter apart, so never twice in a row). `voice` = part of a voice name. `enabled: false` = only Gus. |
 | `tts.maxPending` | `6` | Lines waiting to be spoken; over this the least important / oldest are dropped. |
 | `spectacles.gagChance` | `0.35` | How often a verdict plays a weird gag instead of the plain animation (0–1). |
 | `gifts.maxStatues` | `6` | How many "NUKED BY <name>" statues stay in town (the oldest is replaced). |
@@ -799,25 +799,33 @@ refresh the overlay source after changing settings.
 | `tts.maxChars` | `240` | Comments are read **in full** up to this many characters (TikTok comments are ~150), after the safety filter. |
 | `tts.readComments` | `true` | `false` means viewers' comments are shown but not read out. |
 | `tts.announcer` | `{ voice: "", pitch: 1.18, rate: 1.08, wavShift: 1.05 }` | The announcer (thank-yous and any optional call-outs): a light / female voice by default (`voice` = part of a name to force one), a bit higher and faster. `wavShift`: Windows voices have no pitch, so the clip plays this much higher (0.9–1.1). |
-| `tts.speak.comments` / `gus` / `thanks` | `true` | The main parts that are spoken: viewers' messages, Gus's answer (verdict included), "Thanks for the gift, <name>!". |
+| `tts.speak.comments` / `gus` / `thanks` | `true` | The main parts that are spoken: viewers' messages, Gus's answer (verdict included), "Thank you for the gift, <name>!". |
 | `tts.speak.verdict` / `banners` / `jail` / `status` / `censored` | `false` | Extra lines, off by default: the separate "ACCEPTED as …!" call-out, gift banners ("X skipped the queue!", "Make it rain!", rule cards), jail / citizen call-outs, "X wants to get in!" / "Next!", "X's comment got censored!". `true` turns one back on. |
 | `tts.thanksEvery` | `10` | At most one spoken thank-you per gifter every this many seconds (gifts close together are merged into one line). |
-| `tts.thanksGap` | `5` | Two spoken thank-you lines are at least this many seconds apart; names that arrive in between are merged into the next line (no back-to-back thanks). |
+| `tts.thanksGap` | `20` | Two spoken thank-you lines are at least this many seconds apart; names that arrive in between are merged into the next line (no back-to-back thanks). |
 | `sound.volume` | `0.9` | Master volume (effects and voices). |
 | `sound.sfx` / `sfxVolume` | `true` / `0.45` | Sound effects on / off and their loudness (0–1). |
-| `sound.huss` / `hussEvery` / `hussStyle` / `hussVolume` | `true` / `20` / `"one"` / `0.7` | The real HUSS sample on ACCEPTED: at most one every `hussEvery` seconds, one short take (`"triplet"` = the old HUSS! HUSS! HUSS!). `false` = never. |
+| `sound.huss` / `hussEvery` / `hussStyle` / `hussVolume` | `true` / `20` / `"one"` / `0.7` | The real HUSS sample (on about 1 turn in 10, `sfx.hussChance`): at most one every `hussEvery` seconds, one short take (`"triplet"` = the old HUSS! HUSS! HUSS!). `false` = never. |
 | `sound.duck` | `0.2` | Effects drop to this level while someone talks. |
 | `sound.repeatGap` / `minGap` | `2` / `0.6` | The same effect at most once per `repeatGap` s; any two effects at least `minGap` s apart. |
 | `sound.stingerWait` | `4` | The stamp / HUSS wait up to this many seconds for a voice to finish, else they are skipped (never on top of a voice). |
 | `sound.emoteSfx` / `keyClicks` | `false` / `false` | Chat-emote sounds and the typing key clicks. |
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
-| `graphics.preset` | `"high"` | `"low"` for a weak PC or laptop: no shadows, no antialias, render scale 0.8, half the particles and confetti (`fxScale` 0.5), at most 14 citizens drawn. Any `graphics` key you set yourself still wins. `?preset=low` on the overlay link does the same. See [Performance](#performance). |
-| `graphics.fxScale` | `1` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
+| `graphics.preset` | `"normal"` | The light defaults below. `"low"` for a weak PC or laptop: render scale 0.8, max pixel ratio 0.75, `fxScale` 0.5, at most 10 citizens drawn. `"high"`: real shadows, antialias, full scale, 60 fps. `?preset=low` / `?preset=high` on the overlay link does the same and wins over the values written in config.json. See [Performance](#performance). |
+| `graphics.maxFps` | `30` | Frame cap (15–240). `?fps=60` on the link. |
+| `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. `?autolow=0` turns it off. |
+| `graphics.skinned` | `true` | Characters drawn as one skinned mesh each (far fewer draw calls). |
+| `graphics.fxScale` | `0.6` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
 | `graphics.maxPixelRatio` | `1` | Sharpness limit. `1` is right for a 1080×1920 source. |
-| `graphics.renderScale` | `1` | Lower it (e.g. `0.75`) if the overlay stutters on a weaker PC. |
-| `graphics.shadows` | `true` | Soft shadows. Turn off for more speed. |
+| `graphics.renderScale` | `0.85` | Lower it (e.g. `0.75`) if the overlay stutters on a weaker PC. |
+| `graphics.shadows` / `blobShadows` | `false` / `true` | Real shadows (costly) or soft round blob shadows under everyone (one draw call). |
 | `graphics.bloom` | `false` | Extra lantern glow (post-processing). Looks nice, costs speed. |
-| `graphics.antialias` | `true` | Smooth edges. |
+| `graphics.antialias` | `false` | Smooth edges (costs speed). |
+| `sfx.hussChance` | `0.1` | One short huss after Gus's verdict on about this share of turns; never two turns in a row. |
+| `sfx.townStingChance` / `townStingCooldown` / `townStingVolume` | `0.35` / `20` / `0.9` | The "in this town" clip (from the trend video) before Gus answers: chance per answer (0 = off), at most once per cooldown seconds, volume × the effects volume. Skipped during gift effects and thank-you lines. Control page: "In this town" sting on/off. |
+| `gus.outfit` | `"trend"` | Gus's look: `"trend"` (blue star beanie, "in this town!" hoodie), `"hoodie"` (mustard beanie, green GUS hoodie), `"officer"` (the old look). `?outfit=hoodie` on the link. |
+| `hud.notes` | `{ "enabled": true, "top": 1380, "left": 470, "seconds": 2, "max": 2 }` | The small bottom gift notes: px of the 1080×1920 stage (top edge of the lane, left edge; the right edge keeps `hud.safeRight`), seconds each stays, how many at once (the rest queue). `false` = the old pop-ups. |
+| `hud.giftHeadlines` | `false` | `true` brings back the big gift headlines across the screen. |
 | `overlay.showHelp` | `true` | The on-screen help: one rotating pill ("type !join…", "🌹 ROSE = ACCEPTED", "citizens: !dance !worm"…), only while nothing else is on screen. |
 | `overlay.helpSeconds` | `3.6` | Seconds each help line shows before the next. |
 | `overlay.safeTop` / `safeBottom` | `150` / `1340` | The band of the 1080×1920 stage (in px) kept clear of TikTok's own buttons, chat and gift bar: banners, chips and the help pill stay inside it. Change them if TikTok's layout covers something. |
@@ -922,9 +930,9 @@ server window prints the right link when it starts.
   set as a *Private* network in Windows settings.
 
 **The overlay stutters**
-In config.json set `"preset": "low"` under `graphics` (or add `?preset=low` to the overlay link). That turns off
-shadows and antialiasing, renders at 0.8 scale and spawns half the particles. Still slow? Also set
-`"renderScale": 0.7`. Close other heavy programs. Keep `maxPixelRatio` at `1`. See [Performance](#performance).
+Use the link `http://127.0.0.1:8787/?narrator=windows&preset=low` (or set `"preset": "low"` under `graphics` in
+config.json). That renders at 0.8 scale and spawns half the particles; the overlay also steps down by itself when it
+measures a low frame rate (`graphics.autoLow`). Still slow? Also set `"renderScale": 0.7`. Close other heavy programs. Keep `maxPixelRatio` at `1`. See [Performance](#performance).
 
 ### Performance
 
@@ -955,6 +963,12 @@ The browser console says `[overlay] quality step 1 → LOW preset` when it happe
 with two posts holds the sign), the lanterns are instanced (one draw for all globes and caps instead of ~60), the
 desk is one merged mesh, characters use the cheaper skinned mesh (`graphics.skinned`), one soft blob-shadow mesh
 draws every shadow, at most 12 extras / 14 citizens are drawn, and confetti is capped (6 clouds, 420 pieces).
+**Long streams:** the shared character engine keeps one painted face texture per colour combo × expression and never
+frees it, so over a long LIVE the GPU used to fill with faces of viewers who had long left (10-minute soak: textures
+92 → 382 and still rising). Now viewer faces are 384 px instead of 1024 px, the overlay records every face / emblem
+texture a character puts on and every 15 s frees the GPU copy of those nobody has worn for 30 s
+(`public/game/texgc.js`; a face that comes back is simply uploaded again), and a departed viewer's face plane is freed
+too.
 Measured with the demo running 60 s at 360×640 (same machine, same settings, headless):
 
 | | draw calls avg (max) | frame time (render) | fps (software GL) |
@@ -1026,7 +1040,12 @@ live/
   public/control.html the host control page
   public/game/gifts.js      gift effects: effect queue, ACCEPT, NUKE, MONEY RAIN, gags, statues, Builder Bob
   public/game/giftroutes.js gift → effect routing (config.json "gifts": byName, tiers, escalate)
-  public/game/hud.js        HUD v2: gift bar, counters, goal, status line, comment prompt, Rose/Rosa pops, PENDING card
+  public/game/hud.js        HUD v2: gift bar, counters, goal, status line, comment prompt, the small bottom gift notes,
+                            the gold boarding pass (Rosa), PENDING card
+  public/game/stings.js     the rare HUSS roll and the "in this town" sting (chance, cooldown, never over gifts / thanks)
+  public/game/gusoutfit.js  Gus's looks (gus.outfit: trend / hoodie / officer): beanie, patch, hoodie print
+  public/game/blobs.js      soft blob shadows (one instanced mesh) instead of real shadows
+  public/game/texgc.js      frees the GPU copy of faces / shirt emblems no character wears any more (soak-safe)
   public/game/ceremony.js   the gate card (REASON FOR ENTRY / REQUESTED ROLE), stamps, passport, jail, K.O., captions
   public/game/uikit.js      shared DOM helpers + our own hand-drawn gift icons (SVG)
   public/ui-test.html       test bench that plays every HUD / ceremony piece
@@ -1043,6 +1062,8 @@ live/
   test/server.test.mjs  unit tests for the server's safety rules (npm test)
   test/polish_screens.mjs  head-height camera / walk-in / VIP / Rosa / deny screenshots (docs/screens/polish/)
   test/simple_screens.mjs  the 4 simple-HUD screenshots (idle prompt, viewer speaking, Gus + stamp, Rosa drop-in)
+  test/tweak_screens.mjs   the tweak screenshots: Gus's default look, a gift note at the bottom, a Rose sender's question
+  test/perf_soak.mjs       10+ minute perf / leak soak (npm run soak) → docs/screens/polish/soak.txt
   test/e2e_screens.mjs  end-to-end run in headless Chrome; writes docs/screens/*.png
   test/emote_lab.mjs    contact sheets of every emote + a smoothness check (developer tool)
   test/brain.test.mjs   built-in brain on 87 comments (PRINT=1 prints every line)

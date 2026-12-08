@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { loadConfig, LOW_PRESET } from './config.js';
 import { CHARACTER_OPTIONS } from '/src/characters.js';
 import { BlobShadows } from './blobs.js';
+import { CharTexSweeper } from './texgc.js';   // frees the GPU copy of faces / emblems no character wears any more
 import { buildWorld, GATE_Z } from './world.js';
 import { UI } from './ui.js';
 import { Sound, Narrator } from './audio.js';
@@ -48,6 +49,7 @@ async function boot() {
   const world = buildWorld({ renderer, cfg });
   // soft round blob shadows under every character when real shadows are off (one instanced draw call)
   const blobs = new BlobShadows(world.scene, { max: 64, enabled: !cfg.graphics.shadows && cfg.graphics.blobShadows !== false });
+  const texSweep = new CharTexSweeper(world.scene, { every: 15 });
   // TikTok safe zone (config overlay.safeTop / safeBottom, px of the 1920 px stage): help, banners and chips stay inside
   const st = document.documentElement.style;
   st.setProperty('--safe-top', (Number(cfg.overlay.safeTop) || 150) + 'px');
@@ -114,6 +116,7 @@ async function boot() {
     /** the auto quality step: 0 = as configured, 1 = LOW preset, 2 = LOW + renderScale 0.7 */
     quality: () => QA.step,
     blobs,
+    texSweep,
     /** perf / leak numbers (test/perf_soak.mjs): renderer.info, scene objects, DOM nodes, tweens, particles, audio nodes */
     stats() {
       let n = 0; world.scene.traverse(() => { n++; });
@@ -122,7 +125,7 @@ async function boot() {
         programs: i.programs ? i.programs.length : 0, sceneObjects: n, dom: document.getElementsByTagName('*').length,
         heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
         tweens: (game.gifts?.tweens?.length || 0) + (game.town?.tw?.list?.length || 0) + (game.spect?.tw?.list?.length || 0),
-        particles: game.gifts?.fx?.count?.() || 0, audioNodes: sound.activeNodes ?? null, quality: QA.step };
+        particles: game.gifts?.fx?.count?.() || 0, audioNodes: sound.activeNodes ?? null, quality: QA.step, texFreed: texSweep.freed };
     },
   };
 
@@ -227,6 +230,7 @@ async function boot() {
       if (game.town) game.town.applyCamera(camera);  // stamp / launcher kicks
     });
     safe('blobs', () => blobs.update(game));
+    safe('texgc', () => texSweep.update(dt));
     safe('tags', () => { ui.avoidRects = game.performerRects(); ui.update(camera, game.moreInfo()); });
     if (composer) composer.render(); else renderer.render(world.scene, camera);
     if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }

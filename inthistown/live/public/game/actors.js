@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { makeCharacter, WALK_SPEED } from '/src/characters.js';
 import { clamp, lerp } from '/src/lib/util.js';
+import { watchCharacter } from './texgc.js';   // faces / emblems the GPU can free once nobody wears them
 
 const _v = new THREE.Vector3();
 const TAU = Math.PI * 2;
@@ -18,6 +19,13 @@ const buildQueue = [];
 export function pumpBuilds(maxMs = 6) {
   const t0 = performance.now();
   while (buildQueue.length && performance.now() - t0 < maxMs) { const job = buildQueue.shift(); try { job(); } catch (e) { console.error('[overlay] character build failed', e); } }
+}
+
+/** ch.dispose() plus the engine's per-character bent face plane, which is not marked "owned" and so is skipped by
+ *  ch.dispose(): without this every viewer who ever left kept one geometry on the GPU (test/perf_soak.mjs) */
+function disposeCharacter(ch) {
+  try { ch.root.traverse((o) => { if (o.isMesh && o.name === 'face' && o.geometry && !o.geometry.userData.owned && o.geometry.type === 'PlaneGeometry' && (o.geometry.parameters?.widthSegments || 1) > 1) o.geometry.dispose(); }); } catch (e) { /* ignore */ }   // (the engine's shared 1x1 plane stays)
+  ch.dispose();
 }
 
 export class Actor {
@@ -43,6 +51,7 @@ export class Actor {
       if (this.dead) return;
       this.ch = makeCharacter(spec);
       if (typeof spec.decorate === 'function') try { spec.decorate(this.ch); } catch (e) { console.warn('[actors] decorate', e); }
+      watchCharacter(this.ch.root);
       this.ch.root.position.copy(this.pos);
       this.ch.root.rotation.y = this.yaw;
       this.ch.face(this.expr, 0);
@@ -58,9 +67,10 @@ export class Actor {
       if (this.dead) return;
       this.ch = makeCharacter(spec);
       if (typeof spec.decorate === 'function') try { spec.decorate(this.ch); } catch (e) { console.warn('[actors] decorate', e); }
+      watchCharacter(this.ch.root);
       this.ch.root.position.copy(this.pos); this.ch.root.rotation.y = this.yaw;
       this.scene.add(this.ch.root);
-      if (old) old.dispose();
+      if (old) disposeCharacter(old);
       this.ready = true;
     });
   }
@@ -180,7 +190,7 @@ export class Actor {
     this.dead = true;
     // settle anything still waiting on this actor (their .then()s check a.dead and bail out)
     this.cancelMotion(false); this.path = null; if (this.onArrive) this.onArrive(false);
-    if (this.ch) this.ch.dispose();
+    if (this.ch) disposeCharacter(this.ch);
     this.ch = null;
   }
 }

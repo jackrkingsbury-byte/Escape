@@ -14,6 +14,7 @@ import { rollHuss, TownSting, STING_TO_VOICE } from '../public/game/stings.js';
 import { DEFAULTS, LOW_PRESET, HIGH_PRESET } from '../public/game/config.js';
 import { noteText } from '../public/game/hud.js';
 import { gusSpec, OUTFITS } from '../public/game/gusoutfit.js';
+import { CharTexSweeper, watchCharacter } from '../public/game/texgc.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LIVE = path.join(HERE, '..');
@@ -244,4 +245,44 @@ test('N. town sting: 0.35 chance, 20 s cooldown, skipped during gifts / thanks /
   assert.match(fs.readFileSync(path.join(LIVE, 'server.js'), 'utf8'), /'townSting', 'townStingOn', 'townStingOff'/);
   assert.match(game, /case 'townSting': case 'townStingOn': case 'townStingOff':/);
   assert.match(game, /ts\.chance = on \? \(base > 0 \? base : 0\.35\) : 0;/);
+});
+
+test('I. soak leaks: unused face / emblem textures leave the GPU, a departed viewer frees its face plane, smaller faces', () => {
+  const tex = (n) => ({ n, disposed: 0, dispose() { this.disposed++; } });
+  const a = tex('a'), b = tex('b'), c = tex('c');
+  const meshes = [{ isMesh: true, name: 'face', material: { map: a } }, { isMesh: true, name: 'emblem', material: { map: b } },
+    { isMesh: true, name: 'sign', material: { map: c } }];
+  const scene = { traverse(fn) { meshes.forEach(fn); } };
+  const S = new CharTexSweeper(scene, { every: 15, idle: 0 });
+  assert.equal(S.update(10), 0);
+  assert.equal(S.update(6), 0, 'everything still worn');
+  meshes[0].material = { map: tex('a2') };          // the face changed expression: the old texture is not on anyone
+  meshes.splice(1, 1);                              // the citizen with the emblem left
+  S.update(16);
+  assert.equal(a.disposed, 1); assert.equal(b.disposed, 1);
+  assert.equal(c.disposed, 0, 'only faces and emblems are swept');
+  assert.equal(S.freed, 2);
+  S.update(16); assert.equal(a.disposed, 1, 'freed once');
+  // a face that blinked / changed expression BETWEEN two sweeps is still freed (watchCharacter records every swap)
+  const faceMat = { map: tex('f0') }, shirt = { map: tex('e0') };
+  const root = { traverse(fn) { [{ isMesh: true, name: 'face', material: faceMat }, { isMesh: true, name: 'emblem', material: shirt }].forEach(fn); } };
+  watchCharacter(root);
+  const blink = tex('f1'), smile = tex('f2');
+  faceMat.map = blink; faceMat.map = smile; faceMat.map = faceMat.map;   // swaps between sweeps
+  meshes.length = 0; meshes.push({ isMesh: true, name: 'face', material: faceMat });   // the character wears only `smile`
+  S.update(16);
+  assert.equal(blink.disposed, 1); assert.equal(smile.disposed, 0, 'the face it wears stays');
+  assert.equal(shirt.map.disposed, 1, 'an emblem nobody wears is freed');
+  assert.equal(faceMat.map, smile, 'the face material still works as before');
+  // with the default idle time a texture used a moment ago (a blink) stays on the GPU; it goes once it is idle
+  const S2 = new CharTexSweeper({ traverse() {} }, { every: 15 });
+  const winkMat = { map: tex('w0') }; watchCharacter({ traverse(fn) { fn({ isMesh: true, name: 'face', material: winkMat }); } });
+  const wink = tex('w1'); winkMat.map = wink; winkMat.map = tex('w2');
+  S2.update(16); assert.equal(wink.disposed, 0, 'used 16 s ago: kept');
+  S2.update(16); assert.equal(wink.disposed, 1, 'idle for 32 s: freed');
+  const main = SRC('main.js'), actors = SRC('actors.js');
+  assert.match(main, /new CharTexSweeper\(world\.scene/); assert.match(main, /texSweep\.update\(dt\)/);
+  assert.match(actors, /function disposeCharacter\(ch\)/); assert.match(actors, /if \(old\) disposeCharacter\(old\)/);
+  assert.equal((actors.match(/watchCharacter\(this\.ch\.root\)/g) || []).length, 2, 'every build / rebuild is watched');
+  assert.match(SRC('avatar.js'), /face: \{ scale: 1\.2, stroke: 1\.3, res: 384, sclera: true \}/);
 });

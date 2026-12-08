@@ -41,6 +41,9 @@ export function viewerSpec(key, { vip = false, lod } = {}) {
     scale: 0.88 + r() * 0.16,
     build: 0.92 + r() * 0.2,
     v2: true,
+    // a 384 px painted face (the engine's v2 default is 1024): sharp enough for the gate close-up, ~7x less texture
+    // memory per face — the engine keeps one per colour combo x expression (texgc.js frees the GPU copies)
+    face: { scale: 1.2, stroke: 1.3, res: 384, sclera: true },
   };
   if (spec.accessories.includes('beard') || spec.accessories.includes('mustache')) spec.scale = Math.max(spec.scale, 0.96);
   if (vip) {

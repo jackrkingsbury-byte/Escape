@@ -94,6 +94,7 @@ async function sample() {
     out.audioNodes = O.sound?.activeNodes ?? null;
     out.quality = O.quality ? O.quality() : null;
     out.notes = G.hud?.stats ? `${G.hud.stats.notes}/${G.hud.stats.notesMerged}` : null;
+    out.texFreed = O.texSweep ? O.texSweep.freed : null;
     return out;
   });
 }
@@ -101,7 +102,7 @@ async function sample() {
 const rows = [];
 const t0 = Date.now();
 const lines = [`# perf/soak ${new Date().toISOString()}  url=${url}  viewport=${VW}x${VH}  sec=${SEC} every=${EVERY}s  demo autoEvents (gifts/min=${GPM})`];
-const cols = ['t', 'fps', 'renderMs', 'calls', 'tris', 'geometries', 'textures', 'programs', 'heapMB', 'sceneObjects', 'dom', 'actors', 'tweens', 'particles', 'confetti', 'audioNodes', 'quality', 'notes'];
+const cols = ['t', 'fps', 'renderMs', 'calls', 'tris', 'geometries', 'textures', 'programs', 'heapMB', 'sceneObjects', 'dom', 'actors', 'tweens', 'particles', 'confetti', 'audioNodes', 'quality', 'notes', 'texFreed'];
 lines.push(cols.join('\t'));
 console.log(lines.join('\n'));
 while ((Date.now() - t0) / 1000 < SEC) {
