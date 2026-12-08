@@ -87,8 +87,11 @@ Every character can do 29 hand-animated (procedural, original) emotes with squas
   never covers Gus: when the front of the line would hide them, a little red-topped **show stage** pops up under
   them so they stand clear above the heads. The spot between Gus and the gate is only used while nobody is at the
   gate. While a visitor is at the gate (their comment, Gus's reaction, the verdict) an emote waits for the gap
-  before the next visitor, so it never plays under the speech bubbles or the stamp. If every spot is taken (a burst of `!dance`), the next performer waits a moment for one to free up. One
-  emote per viewer every 5 seconds; people who aren't citizens yet are ignored.
+  before the next visitor, so it never plays under the speech bubbles or the stamp. While someone performs, the name
+  tags of the people in line step aside (or fold into "+N more in line") so no tag is drawn over the performer, and
+  the "GATE PAUSED" stamp hides (the top card still says the gate is paused). If every spot is taken (a burst of
+  `!dance`), the next performer waits a moment for one to free up. One emote per viewer every 5 seconds; people who
+  aren't citizens yet are ignored.
 
 | Type | Emote |
 |---|---|
@@ -819,12 +822,12 @@ node test/qa_session.mjs [dir] the QA integration run: a whole scripted stream t
                                answering, 5 Roses in 3 s (MASS ACCEPT), 3 Rosas in 2 s (TRIPLE NUKE), a
                                short-line nuke (GATE DESTROYED, parachutes), a short-line TRIPLE nuke (no
                                parachute left, nobody stuck "on the wall"), a !worm sent while Gus reacts
-                               (waits for the gap between turns, clear spot, never over Gus), two Galaxies 1 s apart, a Galaxy
+                               (waits for the gap between turns, clear spot, no name tag over the performer, never over Gus), two Galaxies 1 s apart, a Galaxy
                                during a host force-accept, 50 viewers at once, HOST buttons (HOST TEST chip,
                                no "rose"/"buying" spoken), 20 GGs at once (skipped-gag count, merged THANK
                                YOUs), LIVE honesty, DEMO badge, console errors, particle caps, frame times;
                                a 1920x1080 spot check; preset high vs low (draw calls, frame time); records
-                               video_nuke.mp4 and video_moneyrain.mp4. Writes docs/screens/qa/. Takes ~35 min
+                               video_nuke.mp4 and video_moneyrain.mp4. Writes docs/screens/qa/. Takes ~45 min
                                on SwiftShader. skip=video,land,low
 node --test test/ai_server_e2e.test.mjs
                                Claude through the real server process against a local mock API (fake key):
