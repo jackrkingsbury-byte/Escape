@@ -275,6 +275,10 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const cob = plazaTexture(); cob.repeat.set(7, 12);
   const street = new THREE.Mesh(new THREE.PlaneGeometry(14, 24), new THREE.MeshStandardMaterial({ map: cob, roughness: 0.9, color: '#ffffff' }));
   street.rotation.x = -Math.PI / 2; street.position.set(0, 0, GATE_Z + 12); street.receiveShadow = true; scene.add(street);
+  // the road also runs OUT of the gate towards the camera (lane lines lead the eye through the arch into town)
+  const roadOut = roadTexture(); roadOut.repeat.set(1, 18 / 4);
+  const roadOutMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 18), new THREE.MeshStandardMaterial({ map: roadOut, roughness: 0.95 }));
+  roadOutMesh.rotation.x = -Math.PI / 2; roadOutMesh.position.set(0, 0.003, GATE_Z + 9); roadOutMesh.receiveShadow = true; scene.add(roadOutMesh);
   const pav = plazaTexture(); pav.repeat.set(10, 6);
   const square = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.92, color: '#f4eadc' }));
   square.rotation.x = -Math.PI / 2; square.position.set(0, -0.002, GATE_Z - 12); square.receiveShadow = true; scene.add(square);
@@ -481,13 +485,13 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const doorMat = M.wood;
   const doors = [-1, 1].map((s) => {
     const pivot = new THREE.Group(); pivot.position.set(s * GATE_HALF, 0, GATE_Z); scene.add(pivot);
-    const Bd = new Batch(), W = GATE_HALF, H = 1.75;   // half-height gates: MAIN STREET shows over them
+    const Bd = new Batch(), W = GATE_HALF, H = 1.05;   // low picket gates: MAIN STREET shows over them at head height
     for (let i = 0; i < 5; i++) Bd.add(doorMat, boxM(W / 5 - 0.02, H, 0.16), { pos: [-s * (W / 10 + i * W / 5), H / 2, 0], color: i % 2 ? '#ff9a3c' : '#ffb347' });
-    for (const y of [0.45, 1.3]) {
+    for (const y of [0.3, 0.78]) {
       Bd.add(M.metal, boxM(W - 0.05, 0.12, 0.2), { pos: [-s * W / 2, y, 0.02], color: '#2c2826' });
       for (let k = 0; k < 4; k++) Bd.add(M.metal, new THREE.SphereGeometry(0.035, 6, 4), { pos: [-s * (0.15 + k * (W - 0.3) / 3), y, 0.12], color: '#55504a' });
     }
-    Bd.add(M.metal, new THREE.TorusGeometry(0.11, 0.025, 6, 14), { pos: [-s * (W - 0.25), 0.95, 0.14], color: '#c9a24a' });   // ring handle
+    Bd.add(M.metal, new THREE.TorusGeometry(0.11, 0.025, 6, 14), { pos: [-s * (W - 0.25), 0.55, 0.14], color: '#c9a24a' });   // ring handle
     Bd.build(pivot, { cast: shadows, receive: true });
     return pivot;
   });

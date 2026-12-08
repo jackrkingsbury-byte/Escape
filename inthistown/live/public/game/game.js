@@ -864,7 +864,9 @@ export class Game {
         keepAway: others.map((o) => ({ name: o.voiceName(), pitch: o.cfg.tts.pitch })),
         baseRate: Number(this.cfg.tts.rate ?? 1), basePitch: Number(this.cfg.tts.pitch ?? 1), spread: Number(this.cfg.tts.viewerSpread ?? 1),
       });
-      return { voiceName: pick.name, pitch: pick.pitch, rate: pick.rate };
+      // windows engine (no pitch in System.Speech): the pitch offset becomes a small playback shift of the WAV
+      const wavShift = Math.round((1 + (pick.pitch - Number(this.cfg.tts.pitch ?? 1)) * 0.3) * 1000) / 1000;
+      return { voiceName: pick.name, pitch: pick.pitch, rate: pick.rate, wavShift };
     } catch { return {}; }
   }
   /** Rose community goal (real Roses only, counted from real gift events; resets on reload) */
@@ -1172,7 +1174,7 @@ export class Game {
     this.ui.tagRank(a, 0); this.ui.tagClass(a, 'vip'); this.ui.flashTag(a, 6, true);
     this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
     const to = this.slots[0].clone(), from = a.pos.clone();
-    const head = this.gifts.screen.headline('VIP ENTRY ⭐', job.host ? 'host test' : `make way for ${v.display}!`, { cls: 'gold', top: 1180 });
+    const head = this.gifts.screen.headline('VIP ENTRY ⭐', job.host ? 'host test' : `make way for ${v.display}!`, { cls: 'gold', top: 560 });
     this.narrator.say(job.host ? 'VIP coming through!' : `VIP coming through! Make way for ${nm}!`, { prio: 'reply' });
     // the red carpet: rolls out from the front of the line towards them
     const carpet = makeCarpet(), len = Math.max(0.8, from.distanceTo(to) + 0.6);
@@ -1463,7 +1465,7 @@ export class Game {
       const f = this.camFocus;
       if (f === 'gus') { ca.faceYaw(FACE_GUS); ca.lookCam = false; }
       else if (f === 'message' || f === 'avatar') { ca.faceYaw(-0.55); ca.lookCam = true; }
-      else { ca.faceYaw(-1.25); ca.lookCam = false; }
+      else { ca.faceYaw(-0.8); ca.lookCam = true; }    // 'gate': half to Gus, half to the audience (they are talking to both)
     }
     for (const a of this.actors.values()) a.update(dt, cam);
     if (this.pendingDispose) for (const a of this.pendingDispose) { if (a.dead) this.pendingDispose.delete(a); else a.update(dt, cam); }

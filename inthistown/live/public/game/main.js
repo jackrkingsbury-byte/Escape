@@ -34,7 +34,7 @@ async function boot() {
   // Framing (FIXER round 1): lower and closer than before, so the gate, Gus and the visitor fill roughly the 27%-62%
   // band of the 9:16 frame (gate top ≈ 520 px, visitor's feet ≈ 1200 px) — the part of a phone screen that TikTok's
   // own UI (top bar, chat, gift bar) leaves free. The front of the queue sits just below.
-  const CAM_POS = new THREE.Vector3(1.15, 1.95, 3.6), CAM_LOOK = new THREE.Vector3(0.0, 2.3, -8);
+  const CAM_POS = new THREE.Vector3(0.55, 1.55, 2.7), CAM_LOOK = new THREE.Vector3(-0.45, 1.9, -8);
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   const world = buildWorld({ renderer, cfg });
@@ -117,13 +117,14 @@ async function boot() {
   // half of the 9:16 frame, MAIN STREET receding behind the gate. Every shot carries its own fov (lerped).
   const S = (p, l, fov) => ({ pos: new THREE.Vector3(...p), look: new THREE.Vector3(...l), fov });
   const SH = {
-    none: S([1.15, 1.95, 3.6], [0.0, 2.3, -8], 60),             // between turns: gate, desk, street, line at the side
-    wide: S([0.75, 2.35, 5.8], [0.05, 2.45, -6], 62),              // gifts / party / VIP / Rosa: room for the spectacle
-    gate: S([1.0, 2.05, 1.7], [-0.75, 1.5, -3.4], 52),            // the applicant arrives at the desk
-    message: S([0.85, 1.9, 1.15], [-0.4, 1.4, -2.7], 50),         // the viewer's line (facing the camera, Gus behind)
-    gus: S([2.05, 2.05, 0.85], [-1.45, 1.4, -3.9], 44),             // over the applicant's shoulder onto Gus
-    avatar: S([0.35, 1.85, 0.95], [-0.1, 1.35, -2.4], 46),        // the verdict: close on the applicant
+    none: S([0.55, 1.55, 2.7], [-0.45, 1.9, -8], 58),              // between turns: road through the arch, desk, line at the side
+    wide: S([0.75, 2.1, 5.6], [0.0, 2.4, -6], 62),                // gifts / party / VIP / Rosa: room for the spectacle
+    gate: S([0.55, 1.6, 1.9], [-0.85, 1.45, -3.0], 50),           // two-shot: Gus at his desk + the applicant, street behind
+    message: S([0.5, 1.55, 1.0], [-0.5, 1.5, -2.6], 48),          // the viewer's line (applicant big, Gus at the left)
+    gus: S([0.15, 1.65, -0.35], [-1.75, 1.5, -3.65], 44),         // over the applicant's shoulder onto Gus at the desk
+    avatar: S([0.6, 1.6, 1.1], [-0.35, 1.5, -2.6], 44),           // the verdict: close on the applicant (Gus at the left)
   };
+  window.__overlay.shots = SH;   // test hook: framing checks
   const camPos = SH.none.pos.clone(), camLook = SH.none.look.clone();
   let camFov = SH.none.fov;
   function shotFor() {

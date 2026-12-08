@@ -31,9 +31,9 @@ export class Sound {
   /** WAV/MP3 bytes → AudioBuffer (null on failure) */
   async decode(bytes) { if (!this.ctx || !bytes) return null; try { return await this.ctx.decodeAudioData(bytes); } catch { return null; } }
   /** play a narrator clip through the same output as the sound effects (so OBS captures it). Returns the source. */
-  playVoice(buf, gain = 1, onEnd = null) {
+  playVoice(buf, gain = 1, onEnd = null, rate = 1) {
     if (!this.ctx || !buf) { onEnd && onEnd(); return null; }
-    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
     s.connect(g).connect(this.master); s.onended = () => onEnd && onEnd();
     s.start();
@@ -187,7 +187,7 @@ export class Narrator {
   /** windows engine: start fetching a line now so it is ready when it is said */
   prepare(text, opts = {}) { if (text && this.enabled && this.engine === 'windows') this._wav(text, opts); }
   /** windows engine: a per-viewer voice / speed (opts.voiceName, opts.rate) is passed to the server; System.Speech
-   *  has no pitch control, so there the difference between viewers is the voice + speed */
+   *  has no pitch control, so a viewer's pitch offset is applied as a small playback shift (opts.wavShift, ±8 %) */
   _wav(text, { voiceName = null, rate = null } = {}) {
     const voice = voiceName || this.cfg.tts.voice || '';
     const r = String(rate ?? this.cfg.tts.rate ?? 1);
@@ -212,7 +212,7 @@ export class Narrator {
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(opts.minTime || 0, Narrator.estimate(text || '') * 0.7) * 1000));
     return this.queue.say(text, { prio, merge, group, voice: this.key, opts: { ...opts, __voice: this } });
   }
-  _speak(text, { rate, pitch, voiceName = null, minTime = 0 } = {}) {
+  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = 1 } = {}) {
     const est = Narrator.estimate(text);
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
     if (this.engine === 'windows') {
@@ -224,7 +224,8 @@ export class Narrator {
         this._wav(text, { voiceName, rate }).then((buf) => {
           if (done || gen !== this.gen || !buf) return finish();
           const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
-          this.clip = this.sound.playVoice(buf, vol, finish);
+          const shift = Math.max(0.92, Math.min(1.08, Number(wavShift) || 1));   // viewers: their pitch offset
+          this.clip = this.sound.playVoice(buf, vol, finish, shift);
         });
       });
     }

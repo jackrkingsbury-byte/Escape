@@ -10,7 +10,8 @@ town… only names with the letter E get in!") is shown first as **TONIGHT'S RUL
 the viewer's name and comment, and Gus only comments on the outcome.
 
 * **Real gifts do funny things.** 🌹 A Rose = **+1** (move up one place), 🌷 a Rosa = **SKIP THE LINE** (straight to
-  the front, next at the gate), 100 coins = **DANCE PARTY**, 😎 Sunglasses = **JAILBREAK**, 💸 Money Gun = **MONEY
+  the front, next at the gate), ⭐ 50–99 coins = **VIP ENTRY** (red carpet, guaranteed in), 🫶 Hand Heart (100) =
+  **DANCE PARTY**, 😎 Sunglasses = **JAILBREAK**, 💸 Money Gun = **MONEY
   RAIN**, 🌌 Galaxy = **NUKE THE TOWN** (everyone in line gets in). See [What each gift does](#what-each-gift-does).
 * **Gus the gatekeeper reacts to every comment.** The comment types out in a big bubble, Gus "thinks…", then
   answers in his own voice with a face to match (shocked, laughing, disgusted, suspicious, love, confused,
@@ -34,18 +35,19 @@ coins of the streak** (`gifts.tiers`). A gift's effect starts as soon as the str
 
 **Pin this in your LIVE chat** (copy-paste):
 
-> 🌹 Rose = +1 (move up) · 🌷 Rosa = SKIP THE LINE · 💃 100 coins = DANCE PARTY · 😎 Sunglasses = JAILBREAK · 💸 Money Gun = MONEY RAIN · 🌌 Galaxy = NUKE THE TOWN (everyone gets in!) · comment WHY you should enter the town!
+> 🌹 Rose = +1 (move up) · 🌷 Rosa = SKIP THE LINE · ⭐ 50 coins = VIP ENTRY · 🫶 Hand Heart = DANCE PARTY · 😎 Sunglasses = JAILBREAK · 💸 Money Gun = MONEY RAIN · 🌌 Galaxy = NUKE THE TOWN (everyone gets in!) · comment WHY you should enter the town!
 
 | Gift (coins) | Effect | What happens |
 |---|---|---|
 | 🌹 **Rose** (1) | **+1** (`skipAhead`) | The sender moves **up one place** in the line (a streak of 3 = 3 places, `gifts.roseSteps` per Rose). A big "**@name +1 🌹**" pop, a hop and a "+1 ⬆" over their head. Not in line yet? They join at the back first. A Rose never jumps over Rosa senders. Thank-yous for many Roses merge ("Thanks Ana, Ben and Cy for the Roses!"). Roses also fill the **100 ROSES = TOWN PARTY** goal. |
 | 🌷 **Rosa** (10) | **SKIP THE LINE** (`skipLine`) | A full-width pink "**@name SKIPPED THE QUEUE!**" banner, then "**@name IS COMING IN!**" while they are flung to the front in one of four arrivals (sprint past everyone, parachute, rose cannon, bloom out of a giant rose). They are next at the gate, their card gets petals and a gold border, Gus reads their message, answers "In this town…", and a Rosa sender is **always ACCEPTED** (`verdicts.rosaAlwaysIn`). Snappy: about 6–9 s, but a Rosa sender still gets **every** spotlight beat a free comment gets (the zoom on their message, the read-out, the zoom on their photo and the passport), only shorter. Rosas never stop the gate: while one Rosa sender is flying in, the person already at the front still gets called. Several Rosas keep their order (first Rosa first). A Rosa from someone in **jail bails them out** first. |
-| 💃 any gift **100–198** (e.g. Hand Hearts) | **DANCE PARTY** | ~6 s (`gifts.danceSeconds`): disco lights, the whole town dances, gate lights flash. |
+| ⭐ any gift **50–99** | **VIP ENTRY** (`vipEntry`) | "**VIP ENTRY ⭐** make way for @name!": a red carpet rolls out, a gold spotlight follows them, the crowd cheers, and they strut down the carpet straight to the **front of the line** (ahead of everyone except earlier Rosa / VIP senders). At the gate they are **guaranteed ACCEPTED** with a gold **VIP TOWN PASSPORT** (the stamp says VIP). Already a citizen or at the gate? They get the VIP look and a shout-out instead. HOST test button: *HOST · VIP entry*. |
+| 🫶 **Hand Heart** (100), any gift **100–198** | **DANCE PARTY** | ~6 s (`gifts.danceSeconds`): disco lights, the whole town dances, gate lights flash. |
 | 😎 **Sunglasses** (199), any gift 199–499 | **JAILBREAK** | "JAILBREAK! 😎 @name brought the shades": the jail doors burst open, everyone inside runs free into town, Gus and the citizens put on sunglasses. The sender gets a VIP pass. |
 | 💸 **Money Gun** (500), any gift 500–999 | **MONEY RAIN** | The sender appears on top of the gate with a money cannon, cash rains on the whole town, everyone scrambles and dances, and the sender becomes the gold-suited TOWN MILLIONAIRE. |
 | 🌌 **Galaxy** (1000), any gift 1000+ | **NUKE THE TOWN** (`galaxyNuke`) | Siren, "**@NAME NUKED THE TOWN!**", a galaxy bomb, flash and slow-mo; **everyone in line is accepted** and flies in. Then the town is rebuilt and the colour **pops back** (confetti bursts, glitter, gate lights): the screen never stays white. Optional statue / town sign: `gifts.galaxy`. |
 | any other **1–9** coins | **+1** | like a Rose |
-| any other **10–99** coins | **SKIP THE LINE** | like a Rosa |
+| any other **10–49** coins | **SKIP THE LINE** | like a Rosa |
 
 A big streak of a named gift becomes the bigger effect (`gifts.escalate`): **10 Roses = one Rosa skip** (the skip
 family replaces, it does not stack), a 150-Rose streak = +150 places and then a dance party. Big effects (jailbreak,
@@ -68,7 +70,7 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
    camera **zooms in on the message** (`camera.cinematic`). The narrator reads it out first.
 2. **Gus answers.** Every answer starts with **"In this town…"**, is at most ~18 words, family-friendly, and
    answers what they wrote ("In this town, geese are VIPs, so your goose walks in first!").
-   About **1 visitor in 8** (`ai.guest.every`, never twice in a row) Gus's cousin **Cousin Dez** answers instead,
+   About **1 visitor in 8** (`ai.guest.every`; spaced out, so never twice in a row and never three in a short run) Gus's cousin **Cousin Dez** answers instead,
    in a warm island accent: "**Ina dis town**, wi nuh tek pineapple pon pizza. No sah!" He is our own character
    (green-and-gold cap, sunglasses), never swears and never makes fun of anyone.
 3. **The verdict**: the camera zooms on the visitor, the card is stamped and Gus slams his 3D stamp:
@@ -86,6 +88,21 @@ up (`tts.maxPending`), and old lines are skipped rather than read late.
 **About the voices:** they are your PC's own text-to-speech voices (Windows or the browser). Cousin Dez is the
 same speech engine with a different voice / pitch (`ai.guest.voice`, `rate`, `pitch`); it is not a real person
 and not a recording of anyone. The accent is in the words he says, not in a voice clone.
+
+**Every viewer gets their own voice** (`tts.viewerVoices`, on by default). Their comment is read in a voice picked
+from their username (`public/game/voicepick.js`): the same person always gets the same voice, pitch and speed, every
+stream. It prefers natural / neural English voices (e.g. Edge's "… Online (Natural)" voices), then any English voice,
+then any voice, and keeps away from Gus's voice (and the guest's). On top of the voice each person gets a small
+pitch and speed offset (`tts.viewerSpread`, 0 = off, 1 = normal, 2 = wilder). Gus and Cousin Dez keep their own fixed
+voices.
+
+*Honest note:* how different viewers sound depends on the voices on the PC that renders the overlay. In Edge or
+Chrome with online voices there are dozens. **TikTok LIVE Studio and OBS browser sources often only have the 2–3
+Windows voices** (e.g. David, Zira, Mark), so there the difference is mostly pitch and speed. With
+`tts.engine: "windows"` (the server speaks through Windows) each viewer gets their own Windows voice + speed, but
+Windows' speech engine has **no pitch control**; the overlay plays each viewer's clip a few percent higher or lower
+instead (their personal offset, at most ±8 %), so with only 2–3 voices installed viewers still differ, just less than
+with real per-voice variety. Installing more Windows voices (Settings → Time & language → Speech) adds variety.
 
 Only the gate visitor and the next ~3 people in line show a name tag, so the screen is not full of little names.
 At most `timings.maxQueueShown` (6) people stand in the line; the rest show as "**+N waiting**".
@@ -164,13 +181,27 @@ start screen is [01_demo_empty.png](docs/screens/01_demo_empty.png).
 | ![Launcher](docs/screens/appeal/full_08_deny_launcher.png) | ![Stamp](docs/screens/appeal/full_09_gus_stamp.png) | ![Jailbreak](docs/screens/appeal/full_11_jailbreak.png) | ![After the Galaxy](docs/screens/appeal/full_10_after_galaxy.png) |
 | DENIED: the launcher | Gus slams the stamp | Sunglasses: JAILBREAK | 3 s after a Galaxy nuke: full colour |
 
+### The close camera and the sunny town (polish pass)
+
+Head-height camera at Gus's desk, MAIN STREET with houses, bunting, trees and lamp posts behind the low picket gate
+(the road with its lane lines runs from the camera through the arch into the distance), the line waiting along the
+wall on the right (`node test/polish_screens.mjs`, DEMO mode, 1080×1920):
+
+| | | | |
+|---|---|---|---|
+| ![Idle](docs/screens/polish/00_idle.png) | ![Speaking](docs/screens/polish/01_gate_viewer_speaking.png) | ![Gus](docs/screens/polish/02_gus_answering.png) | ![Accepted](docs/screens/polish/03_accepted.png) |
+| Between turns | Viewer at the gate | Over the shoulder onto Gus | ACCEPTED |
+| ![Walk-in](docs/screens/polish/04_walkin_midstride.png) | ![Rosa](docs/screens/polish/05_rosa_arrival.png) | ![VIP](docs/screens/polish/06_vip_red_carpet.png) | ![Denied](docs/screens/polish/07_denied_launch.png) |
+| Walking up to the gate | Rosa arrival | VIP red carpet | DENIED: launched |
+
 ### The gate card, big captions and the HUD (new look)
 
 Everything is big, bold and readable on a phone. Top to bottom (inside TikTok's safe area; nothing goes under the
 like/share buttons on the right):
 
 - **Gift bar** pinned under TikTok's top bar: 🌹 **Rose +1** (move up one spot) and 🌷 **Rosa SKIP THE LINE** are the
-  two big tiles; Party, Sunglasses, Money Gun and Galaxy are small. The tile pops when someone sends that gift.
+  two big tiles; ⭐ 50 **VIP**, 🫶 **Hand Heart PARTY**, 😎 Sunglasses **JAILBREAK**, 💸 Money Gun **MONEY RAIN** and
+  🌌 Galaxy **NUKE** are small (the Hand Heart tile names the gift). The tile pops when someone sends that gift.
 - **Counters**: IN LINE · CITIZENS · IN JAIL (numbers roll), and the community goal bar ("100 ROSES = TOWN PARTY").
 - **The entry card** for whoever is at the gate: their profile picture, name, **REASON FOR ENTRY:** (their comment,
   typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*, the same every time for the same comment).
@@ -179,7 +210,9 @@ like/share buttons on the right):
   A nuke gets one **MASS APPROVAL** sheet instead of ten cards.
 - **Status line**: "NOW AT THE GATE: @name". When nobody is at the gate, a big **COMMENT WHY YOU SHOULD ENTER THE TOWN 👇**.
 - **Captions**: whoever is talking (the viewer, Gus, or his guest cousin) gets a coloured name pill and huge
-  karaoke subtitles in the lower middle, words appearing as they are spoken. One speaker at a time.
+  subtitles in the lower middle. The **whole line (up to 2 lines) is on screen at once** and the word being spoken
+  lights up yellow; a long line is split into even pages, so you never see a single lonely word. A finished line
+  fades a few seconds later so it never sits on top of the next banner. One speaker at a time.
 - **Rose**: a quick "@name +1 🌹" pop on the left. **Rosa**: a full-width pink "**@name SKIPPED THE QUEUE!**" banner, then
   "**@name IS COMING IN!**", and a PENDING card on the right ("wants to become a <role>").
 - The **DEMO** badge sits just under the captions on the left, so it never hides a stamp or a banner.
@@ -605,8 +638,8 @@ refresh the overlay source after changing settings.
 | `timings.maxQueueShown` | `6` | How many characters are drawn in the line (the rest are counted as "+N waiting"). |
 | `timings.maxCitizensShown` | `24` | How many accepted citizens are drawn inside the town. |
 | `timings.rejoinCooldown` | `20` | Seconds before a denied viewer may !join again. |
-| `gifts.byName` | Rose → skipAhead, Rosa → skipLine, Sunglasses → jailbreak, Money Gun → moneyRain, Galaxy → galaxyNuke | Which effect a gift does, by its name (case doesn't matter). Effects: `skipAhead`, `skipLine`, `danceParty`, `jailbreak`, `moneyRain`, `galaxyNuke`, and the older `mention`, `accept`, `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `nuke`, `nukeParty`, `megaNuke`. Set a gift to `"none"` to ignore it. See [What each gift does](#what-each-gift-does). |
-| `gifts.tiers` | 1–9 +1, 10–99 skip, 100–198 party, 199–499 jailbreak, 500–999 money rain, 1000+ nuke | For every other gift: the effect by the streak's total coins (`{"min":100,"max":198,"effect":"danceParty"}`; `"max": null` = no upper limit). |
+| `gifts.byName` | Rose → skipAhead, Rosa → skipLine, Hand Heart(s) → danceParty, Sunglasses → jailbreak, Money Gun → moneyRain, Galaxy → galaxyNuke | Which effect a gift does, by its name (case doesn't matter). Effects: `skipAhead`, `skipLine`, `vipEntry`, `danceParty`, `jailbreak`, `moneyRain`, `galaxyNuke`, and the older `mention`, `accept`, `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `nuke`, `nukeParty`, `megaNuke`. Set a gift to `"none"` to ignore it. See [What each gift does](#what-each-gift-does). |
+| `gifts.tiers` | 1–9 +1, 10–49 skip, 50–99 VIP entry, 100–198 party, 199–499 jailbreak, 500–999 money rain, 1000+ nuke | For every other gift: the effect by the streak's total coins (`{"min":100,"max":198,"effect":"danceParty"}`; `"max": null` = no upper limit). |
 | `gifts.escalate` | `true` | A big streak of a named gift becomes / adds the bigger tier effect (10 Roses = one Rosa skip). |
 | `gifts.roseSteps` | `1` | Places one Rose moves the sender up (1–10). |
 | `gifts.danceSeconds` | `6` | How long the 100-coin DANCE PARTY lasts. |
@@ -614,9 +647,10 @@ refresh the overlay source after changing settings.
 | `verdicts.jail` | `true` | Rude / censored comments go to the town jail (`false`: they are DENIED instead). |
 | `verdicts.koChance` | `0.15` | Share of the not-accepted who get a cartoon K.O. instead of the launcher (0–1). |
 | `verdicts.rosaAlwaysIn` | `true` | A Rosa sender is always ACCEPTED. |
-| `camera.cinematic` / `speed` | `true` / `2.4` | Zoom on the comment while it types, then on the visitor for the verdict; `speed` = how snappy the camera is. `false` = a fixed shot of the gate. |
+| `camera.cinematic` / `speed` | `true` / `2.4` | A close, head-height camera: over the visitor's shoulder at Gus's desk, cutting to whoever speaks (the visitor three-quarter to camera for their comment, over their shoulder onto Gus for his answer, close on them for the verdict), a wider street shot for gifts, VIP / Rosa arrivals and launches. `speed` = how snappy the camera is. `false` = a fixed shot of the gate. |
+| `tts.viewerVoices` / `viewerSpread` | `true` / `1` | Each viewer's comment in their own voice (picked from their username, always the same) with a small personal pitch / speed offset (`viewerSpread` 0–2). `false` = every comment in the narrator's voice. |
 | `world.time` | `"day"` | `"day"`: bright sunny town (blue sky, puffy clouds). `"dusk"`: the older sunset look. |
-| `ai.guest` | `{ "enabled": true, "every": 8, "voice": "", "rate": 1.0, "pitch": 1.2 }` | Cousin Dez, Gus's guest: about 1 visitor in `every` (never twice in a row). `voice` = part of a voice name. `enabled: false` = only Gus. |
+| `ai.guest` | `{ "enabled": true, "every": 8, "voice": "", "rate": 1.0, "pitch": 1.2 }` | Cousin Dez, Gus's guest: about 1 visitor in `every` (spaced `every` ± a quarter apart, so never twice in a row). `voice` = part of a voice name. `enabled: false` = only Gus. |
 | `tts.maxPending` | `6` | Lines waiting to be spoken; over this the least important / oldest are dropped. |
 | `spectacles.gagChance` | `0.35` | How often a verdict plays a weird gag instead of the plain animation (0–1). |
 | `gifts.maxStatues` | `6` | How many "NUKED BY <name>" statues stay in town (the oldest is replaced). |
@@ -842,12 +876,14 @@ live/
   public/game/sfx.js        synthesized gift sounds (siren, whistle, boom, ka-ching, …) on the overlay's audio bus
   public/game/gatekeeper.js Gus the gatekeeper: typewriter + thinking beat + reply bubble, his voice, mood faces, blurts
   public/game/brain.js      the built-in brain: offline reaction lines (same output as the Claude engine)
+  public/game/voicepick.js  per-viewer voice pick: hash(username) → voice + pitch/rate offset (pure, tested)
   public/game/safety.js     profanity / injection / self-harm / personal-info checks for comments and replies
   ai/index.js               reaction service: picks built-in brain or Claude, caps, cooldowns, fallbacks, cost log
   ai/claude.js              the Claude engine (@anthropic-ai/sdk, structured JSON output, cached system prompt)
   .env.example              template for live/.env (ANTHROPIC_API_KEY); .env itself is gitignored
   public/game/emotes.js     29 procedural emotes (IK, squash & stretch, faces, sounds), crown + sparkle trail, chat commands
   test/server.test.mjs  unit tests for the server's safety rules (npm test)
+  test/polish_screens.mjs  head-height camera / walk-in / VIP / Rosa / deny screenshots (docs/screens/polish/)
   test/e2e_screens.mjs  end-to-end run in headless Chrome; writes docs/screens/*.png
   test/emote_lab.mjs    contact sheets of every emote + a smoothness check (developer tool)
   test/brain.test.mjs   built-in brain on 87 comments (PRINT=1 prints every line)
@@ -945,8 +981,8 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                gift streaks are shown once; pages can't inject chat/gift events; ai_react
                                round trip and no secrets in the browser config
                                + test/gift_router.test.mjs: every gift → effect (Rose +1, Rosa skip, Sunglasses,
-                               Money Gun, Galaxy; unlisted gifts by streak total 5/50/150/300/600/1500 →
-                               +1/skip/party/jailbreak/money rain/nuke; 10 Roses = one skip …), config
+                               Money Gun, Galaxy, "Hand Hearts" → party; unlisted gifts by streak total
+                               5/30/60/150/300/600/1500 → +1/skip/VIP/party/jailbreak/money rain/nuke; 10 Roses = one skip …), config
                                overrides/typos (old effects by name), the help line, and, with the
                                + test/appeal.test.mjs: Rose +1 never passes Rosa senders, Rosa → front, several
                                Rosas keep their order, accept/deny/jail/K.O. outcomes, the speech queue
@@ -954,6 +990,8 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                "In this town", <= 18 words and passes the output filter, Cousin Dez ~1 in 8 and
                                never twice in a row, new config defaults, live-mode honesty source checks
                                + test/ceremony_roles.test.mjs: requested roles are deterministic and family-safe
+                               + test/voices.test.mjs: per-viewer voice pick is deterministic, prefers natural
+                               English voices, avoids Gus's voice, keeps pitch/rate in range
                                LIVE state faked server-side, that simulated gifts are refused and HOST test
                                buttons only ever relay as HOST controls
                                + test/safety_rules.test.mjs: the viewer-comment path (swears / injection /
