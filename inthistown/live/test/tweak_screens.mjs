@@ -63,15 +63,19 @@ await sleep(1000);
 chat('Ava', 'i bring cookies for everyone in town');
 setTimeout(() => chat('Noah', 'i can juggle three cats'), 700);
 setTimeout(() => chat('Mia', 'can my goose come too? he is very polite'), 1400);
-let roseAt = 0, noteInfo = null, mia = null, gusAt = 0;
+let roseAt = 0, noteInfo = null, mia = null, gusAt = 0, gusInfo = null;
 while (Date.now() - t0 < 300000) {
   const s = await state();
   // 1. a Rose during Ava's turn: one small note at the bottom, the turn goes on
   if (!roseAt && s.who === 'Ava' && s.ph === 'speak') { gift('Mia', 'Rose'); roseAt = Date.now(); }
   if (roseAt && !taken.has('tweak_gift_note') && s.notes.length && Date.now() - roseAt > 700) { noteInfo = { ...s.notes[0], who: s.who, ph: s.ph, queue: s.q }; await shot('tweak_gift_note'); }
   // 2. Gus (default trend look) close-up while he answers
-  if (s.ph === 'react' && s.f === 'gus' && !taken.has('tweak_gus_trend')) { if (!gusAt) gusAt = Date.now(); if (Date.now() - gusAt > 900) await shot('tweak_gus_trend'); }
-  if (s.ph !== 'react') gusAt = 0;
+  // (with tts=0 the answer phase is short, so take him while he thinks or answers, camera on Gus)
+  if ((s.ph === 'react' || s.ph === 'think') && s.f === 'gus' && !taken.has('tweak_gus_trend')) {
+    if (!gusAt) gusAt = Date.now();
+    if (Date.now() - gusAt > (s.ph === 'react' ? 250 : 1200)) { gusInfo = { ph: s.ph, who: s.who }; await shot('tweak_gus_trend'); }
+  }
+  if (s.f !== 'gus') gusAt = 0;
   // 3. Mia (the Rose sender) at the gate: her own normal question is read like everyone's
   if (s.who === 'Mia' && s.ph === 'speak' && !taken.has('tweak_rose_question')) {
     await sleep(1600);
@@ -84,6 +88,7 @@ while (Date.now() - t0 < 300000) {
 const order = await P.evaluate(() => window.__overlay.game.stats?.order || null).catch(() => null);
 console.log('note', JSON.stringify(noteInfo));
 console.log('mia at the gate', JSON.stringify(mia));
+console.log('gus shot', JSON.stringify(gusInfo));
 console.log('render', JSON.stringify(await P.evaluate(() => ({ calls: window.__overlay.renderer?.info?.render?.calls, tris: window.__overlay.renderer?.info?.render?.triangles }))));
 console.log('shots', [...taken].join(', '), order ? JSON.stringify(order) : '');
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no console errors');
