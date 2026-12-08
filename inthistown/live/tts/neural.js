@@ -28,7 +28,7 @@ export const NEURAL_DEFAULTS = {
   python: '',             // '' = live/tts/.venv's python, else python3 / python on PATH
   modelDir: '',           // '' = live/tts/models, then ../models (the repo's models folder)
   model: 'auto',          // 'auto' = the fast full model (kokoro-v1.0.onnx) when present, else the small int8 one
-  threads: 0,             // 0 = half the CPU cores (max 4), so the stream keeps the rest
+  threads: 0,             // 0 = 2 ONNX threads (1 on a 2-core PC): the browser source + LIVE Studio keep the rest
   f0: 'harvest',          // 'harvest' = the videos' exact recipe · 'dio' = cheaper pitch tracking for a very slow PC
   readerSpeed: 1,         // the reader's speed factor on the voice (0.95..1.05: "the exact same voice, all around")
   gusSpeed: 1,            // Gus's speed factor (same limits)

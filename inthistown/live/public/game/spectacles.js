@@ -60,11 +60,13 @@ function kit() {
   };
   return KIT;
 }
+/** a mesh of a kit geometry: no shadow (blob shadows are the default; props are on screen for ~2 s) */
+const kmesh = (geo, mat) => new THREE.Mesh(geo, mat);
 /** n copies of one shared geometry / material as ONE draw call, at the given local positions */
 function instanced(geo, mat, positions, rot = null) {
   const im = new THREE.InstancedMesh(geo, mat, positions.length), d = new THREE.Object3D();
   positions.forEach((p, i) => { d.position.copy(p); if (rot) d.rotation.copy(rot); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
-  im.instanceMatrix.needsUpdate = true; im.castShadow = true;
+  im.instanceMatrix.needsUpdate = true;
   return im;
 }
 
@@ -84,6 +86,9 @@ export const GAGS = {
   bonkAnvil:      { kind: 'ko', w: 1, moods: {}, needsTown: true },
 };
 export const ROSA_VARIANTS = ['sprint', 'parachute', 'cannon', 'bloom', 'skate', 'teleport', 'jetpack', 'trampoline', 'manhole'];
+/** the light arrivals (shared kit props, 1-3 draw calls, nothing built per arrival): the only ones on the LOW preset
+ *  (?preset=low, or once graphics.autoLow has stepped down: fxScale <= 0.5) */
+export const ROSA_LIGHT = ['sprint', 'skate', 'teleport', 'jetpack', 'manhole'];
 
 export class Spectacles {
   /**
@@ -163,9 +168,13 @@ export class Spectacles {
   // ═══════════════════════════════════════ ROSA arrivals ═════════════════════════════════════════════════════════
   /** a random arrival from spectacles.rosaVariants, never the one that played last */
   pickRosa() {
-    const all = this.C.rosaVariants, vs = all.length > 1 ? all.filter((x) => x !== this.lastRosa) : all;
+    let all = this.C.rosaVariants;
+    if (this.lowGfx()) { const light = all.filter((x) => ROSA_LIGHT.includes(x)); if (light.length) all = light; }
+    const vs = all.length > 1 ? all.filter((x) => x !== this.lastRosa) : all;
     return vs[Math.min(vs.length - 1, Math.floor(this.rand() * vs.length))] || 'sprint';
   }
+  /** the LOW graphics preset is on (set in config / the link, or switched on live by graphics.autoLow) */
+  lowGfx() { const G = this.cfg.graphics || {}; return G.preset === 'low' || Number(G.fxScale ?? 1) <= 0.5; }
   /**
    * Cartoon speed lines streaming off the back of a moving actor: ONE InstancedMesh (shared geometry + material).
    * Returns { stop() } — the lines shrink away and the mesh is removed.
@@ -344,7 +353,7 @@ export class Spectacles {
   /** rolls in on a pink skateboard along the front of the line, kickflips onto the spot; the board shoots off */
   async rosa_skate(a, to, { k }) {
     const K = kit(), board = new THREE.Group();
-    board.add(mesh(K.deck, K.deckMat));
+    board.add(kmesh(K.deck, K.deckMat));
     board.add(instanced(K.wheel, K.yellow, [V(-0.13, -0.07, 0.36), V(0.13, -0.07, 0.36), V(-0.13, -0.07, -0.36), V(0.13, -0.07, -0.36)], new THREE.Euler(0, 0, Math.PI / 2)));
     this.add(board);
     const p0 = V(7.6, 0, to.z + 0.85), p1 = V(to.x + 1.25, 0, to.z + 0.8);
@@ -443,7 +452,7 @@ export class Spectacles {
     const K = kit(), tr = new THREE.Group();
     const P = V(to.x + 1.55, 0, to.z + 0.95);
     tr.position.copy(P);
-    const hoop = mesh(K.hoop, K.blue); hoop.rotation.x = -Math.PI / 2; hoop.position.y = 0.34; tr.add(hoop);
+    const hoop = kmesh(K.hoop, K.blue); hoop.rotation.x = -Math.PI / 2; hoop.position.y = 0.34; tr.add(hoop);
     const pad = new THREE.Mesh(K.pad, K.padMat); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.33; tr.add(pad);
     tr.add(instanced(K.leg, K.blue, [V(0.5, 0.17, 0.5), V(-0.5, 0.17, 0.5), V(0.5, 0.17, -0.5), V(-0.5, 0.17, -0.5)]));
     this.add(tr);
@@ -472,7 +481,7 @@ export class Spectacles {
   async rosa_manhole(a, to, { k }) {
     const K = kit(), g = new THREE.Group(); g.position.set(to.x, 0, to.z);
     const hole = new THREE.Mesh(K.hole, K.holeMat); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.012; g.add(hole);
-    const lid = mesh(K.lid, K.lidMat); lid.position.y = 0.045; g.add(lid);
+    const lid = kmesh(K.lid, K.lidMat); lid.position.y = 0.045; g.add(lid);
     this.add(g);
     placeActor(a, V(to.x, -2.3, to.z)); a.yaw = a.targetYaw = 0;
     if (a.ch) a.ch.root.visible = false;

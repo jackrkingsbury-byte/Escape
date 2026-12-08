@@ -166,7 +166,7 @@ class Voice:
     def __init__(self, model, voices, threads=0, f0='harvest'):
         so = rt.SessionOptions()
         cpus = os.cpu_count() or 2
-        n = int(threads) if threads and int(threads) > 0 else max(1, min(4, cpus // 2))
+        n = int(threads) if threads and int(threads) > 0 else max(1, min(2, cpus // 2))
         so.intra_op_num_threads = n
         so.inter_op_num_threads = 1
         so.graph_optimization_level = rt.GraphOptimizationLevel.ORT_ENABLE_ALL
