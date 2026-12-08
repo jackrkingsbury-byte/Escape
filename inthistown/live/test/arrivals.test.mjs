@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DEFAULTS } from '../public/game/config.js';
 
-const SRC = fs.readFileSync(new URL('../public/game/spectacles.js', import.meta.url), 'utf8');
+// \r\n → \n: a Windows checkout (core.autocrlf=true) has CRLF line endings
+const SRC = fs.readFileSync(new URL('../public/game/spectacles.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const list = (name) => JSON.parse(SRC.match(new RegExp(`export const ${name} = (\\[[^\\]]*\\])`))[1].replace(/'/g, '"'));
 const ROSA_VARIANTS = list('ROSA_VARIANTS'), ROSA_LIGHT = list('ROSA_LIGHT');
 /** spectacles.js' own pickRosa / lowGfx, run on a stand-in object (the module itself needs the browser) */

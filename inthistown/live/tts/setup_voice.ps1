@@ -105,7 +105,8 @@ if (Test-Path $VPy) {
 
 # ---------------------------------------------------------------- 3. packages
 Step 3 'Installing the voice packages (kokoro-onnx, pyworld, soundfile, numpy)...'
-$check = 'import warnings; warnings.simplefilter("ignore"); import kokoro_onnx, pyworld, onnxruntime, numpy, soundfile; print("ok")'
+# single quotes only inside: Windows PowerShell 5.1 strips inner double quotes when it passes an argument to a program
+$check = 'import warnings; warnings.simplefilter(''ignore''); import kokoro_onnx, pyworld, onnxruntime, numpy, soundfile; print(''ok'')'
 $have = $false
 if (-not $Force) { try { $r = & $VPy -c $check 2>$null; $have = ($LASTEXITCODE -eq 0 -and "$r".Trim() -eq 'ok') } catch { $have = $false } }
 if ($have) {

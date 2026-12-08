@@ -35,7 +35,7 @@ function wav(sec = 0.5) {
 }
 
 /** a fake `spawn`: a worker that answers like tts/voice_server.py (ready, then one reply per request) */
-function fakeSpawn({ mode = 'ok', delay = 5 } = {}) {
+function fakeSpawn({ mode = 'ok', delay = 5, rtf = 0.3 } = {}) {
   const calls = [];
   const spawn = (cmd, args, opts) => {
     const p = new EventEmitter();
@@ -60,7 +60,7 @@ function fakeSpawn({ mode = 'ok', delay = 5 } = {}) {
       if (mode === 'enoent') { const e = new Error('spawn python3 ENOENT'); e.code = 'ENOENT'; p.emit('error', e); return; }
       if (mode === 'fatal') { p.stdout.emit('data', '{"type":"fatal","error":"missing Python package (No module named \'pyworld\'). Run: npm run setup-voice"}\n'); p.emit('exit', 2); return; }
       if (mode === 'die') { p.stderr.emit('data', 'Traceback...\nMemoryError\n'); p.emit('exit', 1); return; }
-      p.stdout.emit('data', JSON.stringify({ type: 'ready', model: 'kokoro-v1.0.onnx', voice: 'am_fenrir', threads: 2, rtf: 0.3, loadMs: 900, warmMs: 400 }) + '\n');
+      p.stdout.emit('data', JSON.stringify({ type: 'ready', model: 'kokoro-v1.0.onnx', voice: 'am_fenrir', threads: 2, rtf, loadMs: 900, warmMs: 400 }) + '\n');
     }, delay);
     return p;
   };
@@ -203,6 +203,21 @@ test('fallback: Python missing (ENOENT) / a missing package (fatal) / a crash wh
   assert.equal(await c.whenSettled(2000), 'failed');
   assert.match(c.reason, /stopped while loading \(exit 1: MemoryError\)/);
   await assert.rejects(c.render('hello'), /stopped while loading/, 'a line asked meanwhile is refused (the server falls back)');
+});
+
+test('fallback: a PC too slow to talk live (e.g. a 2-core Celeron at ~22x real time) → worker stopped, Windows voice used', async () => {
+  const spawn = fakeSpawn({ rtf: 21.9 });
+  const nv = make(spawn).start();
+  assert.equal(await nv.whenSettled(2000), 'failed');
+  assert.match(nv.reason, /too slow for the neural voice \(~21\.9x real time, needs under 1\.5x\)/);
+  assert.match(describeVoice(nv.status(), 'win32'), /^fallback: windows voices because this PC is too slow/);
+  await assert.rejects(nv.render('hello'), /too slow/, 'lines are refused at once, so the server uses the fallback voice');
+  const ok = make(fakeSpawn({ rtf: 1.2 })).start();
+  assert.equal(await ok.whenSettled(2000), 'ready', 'a PC that keeps up keeps the neural voice');
+  ok.stop();
+  const forced = make(fakeSpawn({ rtf: 21.9 }), { maxRtf: 0 }).start();
+  assert.equal(await forced.whenSettled(2000), 'ready', 'maxRtf 0 = never give up');
+  forced.stop();
 });
 
 test('disabled in config: never starts', () => {

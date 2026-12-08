@@ -35,6 +35,8 @@ export const NEURAL_DEFAULTS = {
   cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
   timeoutSec: 30,         // one line may take this long before the worker is restarted
   startTimeoutSec: 120,   // loading + warm-up may take this long (a slow laptop's first start)
+  maxRtf: 1.5,            // seconds of work per second of speech above which this PC is too slow to talk live:
+                          // the worker is stopped and every line uses the fallback voice (0 = never give up)
 };
 const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
 
@@ -188,6 +190,13 @@ export class NeuralVoice extends EventEmitter {
       if (!line) continue;
       let m; try { m = JSON.parse(line); } catch { continue; }
       if (m.type === 'ready') {
+        const max = Number(this.cfg.maxRtf) || 0, rtf = Number(m.rtf) || 0;
+        if (max > 0 && rtf > max) {
+          // too slow to keep up with a live chat (e.g. a 2-core Celeron at ~20x): don't make viewers wait for every line
+          this.info = m; this.stopping = true; try { p.kill(); } catch { /* gone */ }
+          this._fail(`this PC is too slow for the neural voice (~${rtf.toFixed(1)}x real time, needs under ${max}x), so the Windows voice is used`);
+          continue;
+        }
         this.info = m; this.state = 'ready'; this.reason = '';
         this.emit('settled'); this.emit('status', this.status());
         this._pump();
