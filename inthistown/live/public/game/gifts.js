@@ -388,8 +388,7 @@ export class GiftDirector {
     const G = this.g;
     if (G.hud && t.hud) {
       try { G.hud.thanks(t.hud); } catch (e) { console.warn('[gifts] hud.thanks', e); }
-      G.narrator.thank?.(cleanForSpeech(t.hud.name, 24));
-      return;
+      return;                                   // (the spoken thank-you was said when the gift arrived: onGift)
     }
     G.ui.banner(t.kind, t.big, t.small, { img: t.img, dur, owner: 'thanks', merge: t.merge });
   }
@@ -944,7 +943,8 @@ export class GiftDirector {
     if (!v) return;
     await this.claimGate();
     // ONE sound for the money rain: a single ka-ching (the cannon thoomps and register dings stay quiet)
-    G.sound.moment?.('money', 9, () => this.sfx.kaChing());
+    // (the quiet window lasts for the whole effect — endMoment below — capped at 25 s if anything goes wrong)
+    G.sound.moment?.('money', 25, () => this.sfx.kaChing());
     this.fromQueue(v);
     const prevState = v.state;
     v.state = 'gate'; v.vip = true; v.millionaire = true;
@@ -993,7 +993,7 @@ export class GiftDirector {
     // TOWN MILLIONAIRE — accepted
     a.act('cheer'); a.expr = 'huss';
     const stamp = this.screen.headline('TOWN MILLIONAIRE', 'ACCEPTED 💰', { cls: 'gold', top: 820 });
-    G.sound.stamp(); this.cam.shake(0.35);
+    this.cam.shake(0.35);                       // (no stamp: the ka-ching was this gift's one sound)
     G.burst(V(0, 5.6, GATE_Z + 0.6), 180);
     await this.wait(1.5);
     stamp.out();
@@ -1007,6 +1007,7 @@ export class GiftDirector {
     this.admit(v, a, { speed: 2 });
     for (const c of crowd) if (!c.dead && (c.action === 'dance' || c.action === 'cheer')) { c.act('idle'); c.expr = 'smile'; }
     await this.wait(0.6);
+    G.sound.endMoment?.('money');
   }
 
   // ═══════════════════════════════════════ NUKE family ═══════════════════════════════════════════════════════════
@@ -1036,7 +1037,7 @@ export class GiftDirector {
     // every step of a combo hits harder: bigger cloud, longer flash, stronger shake
     const kk = Math.min(1.9, 1 + 0.3 * (this.combo - 1));
     // ONE sound for the nuke: the BOOM (signature below); siren, countdown, whistle, fizz, cheer and HUSS stay quiet
-    G.sound.moment?.(galaxy ? 'galaxy' : 'nuke', 14);
+    G.sound.moment?.(galaxy ? 'galaxy' : 'nuke', 45);          // ends with the effect (endMoment below), capped
     // ── 1. the warning ──
     const cast = [...this.queueActors(), ...G.citizenActors()];
     let head;
@@ -1124,6 +1125,7 @@ export class GiftDirector {
       for (let i = 0; i < 50 && this.launched.some((a) => !a.dead && (a.path || a.motion)); i++) await this.wait(0.1);
       await this.rebuildGate(); this.combo = 0;
     }
+    G.sound.endMoment?.(galaxy ? 'galaxy' : 'nuke');
   }
 
   /** a mushroom cloud made of confetti, glitter, stars and pastel puffs */

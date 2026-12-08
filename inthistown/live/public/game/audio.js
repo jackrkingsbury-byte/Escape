@@ -162,6 +162,12 @@ export class Sound {
     audioLog({ type: 'moment', name: this.momentName, sec: Number(sec) || 0 });
     if (signature) this.signature(this.momentName, signature);
   }
+  /** the effect `label` is over: its quiet window ends now (a no-op when another moment took over) */
+  endMoment(label) {
+    if (this.momentName !== String(label || 'moment') || this.now() >= this.momentUntil) return;
+    this.momentUntil = this.now();
+    audioLog({ type: 'moment-end', name: this.momentName });
+  }
   /** is a big gift moment running (its one sound owns the audio)? */
   inMoment() { return this.now() < this.momentUntil; }
   /** play `fn` as the current moment's ONE sound (it may contain any named effects) */
@@ -194,6 +200,9 @@ export class Sound {
       else this._buf(this.hussBufs[this.hussIdx++ % 3], 0, vol, pitch);
     };
     if (this.speaking) return this._afterSpeech('huss', play, Math.min(2, Number(S.stingerWait ?? 4)));
+    // never right on top of the stamp: at least minGap after the last effect
+    const gap = Number(S.minGap ?? 0.6) - (t - this.lastAny);
+    if (gap > 0.02) { audioLog({ type: 'sfx-wait', name: 'huss' }); setTimeout(() => this._play('huss', play), gap * 1000); return true; }
     return this._play('huss', play);
   }
   /** old names: both are ONE rate-limited huss now (sound.hussStyle 'triplet' brings the triplet back) */

@@ -29,8 +29,8 @@ const PORT = Number(process.env.PORT || 8797);
 // demo on (auto events: viewers, chat, likes, a gift now and then) + scripted moments below
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({ tiktokUsername: '', port: PORT, lanAccess: false,
-  demo: { autoEvents: true, viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
-  ai: { provider: 'builtin' }, judge: 'ai', tts: { enabled: true, engine: 'browser' } }));
+  demo: { autoEvents: false, viewersPerMinute: 10, chatPerMinute: 24, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
+  ai: { provider: 'builtin' }, judge: 'ai', tts: { enabled: true, engine: 'browser' }, timings: { firstCallDelay: 1 } }));
 const srv = spawn(process.execPath, ['server.js', '--config', cfgFile, '--demo', '--port', String(PORT)], { cwd: LIVE, stdio: ['ignore', 'pipe', 'pipe'] });
 let slog = ''; srv.stdout.on('data', (d) => (slog += d)); srv.stderr.on('data', (d) => (slog += d));
 for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/status.json`)).ok) break; } catch { /* not up yet */ } await sleep(100); }
@@ -41,7 +41,8 @@ const gift = (user, name, coins) => sim('gift', { user, gift: coins ? { name, co
 
 const errors = [];
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-const P = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+// a small window: software WebGL renders it in real time (at 1080×1920 the game clock runs ~3× slower than the audio)
+const P = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1 });
 P.on('console', (m) => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
 P.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 await P.addInitScript(() => {
@@ -83,16 +84,31 @@ await P.waitForFunction(() => window.__overlay && window.__overlay.game.mode ===
 const badge = await P.evaluate(() => { const el = [...document.querySelectorAll('*')].find((e) => /^\s*DEMO\b/.test(e.textContent || '') && e.children.length === 0 && e.offsetParent !== null); return el ? el.textContent.trim() : ''; });
 const t0 = await P.evaluate(() => performance.now() / 1000);
 
-// scripted moments on top of the auto demo
+// scripted moments on top of the auto demo (auto events start right after the first two visitors, so Kai's long
+// comment is the first turn)
 const LONG = 'okay so my grandma said if I ask nicely the gatekeeper lets me in, and I brought my pet goose Gerald, three snacks, a tiny umbrella and a song about pigeons';
 chat('Kai', LONG);
-setTimeout(() => chat('Ava', 'i bring cookies for everyone in town'), 1500);
+setTimeout(() => chat('Ava', 'i bring cookies for everyone in town'), 400);
+setTimeout(() => sim('auto', { on: true }), 1200);
 setTimeout(() => { gift('Mia', 'Rose'); gift('Ben', 'Rose'); gift('Mia', 'Rose'); }, 9000);     // a burst: one merged thank-you
-setTimeout(() => gift('Zoe', 'Money Gun', 500), 20000);
-setTimeout(() => gift('Ruby', 'Rosa', 10), 30000);
-setTimeout(() => { gift('Mia', 'Rose'); chat('Leo', 'let me in, I will fix the potholes'); }, 38000);
-setTimeout(() => gift('Omar', 'Galaxy', 1000), 45000);
-await sleep(SEC * 1000);
+setTimeout(() => gift('Ruby', 'Rosa', 10), 22000);
+setTimeout(() => gift('Zoe', 'Money Gun', 500), 46000);
+setTimeout(() => { gift('Mia', 'Rose'); chat('Leo', 'let me in, I will fix the potholes'); }, 40000);
+setTimeout(() => gift('Omar', 'Galaxy', 1000), 54000);
+// the gate's phases go into the log too (who is at the gate, what is happening), so the timeline reads like the show
+const tEnd = Date.now() + SEC * 1000;
+while (Date.now() < tEnd) {
+  await P.evaluate(() => {
+    const g = window.__overlay.game, T = g.current;
+    const k = T ? `${T.v.display}|${T.phase}|${T.outcome || ''}` : `-|${g.queue.length}|${g.paused}`;
+    if (k !== window.__ittGateK) {
+      window.__ittGateK = k;
+      window.__ittLog.push({ t: Math.round(performance.now()) / 1000, type: 'gate', who: T ? T.v.display : '', phase: T ? T.phase : (g.paused ? 'paused' : 'idle'),
+        outcome: T?.outcome || '', queue: g.queue.length, holds: !!g.gifts.holdsGate?.() });
+    }
+  });
+  await sleep(200);
+}
 const log = await P.evaluate(() => window.__ittLog);
 const stats = await P.evaluate(() => ({ sound: window.__overlay.game.sound.stats, dropped: window.__overlay.game.narrator.queue.dropped, thanksDropped: window.__overlay.game.narrator.thanks?.dropped }));
 await browser.close(); ws.close(); srv.kill();
@@ -159,6 +175,7 @@ for (const e of log) {
     case 'moment': s = `MOMENT ${e.name} (${e.sec} s: only its own sound)`; break;
     case 'signature': s = `sfx  ★ ${e.name} (the moment's one sound)`; break;
     case 'duck-on': case 'duck-off': s = e.type; break;
+    case 'gate': s = `— gate: ${e.who ? e.who + ' · ' + e.phase + (e.outcome ? ' · ' + e.outcome : '') : e.phase + ' (' + e.queue + ' waiting' + (e.holds ? ', a gift effect holds the gate' : '') + ')'}`; break;
     default: s = `${e.type} ${JSON.stringify(e)}`;
   }
   lines.push(`${rel(e.t)}  ${s}`);

@@ -687,8 +687,9 @@ export class Game {
     // what they'll be quoted as saying: their latest real comment, through the town censor (safety.js gateComment):
     // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
     // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
-    const last = [...v.comments].reverse().find((c) => !isJoinCommand(c.text, this.cfg.joinCommand)) ||
-      [...v.comments].reverse().find((c) => c.text.replace(/^\s*!\s*join/i, '').trim());
+    // (a bare chat command like "!robot" / "!dance" is not what they want to say at the gate: never read it out)
+    const last = [...v.comments].reverse().find((c) => !isJoinCommand(c.text, this.cfg.joinCommand) && !/^\s*![\w-]+\s*$/.test(c.text)) ||
+      [...v.comments].reverse().find((c) => c.text.replace(/^\s*!\s*join/i, '').trim() && !/^\s*![\w-]+\s*$/.test(c.text));
     const said = last ? last.text.replace(/^\s*!\s*join\s*/i, '').trim() : '';
     // the WHOLE comment (TikTok allows ~150 characters): shown and read in full — "if someone says something weird, put the
     // entire thing" — still through the safety filter (slurs / personal info / links masked, rude ones go to jail)
@@ -974,12 +975,12 @@ export class Game {
     const out = T.outcome, kind = base === 'vip' ? 'vip' : STAMP_FOR[out];
     this.camFocus = out === 'accept' && !quick ? 'avatar' : 'gate';
     if (out === 'accept' && !quick) cer.focusAvatar(id);
+    // ONE sound: the stamp (it waits for Gus's voice to finish, never lands on a voice); the card's / 3D stamp's copies
+    // and the gate's own fanfare / siren stay quiet for a moment so nothing piles on top of it (moment first)
+    this.sound.moment?.('verdict', this.sound.speaking ? 3.5 : 1.6); this.sound.stamp();
     cer.stamp(id, kind);
     this.town?.stamp3d(kind, { gatekeeper: this.gifts.guard, strength: 0.9 }).catch(() => {});
     this.town?.gateFanfare(out === 'accept' ? (base === 'vip' ? 'vip' : rosa ? 'rosa' : 'accept') : out === 'ko' ? 'ko' : out === 'jail' ? 'jail' : 'deny');
-    // ONE sound: the stamp (it waits for Gus's voice to finish, never lands on a voice); the gate's own fanfare / siren
-    // stays quiet for a moment so nothing piles on top of it
-    this.sound.stamp(); this.sound.moment?.('verdict', 1.6);
     // a separate "ACCEPTED as …!" call-out only with config tts.speak.verdict (Gus's answer already says it)
     if (speakOn(this.cfg, 'verdict')) {
       const vline = verdictLine(base === 'vip' ? 'vip' : out, { name: sayName, role, guest });
@@ -1023,7 +1024,12 @@ export class Game {
     const pp = cer.passport({ id, name: v.display, avatarUrl: v.avatar, role, citizenNo: this.citizens.length + 1, vip: vip || !!v.skipAt, hold: quick ? 0.6 : brisk ? 1.2 : undefined });
     // a weird welcome now and then (conga, red carpet, confetti cannon…) — never the same twice in a row
     const gagChance = Number(this.cfg.spectacles?.gagChance ?? 0.35);
-    if (!quick && !brisk && this.spect && Math.random() < gagChance) await this.spect.verdictGag('accept', { actor: a, gatekeeper: this.gifts.guard, key: v.id, name: v.display, role });
+    if (!quick && !brisk && this.spect && Math.random() < gagChance) {
+      // the gag's sound is the same ONE short huss (its own tada / boom / cannon stay quiet)
+      this.sound.huss?.(); this.sound.moment?.('gag', 6);
+      await this.spect.verdictGag('accept', { actor: a, gatekeeper: this.gifts.guard, key: v.id, name: v.display, role });
+      this.sound.endMoment?.('gag');
+    }
     else {
       const crown = vip || this.crowned(v);
       const entry = this.emoteOn('entry') ? (crown ? randomEmote('vip') : randomEmote('hype')) : null;
