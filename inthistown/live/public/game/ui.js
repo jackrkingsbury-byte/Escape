@@ -237,11 +237,14 @@ export class UI {
     // 3. place by priority (ties: lower on screen = nearer the camera first)
     items.sort((a, b) => a.prio - b.prio || b.y - a.y);
     let hiddenQ = 0;
+    // citizens performing an emote on a spot: the line's tags (and resting citizens' flashes) never sit over them
+    const avoid = this.avoidRects || [];
+    const onStage = (l, t, w, h) => avoid.some((q) => l < q.r && l + w > q.l && t < q.b && t + h > q.t);
     for (const it of items) {
       const { t } = it, w = t.w, h = t.h;
       const l = clampN(it.x - w / 2, 12, W - 12 - w);
       const top0 = it.y - h;                                   // default: bottom of the pill on the head point
-      const top = [top0, top0 - h - 2, top0 + h + 2].find((y) => !hit(l, y, w, h));
+      const top = [top0, top0 - h - 2, top0 + h + 2].find((y) => !hit(l, y, w, h) && (it.prio < 2 || !onStage(l, y, w, h)));
       if (top === undefined) { hide(t); if (it.queue) hiddenQ++; continue; }
       placed.push({ l, t: top, r: l + w, b: top + h });
       t.el.style.transform = `translate(${l.toFixed(1)}px, ${top.toFixed(1)}px)`;

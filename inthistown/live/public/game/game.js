@@ -419,12 +419,13 @@ export class Game {
     if (!cands.length) cands.push({ s: this.emoteSpots[0], h: 1.0, pi: 9 });
     const occ = this.emoteOccluders(a);
     const worm = id === 'worm';
+    const pk = (a ? a.scale || 1 : 1) * 1.3;      // performers play at 1.3× (a VIP is bigger still)
     let best = null;
     for (const c of cands) {
       // the part that must stay visible: a standing performer from the knees up (feet behind a name tag are fine),
       // the worm all of it (it lies flat on the floor / stage top, so its whole body is in the bottom 0.9 m)
-      const r = worm ? this.screenRect(V(c.s.x, c.h, c.s.z), { h: 0.9, w: 0.8 })
-        : this.screenRect(V(c.s.x, c.h + 0.45, c.s.z), { h: 2.15 * 1.3 - 0.45, w: 0.5 });
+      const r = worm ? this.screenRect(V(c.s.x, c.h, c.s.z), { h: 0.7 * pk, w: 0.9 * pk })
+        : this.screenRect(V(c.s.x, c.h + 0.45, c.s.z), { h: 2.15 * pk - 0.45, w: 0.4 * pk });
       if (!r) continue;
       let hit = 0, by = '', onGus = false;
       for (const o of occ) { const x = rectOverlap(r, o); if (x > 0 && o.who === 'Gus') onGus = true; if (x > hit) { hit = x; by = o.who || ''; } }
@@ -439,11 +440,25 @@ export class Game {
     this.lastEmoteSpot = { key: s.key, stage: best.h, overlap: +best.hit.toFixed(3), by: best.by };   // read by the QA run
     const stage = best.h > 0 ? this.showStage(V(s.x, 0, s.z), best.h, s.w) : null;
     let released = false;
-    const handle = { pos: V(s.x, best.h, s.z), stage: best.h, key: s.key,
-      release: () => { if (released) return; released = true; s.used = false; s.rect = null; stage && stage.off(); this.liveSpots.delete(handle); } };
+    const handle = { pos: V(s.x, best.h, s.z), stage: best.h, key: s.key, actor: a, worm,
+      release: () => { if (released) return; released = true; s.used = false; s.rect = null; stage && stage.off(); this.liveSpots.delete(handle);
+        if (!this.liveSpots.size && typeof document !== 'undefined') document.body.classList.remove('emote-on'); } };
     (this.liveSpots ||= new Set()).add(handle);
+    if (typeof document !== 'undefined') document.body.classList.add('emote-on');
     this.wait(20).then(handle.release);          // safety net: an emote that never reported back frees its spot anyway
     return handle;
+  }
+  /** per frame: stage-px rects of the citizens performing an emote on a spot right now (ui.layoutTags keeps the
+   *  queue's name tags off them) */
+  performerRects() {
+    const out = [];
+    for (const h of this.liveSpots || []) {
+      const a = h.actor; if (!a || a.dead) continue;
+      const k = (a.scale || 1) * (a.boost || 1);
+      const r = h.worm ? this.screenRect(a.pos, { h: 0.9 * k, w: 1.15 * k, y: a.lift }) : this.screenRect(a.pos, { h: 2.15 * k + 0.1, w: 0.42 * k, y: a.lift });
+      if (r) { r.actor = a; out.push(r); }
+    }
+    return out;
   }
   /** screen rects (CSS px of the stage) of everything a performer must not overlap: Gus, the square / line, other performers */
   emoteOccluders(self) {
@@ -457,7 +472,9 @@ export class Game {
       if (a === self || a.dead) continue;
       if (a.pos.z < GATE_Z + 0.3 && !(a.slotTarget && a.slotTarget.z > GATE_Z + 0.3)) continue;   // citizens behind the wall
       // body + the name tag that floats above the head (tags are drawn over the 3D scene)
-      const k = (a.scale || 1) * (a.boost || 1), h = 2.15 * k + 0.55, w = 0.45 * k;
+      // (their name tags are not counted: a queue tag that would sit over a performer is hidden while the emote plays,
+      // see performerRects() / ui.layoutTags)
+      const k = (a.scale || 1) * (a.boost || 1), h = 2.15 * k + 0.1, w = 0.45 * k;
       const who = this.viewers.get(a.viewerId)?.name || 'someone';
       add(this.screenRect(a.pos, { h, w, y: a.lift }), who);
       if (a.path && a.path.length) add(this.screenRect(a.path[a.path.length - 1], { h, w }), who + ' (walking to)');
@@ -474,7 +491,8 @@ export class Game {
     const stage = document.getElementById('stage'); if (!stage) return out;
     const st = stage.getBoundingClientRect(); if (!st.width) return out;
     const k = 1080 / st.width;
-    for (const id of ['bubble', 'gk', 'paused', 'rule', 'prompt', 'sign', 'stamp']) {
+    // (#paused is left out: it hides while an emote plays, see body.emote-on in index.html)
+    for (const id of ['bubble', 'gk', 'rule', 'prompt', 'sign', 'stamp']) {
       const el = document.getElementById(id); if (!el) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.2 || el.classList.contains('hide')) continue;

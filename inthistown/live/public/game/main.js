@@ -126,6 +126,7 @@ async function boot() {
     camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.65, CAM_POS.z - push * 1.05);
     camera.lookAt(CAM_LOOK.x, CAM_LOOK.y - push * 0.14, CAM_LOOK.z);
     game.gifts.applyCamera(camera, CAM_LOOK, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
+    ui.avoidRects = game.performerRects();          // queue name tags stay off citizens performing an emote
     ui.update(camera, game.moreInfo());
     if (composer) composer.render(); else renderer.render(world.scene, camera);
     if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }

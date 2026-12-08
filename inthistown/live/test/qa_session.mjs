@@ -451,6 +451,21 @@ await fill(6);
   note(`emote spot: ${JSON.stringify(sp.spot)}`);
   check(sp.spot && sp.spot.overlap <= 0.05, `chat emote spot is clear of the line, Gus and the bubbles (overlap ${sp.spot && sp.spot.overlap})`);
   check(sp.gusOverlap === 0, 'the performer does not cover Gus');
+  // nobody's name tag is drawn over the performer (the line's tags step aside / fold into "+N more in line")
+  const tagHits = await G((n) => {
+    const g = window.__overlay.game, ui = window.__overlay.ui, st = document.getElementById('stage').getBoundingClientRect(), k = 1080 / st.width;
+    const v = [...g.viewers.values()].find((x) => x.name === n), a = v && g.actors.get(v.id);
+    const me = g.performerRects().find((r) => r.actor === a); if (!me) return null;
+    const out = [];
+    for (const [who, t] of ui.tags) {
+      if (who === a || !t.shown) continue;
+      const b = t.el.getBoundingClientRect(); if (!b.width) continue;
+      const r = { l: (b.left - st.left) * k, r: (b.right - st.left) * k, t: (b.top - st.top) * k, b: (b.bottom - st.top) * k };
+      if (r.l < me.r && r.r > me.l && r.t < me.b && r.b > me.t) out.push(t.el.textContent);
+    }
+    return out;
+  }, who);
+  check(tagHits && tagHits.length === 0, `no other name tag is drawn over the performer (${tagHits ? tagHits.join(', ') || 'none' : 'performer not found'})`);
   await pause(true); await idle();
   await until(() => !window.__overlay.game.current, undefined, 120000).catch(() => {});
 }
