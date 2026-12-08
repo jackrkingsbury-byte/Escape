@@ -42,6 +42,7 @@ export class Actor {
     buildQueue.push(() => {
       if (this.dead) return;
       this.ch = makeCharacter(spec);
+      if (typeof spec.decorate === 'function') try { spec.decorate(this.ch); } catch (e) { console.warn('[actors] decorate', e); }
       this.ch.root.position.copy(this.pos);
       this.ch.root.rotation.y = this.yaw;
       this.ch.face(this.expr, 0);
@@ -56,6 +57,7 @@ export class Actor {
     buildQueue.unshift(() => {
       if (this.dead) return;
       this.ch = makeCharacter(spec);
+      if (typeof spec.decorate === 'function') try { spec.decorate(this.ch); } catch (e) { console.warn('[actors] decorate', e); }
       this.ch.root.position.copy(this.pos); this.ch.root.rotation.y = this.yaw;
       this.scene.add(this.ch.root);
       if (old) old.dispose();

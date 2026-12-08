@@ -133,35 +133,47 @@ test('speech queue: a turn\'s comment is kept as long as its verdict would be (n
   assert.deepEqual(V.said, ['busy line', 'Kayla says: hi', 'DENIED!']);
 });
 
-test('speech queue: over maxPending the least important / oldest are dropped, never the verdict', async () => {
+test('speech queue: over maxPending the least important / oldest are dropped — never a viewer comment, never the verdict', async () => {
   const V = fakeVoice(), Q = new SpeechQueue(V.speak, { maxPending: 3 });
   Q.say('speaking now', { prio: 'comment' });
   const dropped = [];
-  for (let i = 0; i < 4; i++) Q.say(`comment ${i}`, { prio: 'comment' }).then((ok) => { if (!ok) dropped.push(i); });
+  for (let i = 0; i < 4; i++) Q.say(`reply ${i}`, { prio: 'reply' }).then((ok) => { if (!ok) dropped.push(i); });
   const verdict = Q.say('DENIED!', { prio: 'verdict' });
   await new Promise((r) => setTimeout(r, 0));
   assert.ok(Q.pending <= 3, `pending ${Q.pending}`);
-  assert.deepEqual(dropped, [0, 1], 'the two oldest comments were dropped');
+  assert.deepEqual(dropped, [0, 1], 'the two oldest replies were dropped');
   for (let i = 0; i < 4; i++) await V.next();
   assert.equal(await verdict, true);
   assert.equal(V.said[1], 'DENIED!');
+  // NUMBER ONE RULE: a viewer's comment at the gate is protected — never the victim, never deduped, never stale
+  let now = 0;
+  const V2 = fakeVoice(), Q2 = new SpeechQueue(V2.speak, { maxPending: 2, now: () => now });
+  Q2.say('Gus is talking', { prio: 'reply' });
+  const kept = [];
+  for (let i = 0; i < 4; i++) Q2.say('same words', { prio: 'comment' }).then((ok) => kept.push(ok));
+  Q2.say('thanks', { prio: 'thanks' });
+  assert.equal(Q2.items.filter((x) => x.text === 'same words').length, 4, 'all four comments wait (no dedup, no drop)');
+  now = 120_000;
+  for (let i = 0; i < 6; i++) await V2.next();
+  assert.deepEqual(kept, [true, true, true, true], 'every comment was read, even minutes late');
+  assert.ok(!V2.said.includes('thanks'), 'a thank-you is what gets dropped');
 });
 
 test('speech queue: thank-yous merge, duplicates are said once, stale lines are skipped', async () => {
   let now = 0;
   const V = fakeVoice(), Q = new SpeechQueue(V.speak, { now: () => now });
   Q.say('busy', { prio: 'verdict' });
-  Q.say('Thanks Ana for the Rose!', { prio: 'thanks', merge: { key: 'Rose', name: 'Ana' } });
+  Q.say('Thank you for the gift, Ana!', { prio: 'thanks', merge: { key: 'Rose', name: 'Ana' } });
   Q.say('x', { prio: 'thanks', merge: { key: 'Rose', name: 'Ben' } });
   Q.say('x', { prio: 'thanks', merge: { key: 'Rose', name: 'Cy' } });
-  Q.say('same', { prio: 'comment' }); Q.say('same', { prio: 'comment' });
-  assert.equal(Q.pending, 2, 'three thank-yous became one line, the duplicate comment is said once');
-  assert.ok(Q.items.some((x) => x.text === 'Thanks for the gifts, Ana, Ben and Cy!'), 'merged, and the gift item is never named');
+  Q.say('same', { prio: 'reply' }); Q.say('same', { prio: 'reply' });
+  assert.equal(Q.pending, 2, 'three thank-yous became one line, the duplicate reply is said once');
+  assert.ok(Q.items.some((x) => x.text === 'Thank you for the gifts, Ana, Ben and Cy!'), 'merged, and the gift item is never named');
   now = 60_000;                                       // a minute later everything waiting is stale
   Q.say('fresh verdict', { prio: 'verdict' });
   for (let i = 0; i < 4; i++) await V.next();
   assert.deepEqual(V.said, ['busy', 'fresh verdict'], 'stale lines are skipped, not read late');
-  assert.equal(mergedThanks(['a', 'b', 'c', 'd', 'e'], 'Rosa'), 'Thanks for the gifts, a, b, c and 2 more!');
+  assert.equal(mergedThanks(['a', 'b', 'c', 'd', 'e'], 'Rosa'), 'Thank you for the gifts, a, b, c and 2 more!');
   assert.ok(cutWords('word '.repeat(80), 40).length <= 41);
 });
 
@@ -247,7 +259,8 @@ test('live honesty: goal / thanks only from real gifts, inject refused in live, 
   const game = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'game.js'), 'utf8');
   const main = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'main.js'), 'utf8');
   assert.match(game, /if \(!job\.host && isRose\) this\.goal\(/, 'host tests never move the Rose goal');
-  assert.match(game, /if \(!job\.host\) this\.narrator\.thank\(/, 'host tests never say thank you');
+  const gifts = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'gifts.js'), 'utf8');
+  assert.match(gifts, /if \(!m\.host && !route\.effects\.includes\('skipLine'\)\) this\.g\.narrator\?\.thank\?\.\(/, 'host tests never say thank you');
   assert.match(main + game, /inject[\s\S]{0,400}live/, 'the test hook refuses in live mode');
   const html = fs.readFileSync(path.join(HERE, '..', 'public', 'index.html'), 'utf8');
   assert.match(html + game + main, /DEMO/, 'DEMO badge');

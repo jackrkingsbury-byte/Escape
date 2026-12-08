@@ -206,6 +206,61 @@ const CSS = BASE_CSS + `
 .hlg .r.hit { animation: hgHit .7s cubic-bezier(.2,1.8,.4,1); }
 `;
 
+// ── bottom GIFT NOTES (one small line per gift, bottom centre/right, clear of TikTok's comment area) ──────────────
+const NOTE_CSS = `
+.hn-lane { position: absolute; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.hn { display: flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; height: 54px; padding: 0 18px 0 8px; border-radius: 30px;
+  background: rgba(255,255,255,.94); border: 4px solid var(--ink); box-shadow: 0 5px 0 rgba(0,0,0,.28); font: 900 26px/1 var(--body); color: var(--ink);
+  transform: translateX(120%); opacity: 0; transition: transform .38s cubic-bezier(.2,1.3,.4,1), opacity .25s; white-space: nowrap; }
+.hn.on { transform: none; opacity: 1; }
+.hn.off { transform: translateX(120%); opacity: 0; transition: transform .32s ease-in, opacity .3s; }
+.hn .itt-av { width: 40px; height: 40px; border: 3px solid var(--ink); font-size: 18px; flex: none; }
+.hn .t { overflow: hidden; text-overflow: ellipsis; padding-top: 3px; }
+.hn .ct { flex: none; display: inline-block; padding: 3px 10px 0; height: 34px; line-height: 32px; box-sizing: border-box; border-radius: 18px; background: #ff4a6b; color: #fff; }
+.hn.rosa { background: #fff0f6; } .hn.rosa .ct { background: #e0368c; }
+.hn.vip { background: #fff7d6; } .hn.vip .ct { background: #c8961b; }
+.hn .ct.pop { animation: hnPop .35s cubic-bezier(.2,1.8,.4,1); }
+@keyframes hnPop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.hbp-wrap { position: absolute; left: 0; right: 0; display: flex; justify-content: center; perspective: 900px; pointer-events: none; }
+.hbp { width: 600px; height: 190px; box-sizing: border-box; border-radius: 22px; border: 5px solid #6b4a00; display: flex; align-items: center; gap: 18px; padding: 0 26px;
+  background: linear-gradient(135deg, #fff1a8 0%, #f6c83f 45%, #e3a51c 100%); box-shadow: 0 10px 0 rgba(0,0,0,.3); color: #4a3200;
+  transform-origin: 50% 100%; transform: rotateX(-95deg); opacity: 0; transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .2s; position: relative; overflow: hidden; }
+.hbp.on { transform: rotateX(0deg); opacity: 1; }
+.hbp.off { transform: rotateX(90deg); opacity: 0; transition: transform .35s ease-in, opacity .35s; }
+.hbp::after { content: ''; position: absolute; top: 0; bottom: 0; width: 120px; left: -160px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: skewX(-20deg); }
+.hbp.on::after { animation: hbpShine 1.1s .45s ease-out; }
+@keyframes hbpShine { to { left: 680px; } }
+.hbp .itt-av { width: 96px; height: 96px; border: 5px solid #6b4a00; font-size: 40px; flex: none; }
+.hbp .k { font: 900 24px/1 var(--body); letter-spacing: 3px; opacity: .8; }
+.hbp .n { font: 46px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; padding-top: 4px; }
+.hbp .x { font: 900 28px/1 var(--body); margin-top: 6px; }
+.hbp .stub { position: absolute; right: 0; top: 0; bottom: 0; width: 70px; border-left: 5px dashed #6b4a00; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+`;
+const NOTE_ICON = { rose: '🌹', rosa: '🌷', vip: '⭐', party: '🎉', jail: '😎' };
+const GIFT_EMOJI = { 'tiktok': '🎵', 'heart me': '💗', 'finger heart': '🫰', 'ice cream cone': '🍦', 'gg': '🎮', 'doughnut': '🍩', 'perfume': '🧴',
+  'galaxy': '🌌', 'lion': '🦁', 'universe': '🪐', 'money gun': '💸', 'hand hearts': '🫶', 'confetti': '🎊', 'hat and mustache': '🎩' };
+/**
+ * The text of one bottom gift note. Pure (tested): "🌹 Ava sent a Rose · +1", "🌹 Ava sent a Rose ×5 · +5", "🌷 Ben skipped the line!",
+ * "⭐ Cleo is a VIP!", "🎁 Dan sent a Lion ×2". Viewer names are cut to 16 characters.
+ * @returns {{ icon: string, text: string, count: string, line: string }}  (line = the whole note as one string)
+ */
+export function noteText(o = {}) {
+  const t = noteParts(o);
+  return { ...t, line: `${t.icon} ${t.text}${t.count ? ' · ' + t.count : ''}` };
+}
+function noteParts(o = {}) {
+  const name = cut(String(o.name || 'someone'), 16);
+  const n = Math.max(1, Math.floor(Number(o.count) || 1));
+  const gift = cut(String(o.gift || 'gift'), 18);
+  const kind = o.kind || (normGiftName(gift) === 'rose' ? 'rose' : 'gift');
+  const x = n > 1 ? ` ×${n}` : '';
+  if (kind === 'rose') return { icon: NOTE_ICON.rose, text: `${name} sent a ${gift}${x}`, count: `+${n}` };
+  if (kind === 'rosa') return { icon: NOTE_ICON.rosa, text: `${name} skipped the line!`, count: n > 1 ? `×${n}` : '' };
+  if (kind === 'vip') return { icon: NOTE_ICON.vip, text: `${name} is a VIP!`, count: n > 1 ? `×${n}` : '' };
+  if (kind === 'party') return { icon: NOTE_ICON.party, text: `${name} started a party!`, count: n > 1 ? `×${n}` : '' };
+  return { icon: GIFT_EMOJI[normGiftName(gift).replace(/_/g, ' ')] || GIFT_EMOJI[gift.toLowerCase()] || '🎁', text: `${name} sent a ${gift}`, count: n > 1 ? `×${n}` : '' };
+}
+
 const ICON_FOR = (name = '') => {
   const n = normGiftName(name);
   if (n === 'rose') return 'rose';
@@ -231,7 +286,7 @@ export class Hud {
     const H = this.H = { safeRight: 140, top: 184, countersTop: 300, cardTop: 362, cardHeight: 356, statusTop: 728, mentionCorner: 'top-left', mentionTop: 806, pendingTop: 1000,
       mentionSeconds: 1.5, legend: false, rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, bannerTop: 820, ...(cfg.hud || {}) };
     this.fx = Math.max(0.2, Math.min(1, Number(cfg.graphics?.fxScale) || 1));
-    injectCss('hud2-css', CSS);
+    injectCss('hud2-css', CSS + NOTE_CSS);
     this.enabled = H.enabled !== false;
     if (this.enabled) document.body.classList.add('hud2');
     const r = this.root = h('div'); r.id = 'hud2';
@@ -286,8 +341,99 @@ export class Hud {
     // banners (one at a time), pending cards
     this.bannerQ = []; this.bannerBusy = false;
     this.pendLive = [];
+    // bottom gift notes: a small lane at ~72 % of the stage height, right of TikTok's comment column
+    const N = H.notes === false ? { enabled: false } : { enabled: true, top: 1380, left: 470, seconds: 2, max: 2, ...(typeof H.notes === 'object' ? H.notes : {}) };
+    this.notesOn = N.enabled !== false;
+    this.N = N;
+    this.noteLane = h('div', 'hn-lane');
+    this.noteLane.style.top = (Number(N.top) || 1380) + 'px';
+    this.noteLane.style.left = (Number(N.left) || 470) + 'px';
+    this.noteLane.style.right = (sr + 10) + 'px';
+    r.appendChild(this.noteLane);
+    this.noteQ = []; this.noteLive = [];
+    this.stats = { notes: 0, notesMerged: 0, notesDropped: 0, passes: 0 };
     // legend
     if (H.legend) this.legend(H.legendRows);
+  }
+
+  // ── bottom GIFT NOTES ────────────────────────────────────────────────────────────────────────────────────────────
+  /**
+   * One small bottom notification per gift: slides in, holds cfg.hud.notes.seconds (2), slides out. Max 2 visible,
+   * the rest wait (queue capped at 10: the oldest waiting ones are dropped). The same sender + gift COMBINES in place:
+   * the count on the showing (or waiting) note goes up and its hold restarts — a spam is one note, not fifty.
+   * o: { name, avatarUrl, gift, kind: 'rose'|'rosa'|'vip'|'gift'|'party', count (this event's count, default 1), set (absolute count) }
+   */
+  note(o = {}) {
+    if (!this.enabled) return;
+    const kind = o.kind || (normGiftName(o.gift || '') === 'rose' ? 'rose' : 'gift');
+    const key = `${o.name}|${kind}|${kind === 'gift' ? normGiftName(o.gift || '') : ''}`;
+    const add = Math.max(1, Math.floor(Number(o.count) || 1));
+    const live = this.noteLive.find((x) => x.key === key && !x.leaving);
+    const queued = !live && this.noteQ.find((x) => x.key === key);
+    const rec = live || queued;
+    if (rec) {
+      rec.o.count = o.set ? Math.max(rec.o.count, Number(o.set) || 1) : rec.o.count + add;
+      this.stats.notesMerged++;
+      if (live) {
+        this._noteFill(live);
+        replay(live.ct, 'pop');
+        clearTimeout(live.timer); live.timer = setTimeout(() => this._noteOut(live), this._noteHold() * 1000);
+      }
+      return;
+    }
+    this.noteQ.push({ key, kind, o: { ...o, kind, count: o.set ? Number(o.set) || add : add } });
+    while (this.noteQ.length > 10) { this.noteQ.shift(); this.stats.notesDropped++; }
+    this._notePump();
+  }
+  _noteHold() { return Math.max(0.8, Number(this.N.seconds) || 2) * (this.noteQ.length >= 3 ? 0.6 : 1); }
+  _noteFill(rec) {
+    const t = noteText(rec.o);
+    rec.txt.textContent = `${t.icon} ${t.text}`;
+    rec.ct.textContent = t.count; rec.ct.style.display = t.count ? '' : 'none';
+  }
+  _notePump() {
+    const max = Math.max(1, Math.min(4, Number(this.N.max) || 2));
+    while (this.noteQ.length && this.noteLive.filter((x) => !x.leaving).length < max) {
+      const p = this.noteQ.shift();
+      const el = h('div', `hn ${p.kind}`);
+      el.appendChild(avatarEl(p.o.avatarUrl, p.o.name));
+      const txt = h('span', 't'); const ct = h('span', 'ct');
+      el.append(txt, ct);
+      const rec = { ...p, el, txt, ct, leaving: false };
+      this._noteFill(rec);
+      this.noteLane.appendChild(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+      rec.timer = setTimeout(() => this._noteOut(rec), (this._noteHold() + 0.4) * 1000);
+      this.noteLive.push(rec);
+      this.stats.notes++;
+      this._sfx('pop');
+    }
+  }
+  _noteOut(rec) {
+    if (rec.leaving) return; rec.leaving = true;
+    rec.el.classList.remove('on'); rec.el.classList.add('off');
+    setTimeout(() => { rec.el.remove(); this.noteLive = this.noteLive.filter((x) => x !== rec); this._notePump(); }, 360);
+  }
+
+  /**
+   * Rosa: a GOLD BOARDING PASS flips up above the gate ("@name · BOARDING · FRONT OF THE LINE"), shines, flips away.
+   * Resolves when it has gone (~1.6 s, ~1 s when fast). Only ever called for a real Rosa (or the DEMO).
+   */
+  boardingPass(o = {}) {
+    if (!this.enabled) return Promise.resolve(false);
+    const top = Number(this.H.passTop) || 1120;
+    const wrap = h('div', 'hbp-wrap'); wrap.style.top = top + 'px';
+    const el = h('div', 'hbp');
+    el.appendChild(avatarEl(o.avatarUrl, o.name));
+    const col = h('div'); col.style.cssText = 'display:flex;flex-direction:column;min-width:0';
+    col.append(h('div', 'k', 'GOLD BOARDING PASS'), h('div', 'n', at(o.name, 16)), h('div', 'x', 'FRONT OF THE LINE ✈'));
+    el.append(col, h('div', 'stub', '🌷'));
+    wrap.appendChild(el); this.root.appendChild(wrap);
+    this.stats.passes++;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    this._sfx('chime');
+    const hold = o.fast ? 0.9 : 1.5;
+    return wait((0.55 + hold) * 1000).then(() => { el.classList.remove('on'); el.classList.add('off'); return wait(380); }).then(() => { wrap.remove(); return true; });
   }
 
   update() { /* CSS-driven; kept for the shared contract */ }
@@ -396,12 +542,14 @@ export class Hud {
    * @param o { name, avatarUrl, gift='Rose', icon?, text? (default "+1" for Rose, "sent <gift>" otherwise), count? }
    */
   mention(o = {}) {
+    if (this.notesOn) return;                // the bottom note (onGift → note) is the one notification per gift
     const gift = o.gift || 'Rose';
     const rose = normGiftName(gift) === 'rose';
     this._pop({ kind: rose ? 'rose' : 'gift', key: `${o.name}|${normGiftName(gift)}`, o: { ...o, gift }, dur: Number(this.H.mentionSeconds) || 1.5 });
   }
   /** a streak counter on the sender's pop ("x12!"), growing; starts a pop if none is showing */
   combo({ name, avatarUrl, count = 2, gift = 'Rose' } = {}) {
+    if (this.notesOn) return this.note({ name, avatarUrl, gift, set: count });
     const key = `${name}|${normGiftName(gift)}`;
     const live = this.popLive.find((p) => p.key === key && !p.leaving);
     if (live) {
@@ -414,6 +562,7 @@ export class Hud {
   }
   /** small thank-you pop (1-99 coins) or a big gold banner with confetti (100+). Never more than 2 small ones visible. */
   thanks(o = {}) {
+    if (this.notesOn) return Promise.resolve(true);    // the bottom note already said it
     const coins = Number(o.coins) || 0;
     if (coins >= 100 && this.H.bigThanks === true) return this._banner('thanks', o);
     this._pop({ kind: 'thanks', key: `t|${o.name}|${normGiftName(o.gift)}`, o, dur: 2.2 });
@@ -474,6 +623,7 @@ export class Hud {
   // ── ROSA: SKIPPED THE QUEUE + is coming in! + PENDING card ───────────────────────────────────────────────────────
   /** full-width pink banner "@name / SKIPPED THE QUEUE!" with a petal burst. Queued; resolves when it has left. */
   skipQueue(o = {}) {
+    if (this.notesOn) return this.boardingPass(o);
     if (this.H.rosaBanner === true) return this._banner('rosa', o);
     // simple: the same one short pop as every gift ("@name sent a Rosa · SKIPS THE LINE!")
     this._pop({ kind: 'gift', key: `${o.name}|rosa-skip`, o: { ...o, gift: o.gift || 'Rosa', icon: 'rosa', text: `${cut(o.gift || 'Rosa', 12)} · SKIPS THE LINE!` }, dur: Number(this.H.mentionSeconds) || 1.5 });

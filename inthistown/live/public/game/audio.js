@@ -7,6 +7,8 @@ import { SpeechQueue, GiftThanks } from './speechqueue.js';
 // "click for sound" hint until the first click/key.
 
 const HUSS_URLS = ['/audio/sfx/huss_1.wav', '/audio/sfx/huss_2.wav', '/audio/sfx/huss_3.wav'];
+/** the 0.6 s "in this town" sting (from the trend video), played right before Gus's answer now and then (stings.js) */
+const STING_URL = '/sfx/in_this_town.wav';
 
 /**
  * Sound defaults (config.json "sound"; every key optional). CALM by default — the streamer: "some of the sound effects
@@ -24,12 +26,14 @@ const HUSS_URLS = ['/audio/sfx/huss_1.wav', '/audio/sfx/huss_2.wav', '/audio/sfx
  *   stingerWait a stamp / HUSS waits up to this many seconds for the voice to finish, else it is skipped (default 4)
  *   emoteSfx    the emotes' little sounds (false by default: the dance moves are silent)
  *   keyClicks   key clicks while a comment types out (false by default)
+ *   voiceWait   NO sound effect plays while ANY voice speaks: it waits up to this many seconds for the voice to end,
+ *               else it is skipped as stale (default 2; the stamp waits stingerWait). One quiet ambient bed may play.
  * Big gift moments (Rosa, VIP, party, jailbreak, money rain, nuke) play ONE sound each: they open a "moment" (see
  * moment()) that keeps every other effect quiet while it runs.
  */
 export const SOUND_DEFAULTS = {
   volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7,
-  duck: 0.2, repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false,
+  duck: 0.2, repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false, voiceWait: 2,
 };
 /** the sound effects that may interrupt the "one at a time" spacing (the gate's verdict) but never a voice */
 const STINGERS = new Set(['stamp']);
@@ -52,7 +56,9 @@ export class Sound {
     this.lastCue = new Map(); this.lastAny = -Infinity; this.lastHuss = -Infinity; this.hussIdx = 0;
     this.momentUntil = -Infinity; this.momentName = ''; this._bypass = 0;
     this.voiceSrc = null;
-    this.stats = { played: 0, suppressed: 0, huss: 0, hussSkipped: 0 };
+    this.stats = { played: 0, suppressed: 0, huss: 0, hussSkipped: 0, sting: 0 };
+    this.stingBuf = null;
+    this.activeNodes = 0;          // audio sources playing right now (soak log: must stay flat)
     // every named effect goes through cue(): spacing, repeats, moments, ducking, stingers wait for the voice
     for (const name of SOUND_CUES) {
       const orig = this[name].bind(this);
@@ -76,9 +82,8 @@ export class Sound {
     this.sfxBus = this.ctx.createGain();
     this.sfxBus.gain.value = this._sfxLevel();
     this.sfxBus.connect(this.master);
-    this.hussBufs = await Promise.all(HUSS_URLS.map(async (u) => {
-      try { const b = await (await fetch(u)).arrayBuffer(); return await this.ctx.decodeAudioData(b); } catch { return null; }
-    }));
+    const load = async (u) => { try { const b = await (await fetch(u)).arrayBuffer(); return await this.ctx.decodeAudioData(b); } catch { return null; } };
+    [this.hussBufs, this.stingBuf] = await Promise.all([Promise.all(HUSS_URLS.map(load)), load(STING_URL)]);
   }
   _sfxLevel() { const S = this.S; return Math.max(0, Math.min(1, Number(S.sfxVolume ?? 0.45))) * (this.speaking ? Math.max(0, Math.min(1, Number(S.duck ?? 0.2))) : 1); }
   /** the speech queue tells us when a voice starts / stops: effects duck under it */
@@ -103,12 +108,13 @@ export class Sound {
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
     s.connect(g).connect(this.master);
-    s.onended = () => { if (this.voiceSrc === s) this.voiceSrc = null; onEnd && onEnd(); };
+    this.activeNodes++;
+    s.onended = () => { this.activeNodes--; try { g.disconnect(); } catch { /* gone */ } if (this.voiceSrc === s) this.voiceSrc = null; onEnd && onEnd(); };
     this.voiceSrc = s;
     s.start();
     return s;
   }
-  stopVoice() { const v = this.voiceSrc; this.voiceSrc = null; if (v) { try { v.onended = null; v.stop(); } catch { /* already done */ } } }
+  stopVoice() { const v = this.voiceSrc; this.voiceSrc = null; if (v) { try { const f = v.onended; v.onended = null; v.stop(); f && f(); } catch { /* already done */ } } }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
   setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : (this.S.volume ?? 0.9); }
 
@@ -128,8 +134,22 @@ export class Sound {
     if (!bypass && !prio && t < this.momentUntil) return skip('moment:' + this.momentName);
     if (!bypass && t - (this.lastCue.get(name) ?? -Infinity) < Number(S.repeatGap ?? 2)) return skip('repeat');
     if (!bypass && !prio && t - this.lastAny < Number(S.minGap ?? 0.6)) return skip('crowded');
-    if (sting && this.speaking) return this._afterSpeech(name, fn);
+    // no sound effect over a voice: the stamp waits stingerWait for it, everything else voiceWait (else skipped)
+    if (this.speaking) return this._afterSpeech(name, fn, sting ? Number(S.stingerWait ?? 4) : Number(S.voiceWait ?? 2));
     return this._play(name, fn);
+  }
+  /** run `run` as soon as no voice speaks (polls every 60 ms), or skip it after `wait` s (stale) */
+  _whenQuiet(name, run, wait) {
+    const until = this.now() + Math.max(0, wait);
+    audioLog({ type: 'sfx-wait', name });
+    let tries = Math.ceil(Math.max(0, wait) / 0.06) + 5;
+    const poll = () => {
+      if (!this.speaking) return run();
+      if (this.now() >= until || --tries <= 0) { this.stats.suppressed++; audioLog({ type: 'sfx-skip', name, why: 'voice-still-talking' }); return; }
+      setTimeout(poll, 60);
+    };
+    setTimeout(poll, 60);
+    return true;
   }
   _play(name, fn) {
     const t = this.now();
@@ -173,6 +193,8 @@ export class Sound {
   /** play `fn` as the current moment's ONE sound (it may contain any named effects) */
   signature(label, fn) {
     if (!this.sfxOn) return false;
+    // never over a voice: the moment's sound waits (voiceWait) for the line to end, else it is skipped
+    if (this.speaking) return this._whenQuiet('signature:' + String(label || ''), () => this.signature(label, fn), Number(this.S.voiceWait ?? 2));
     this._bypass++;
     try { audioLog({ type: 'signature', name: String(label || '') }); fn(); } catch { /* audio optional */ } finally { this._bypass--; }
     return true;
@@ -182,8 +204,36 @@ export class Sound {
     if (!this.ctx || !buf) return;
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    s.connect(g).connect(dest || this.sfxOut); s.start(this.ctx.currentTime + when);
+    s.connect(g).connect(dest || this.sfxOut); this._track(s, g); s.start(this.ctx.currentTime + when);
+    return s;
   }
+  /** count a playing source and free its graph when it ends (the soak log watches activeNodes) */
+  _track(src, ...nodes) {
+    this.activeNodes++;
+    const prev = src.onended;
+    src.onended = (e) => { this.activeNodes--; for (const n of nodes) { try { n.disconnect(); } catch { /* gone */ } } try { src.disconnect(); } catch { /* gone */ } if (prev) prev(e); };
+  }
+  /**
+   * The "in this town" sting (stings.js decides when): played at sfx.townStingVolume (0.9) of the effects bus. It
+   * ducks nothing and never plays over a voice (the caller only asks while nobody speaks). Resolves when it has ended
+   * (at once when there is no audio / no clip).
+   */
+  playTownSting() {
+    const buf = this.stingBuf;
+    if (!this.ctx || !buf || !this.sfxOn || this.muted || this.speaking) { audioLog({ type: 'sfx-skip', name: 'townSting', why: !buf ? 'no-clip' : this.speaking ? 'voice' : 'off' }); return Promise.resolve(false); }
+    const vol = Math.max(0, Math.min(1, Number(this.cfg.sfx?.townStingVolume ?? 0.9)));
+    return new Promise((resolve) => {
+      const s = this._buf(buf, 0, vol, 1);
+      this.stats.sting++; this.lastAny = this.now();
+      audioLog({ type: 'sfx', name: 'townSting', dur: buf.duration });
+      let done = false;
+      const end = () => { if (done) return; done = true; audioLog({ type: 'sfx-end', name: 'townSting' }); resolve(true); };
+      if (s) { const prev = s.onended; s.onended = (e) => { prev && prev(e); end(); }; }
+      setTimeout(end, (buf.duration + 0.4) * 1000);       // safety net
+    });
+  }
+  /** seconds of the town sting clip (0 when not loaded) */
+  get stingSec() { return this.stingBuf ? this.stingBuf.duration : 0; }
   /**
    * HUSS — at most ONE every `hussEvery` seconds (20 by default), never stacked: a call inside that window is skipped.
    * Plays one short take (hussStyle 'one') or the old triplet ('triplet'). Waits for a voice to finish (never on top
@@ -217,7 +267,7 @@ export class Sound {
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.sfxOut); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g).connect(this.sfxOut); this._track(o, g); o.start(t); o.stop(t + dur + 0.05);
   }
   _noise({ dur = 0.2, gain = 0.2, when = 0, freq = 2000, q = 1, type = 'bandpass' } = {}) {
     if (!this.ctx || !this.sfxOn) return;
@@ -227,7 +277,7 @@ export class Sound {
     const s = this.ctx.createBufferSource(); s.buffer = b;
     const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    s.connect(f).connect(g).connect(this.sfxOut); s.start(t);
+    s.connect(f).connect(g).connect(this.sfxOut); this._track(s, f, g); s.start(t);
   }
   ding() { this._tone({ type: 'triangle', f0: 1320, dur: 0.5, gain: 0.25 }); this._tone({ type: 'triangle', f0: 1760, dur: 0.6, gain: 0.18, when: 0.09 }); }
   pop() { this._tone({ type: 'sine', f0: 600, f1: 1200, dur: 0.09, gain: 0.25 }); }
@@ -262,7 +312,8 @@ export class Sound {
 export const SPEAK_DEFAULTS = {
   comments: true,     // the viewer's comment, in their own voice
   gus: true,          // Gus's / Cousin Dez's "In this town…" answer (with the verdict at the end)
-  thanks: true,       // "Thanks for the gift, <name>!" (max one per gifter per 10 s, merged, dropped while busy)
+  thanks: true,       // "Thank you for the gift, <name>!" (merged, calm moments only, max one line per 20 s, never under spam)
+  rosa: true,         // the reader's short "<name> skipped the queue!" (only when nobody is talking)
   verdict: false,     // a separate "ACCEPTED!" / "DENIED!" call-out on top of Gus's answer
   banners: false,     // gift banners read aloud ("VIP coming through!", "Make it rain!", "Nuke incoming!", "skipped the queue")
   jail: false,        // "Keep it nice, chat!"
@@ -339,15 +390,21 @@ export class Narrator {
       pickVoice();
       this.synth.addEventListener?.('voiceschanged', pickVoice);
     }
+    this.calm = null;           // game.js: () => true when no gate turn is talking (thanks / quiet lines wait for it)
     if (this.announcer) {
       this.thanks = new GiftThanks((line) => this.say(line, { prio: 'thanks' }), {
-        perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2, gapSec: Number(cfg.tts?.thanksGap ?? 5),
-        isBusy: () => this.queue.isBusy,
+        perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2, gapSec: Number(cfg.tts?.thanksGap ?? 20),
+        waitSec: Number(cfg.tts?.thanksWait ?? 15), spamCount: Number(cfg.tts?.thanksSpam ?? 6), spamSec: 10,
+        isBusy: () => this.queue.isBusy, isCalm: () => (this.calm ? !!this.calm() : true),
       });
     }
   }
   _onQueue(e) {
-    if (e.type === 'start') this.sound?.setSpeaking?.(true);
+    if (e.type === 'start') {
+      this.sound?.setSpeaking?.(true);
+      // windows engine: fetch the NEXT lines' WAVs while this one plays (no gap between comment → Gus → verdict)
+      try { for (const it of this.queue.items.slice(0, 2)) it.opts?.__voice?.prepare?.(it.text, it.opts); } catch { /* optional */ }
+    }
     if (e.type === 'idle') this.sound?.setSpeaking?.(false);
     audioLog({ type: 'speech-' + e.type, voice: e.voice, text: e.text, pending: e.pending });
   }
@@ -403,10 +460,17 @@ export class Narrator {
       poll();
     });
   }
-  setEnabled(on) { this.enabled = !!on && (this.engine === 'windows' || !!this.synth); if (!this.enabled) this.stop(); }
-  stop() {
+  setEnabled(on) { this.enabled = !!on && (this.engine === 'windows' || !!this.synth); if (!this.enabled) this.stop({ all: true }); }
+  /**
+   * Stop THIS voice: its waiting lines are dropped and its line playing now is cut. A viewer's gate comment (a
+   * protected line) is never cut by another voice stopping (number one rule) — only { all: true } (the host's SKIP,
+   * TTS switched off) stops everything.
+   */
+  stop({ all = false } = {}) {
+    const q = this.queue, mine = (x) => !!x && (all || (x.voice === this.key && !x.protect));
+    for (const x of [...q.items]) if (mine(x)) q._drop(x);
+    if (q.current && !mine(q.current)) return;           // someone else (e.g. a viewer's comment) is speaking: leave it
     this.gen++;
-    this.queue.clear();
     try { this.synth && this.synth.cancel(); } catch { /* ignore */ }
     try { this.clip && this.clip.stop(); } catch { /* ignore */ }
     this.clip = null;
@@ -431,6 +495,8 @@ export class Narrator {
   }
   /** estimated seconds to read `text` aloud */
   static estimate(text) { return 0.6 + String(text).length * 0.062; }
+  /** how long `text` takes at `rate`, from the MEASURED speaking speed of this machine's voices (chars / s at rate 1) */
+  static duration(text, rate = 1) { return 0.25 + String(text).length / (Narrator.cps * Math.max(0.3, Number(rate) || 1)); }
   /**
    * Queue a line (see speechqueue.js). prio: 'verdict' | 'reply' | 'comment' | 'thanks' (default 'reply');
    * merge: {key, name} merges waiting gift thank-yous. Resolves when spoken or dropped.
@@ -447,46 +513,90 @@ export class Narrator {
     if (!speakOn(this.cfg, kind)) { audioLog({ type: 'speech-muted', kind, text: String(text || '') }); return Promise.resolve(false); }
     return this.say(text, opts);
   }
-  /** a gift arrived from `name`: "Thanks for the gift, <name>!" (merged, max one per gifter per 10 s, dropped when busy) */
+  /** a gift arrived from `name`: "Thank you for the gift, <name>!" (merged, calm moments only — see GiftThanks) */
   thank(name) {
     if (!this.thanks || !speakOn(this.cfg, 'thanks')) return false;
     return this.thanks.add(name);
   }
-  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = null } = {}) {
+  /** a short low-priority line only when NOBODY is talking and the moment is calm (Rosa: "Ava skipped the queue!") */
+  quietSay(kind, text) {
+    if (!speakOn(this.cfg, kind) || !this.enabled) return false;
+    if (this.queue.isBusy || (this.calm && !this.calm())) { audioLog({ type: 'speech-muted', kind, text: String(text || ''), why: 'busy' }); return false; }
+    this.say(text, { prio: 'thanks' });
+    return true;
+  }
+  /**
+   * Speak one line NOW (the queue calls this; one at a time). Hooks for captions that follow the REAL audio:
+   *   onStart({ duration, engine })  the audio actually starts (speechSynthesis 'start' / the WAV starts playing —
+   *                                  after the fetch on the Windows path); duration = WAV length or measured speed
+   *   onBoundary({ charIndex, length }) a word boundary (browser voices that report them)
+   *   onEnd()                        the audio ended (or the safety net fired)
+   */
+  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = null, onStart = null, onBoundary = null, onEnd = null } = {}) {
     const est = Narrator.estimate(text);
-    if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
+    const call = (f, x) => { try { f && f(x); } catch (e) { console.warn('[narrator] hook', e); } };
+    if (!text || !this.enabled) {
+      // no voice: the caption still gets its reading time
+      const d = Math.max(minTime, est * 0.7);
+      call(onStart, { duration: d, engine: 'none' });
+      return new Promise((r) => setTimeout(() => { call(onEnd); r(); }, d * 1000));
+    }
     if (this.engine === 'windows') {
       return new Promise((resolve) => {
         const gen = this.gen;
-        let done = false;
-        const finish = () => { if (!done) { done = true; resolve(); } };
-        setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
+        let done = false, safety = null;
+        const finish = () => { if (!done) { done = true; clearTimeout(safety); audioLog({ type: 'voice-end', voice: this.key }); call(onEnd); resolve(); } };
+        safety = setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
+        const t0 = performance.now();
         this._wav(text, { voiceName, rate: rate ?? this.baseRate }).then((buf) => {
           if (done || gen !== this.gen || !buf) return finish();
           const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
           // viewers: their pitch offset; announcer / Gus / Dez: their own shift (lighter / deeper)
           const shift = Math.max(0.9, Math.min(1.1, Number(wavShift ?? this.baseShift) || 1));
+          const dur = buf.duration / shift;
+          // once it plays, the safety net is the clip's real length
+          clearTimeout(safety); safety = setTimeout(finish, (dur + 1.5) * 1000);
+          audioLog({ type: 'voice-start', voice: this.key, engine: 'windows', dur: Math.round(dur * 100) / 100, fetchMs: Math.round(performance.now() - t0), text: String(text).slice(0, 60) });
+          call(onStart, { duration: dur, engine: 'windows' });
           this.clip = this.sound.playVoice(buf, vol, finish, shift);
         });
       });
     }
     return new Promise((resolve) => {
-      let done = false;
-      const finish = () => { if (!done) { done = true; resolve(); } };
-      const start = performance.now();
+      let done = false, started = 0, safety = null;
+      const r = Number(rate ?? this.baseRate) || 1;
+      const finish = () => {
+        if (done) return; done = true; clearTimeout(safety);
+        audioLog({ type: 'voice-end', voice: this.key });
+        call(onEnd); resolve();
+      };
       try {
         // strictly one voice at a time: anything the browser is still saying (a line that overran its safety timer) stops
         if (this.synth.speaking || this.synth.pending) this.synth.cancel();
         const u = new SpeechSynthesisUtterance(text);
         const own = voiceName && this.synth.getVoices().find((v) => v.name === voiceName);
         if (own) { u.voice = own; u.lang = own.lang; } else if (this.voice) u.voice = this.voice;
-        u.rate = rate ?? this.baseRate; u.pitch = pitch ?? this.basePitch;
+        u.rate = r; u.pitch = pitch ?? this.basePitch;
         u.volume = Math.max(0, Math.min(1, this.cfg.tts.volume ?? 1));
-        u.onend = () => { const el = (performance.now() - start) / 1000; setTimeout(finish, Math.max(0, minTime - el) * 1000); };
+        u.onstart = () => {
+          if (started) return; started = performance.now();
+          const dur = Narrator.duration(text, r);
+          audioLog({ type: 'voice-start', voice: this.key, engine: 'browser', dur: Math.round(dur * 100) / 100, text: String(text).slice(0, 60) });
+          call(onStart, { duration: dur, engine: 'browser' });
+        };
+        u.onboundary = (e) => { if (e && e.name !== 'sentence') call(onBoundary, { charIndex: e.charIndex || 0, length: String(text).length }); };
+        u.onend = () => {
+          // learn this machine's real speaking speed (captions of the next lines follow it)
+          if (started) { const el = (performance.now() - started) / 1000; if (el > 0.8 && text.length > 12) Narrator.cps = Math.max(6, Math.min(30, Narrator.cps * 0.7 + (text.length / Math.max(0.3, el - 0.15) / r) * 0.3)); }
+          const el = (performance.now() - (started || performance.now())) / 1000; setTimeout(finish, Math.max(0, minTime - el) * 1000);
+        };
         u.onerror = finish;
         this.synth.speak(u);
       } catch { finish(); }
-      setTimeout(finish, (est * 1.8 + 2) * 1000);   // safety net: never wait forever
+      // safety net: never wait forever — generous, so a long viewer comment is never cut by it
+      safety = setTimeout(finish, (Narrator.duration(text, r) * 2 + est * 0.5 + 3) * 1000);
     });
   }
 }
+/** measured speaking speed (characters per second at rate 1), learned from real utterances */
+Narrator.cps = 14.5;

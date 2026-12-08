@@ -2,10 +2,16 @@
 //
 // requestAnimationFrame on the creator's GPU (not the deterministic timeline renderer the episodes use):
 //   fonts → config → renderer/camera → world → game → websocket → loop.
-// Performance knobs (config.graphics or URL): maxPixelRatio (default 1), renderScale, shadows, bloom, antialias.
+// Performance knobs (config.graphics or URL): preset (low | normal | high, ?preset=), maxFps (30), autoLow, maxPixelRatio,
+// renderScale, shadows (off: cheap blob shadows instead), bloom, antialias, fxScale, skinned characters.
+// AUTO QUALITY STEP-DOWN (graphics.autoLow, default on; ?autolow=0 turns it off): when the average frame rate stays under
+// min(40, 0.85 × maxFps) for 4 s, the overlay switches to the LOW preset live (shadows off, renderScale 0.8,
+// fxScale 0.5, 10 citizens); still slow after another 6 s → renderScale 0.7. It never steps back up.
 
 import * as THREE from 'three';
-import { loadConfig } from './config.js';
+import { loadConfig, LOW_PRESET } from './config.js';
+import { CHARACTER_OPTIONS } from '/src/characters.js';
+import { BlobShadows } from './blobs.js';
 import { buildWorld, GATE_Z } from './world.js';
 import { UI } from './ui.js';
 import { Sound, Narrator } from './audio.js';
@@ -21,6 +27,8 @@ async function boot() {
   try { await Promise.race([Promise.all([document.fonts.load('80px "ITT Luckiest"'), document.fonts.load('900 40px "ITT Nunito"')]), new Promise((r) => setTimeout(r, 3000))]); } catch { /* fall back */ }
   const cfg = await loadConfig();
   const q = new URLSearchParams(location.search);
+  // one SkinnedMesh per character (≈1-2 draw calls each instead of ~13): the line, the town and Gus stay cheap
+  CHARACTER_OPTIONS.skinned = cfg.graphics.skinned !== false;
   if (q.get('bg')) document.body.style.background = q.get('bg');
 
   // ── renderer ──
@@ -38,6 +46,8 @@ async function boot() {
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   const world = buildWorld({ renderer, cfg });
+  // soft round blob shadows under every character when real shadows are off (one instanced draw call)
+  const blobs = new BlobShadows(world.scene, { max: 64, enabled: !cfg.graphics.shadows && cfg.graphics.blobShadows !== false });
   // TikTok safe zone (config overlay.safeTop / safeBottom, px of the 1920 px stage): help, banners and chips stay inside
   const st = document.documentElement.style;
   st.setProperty('--safe-top', (Number(cfg.overlay.safeTop) || 150) + 'px');
@@ -101,6 +111,19 @@ async function boot() {
   window.__overlay = {
     game, world, ui, camera, cfg, narrator, sound, renderer,
     inject(m) { if (game.mode === 'live' && m.type !== 'control') { console.warn('[overlay] refusing to inject test events during a real LIVE'); return false; } game.handle(m); return true; },
+    /** the auto quality step: 0 = as configured, 1 = LOW preset, 2 = LOW + renderScale 0.7 */
+    quality: () => QA.step,
+    blobs,
+    /** perf / leak numbers (test/perf_soak.mjs): renderer.info, scene objects, DOM nodes, tweens, particles, audio nodes */
+    stats() {
+      let n = 0; world.scene.traverse(() => { n++; });
+      const i = renderer.info;
+      return { fps: QA.fps, calls: i.render.calls, tris: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
+        programs: i.programs ? i.programs.length : 0, sceneObjects: n, dom: document.getElementsByTagName('*').length,
+        heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
+        tweens: (game.gifts?.tweens?.length || 0) + (game.town?.tw?.list?.length || 0) + (game.spect?.tw?.list?.length || 0),
+        particles: game.gifts?.fx?.count?.() || 0, audioNodes: sound.activeNodes ?? null, quality: QA.step };
+    },
   };
 
   net.start();
@@ -110,6 +133,46 @@ async function boot() {
   setTimeout(() => document.getElementById('loading').remove(), 700);
   const debug = q.get('debug') === '1';
   let last = performance.now(), t = 0, frames = 0, fpsT = 0;
+  // frame cap (graphics.maxFps, default 30): a frame is drawn only when its time has come (the rest of the rAF ticks
+  // return at once), so a 144 Hz monitor doesn't render 144 frames a second of a 30 fps-looking cartoon
+  const maxFps = Math.max(15, Math.min(240, Number(cfg.graphics.maxFps) || 30));
+  const minGap = 1000 / maxFps - 1.5;
+  // auto low: frame times of drawn frames in a 1 s window, averaged over 4 windows
+  const QA = { step: 0, fps: 0, win: [], frames: 0, t0: performance.now(), slowSince: 0, stepAt: 0 };
+  const lowAt = Math.min(40, maxFps * 0.85);
+  function stepDown() {
+    const G = cfg.graphics;
+    if (QA.step === 0) {
+      Object.assign(G, { shadows: false, blobShadows: true, renderScale: Math.min(G.renderScale || 1, LOW_PRESET.renderScale),
+        fxScale: Math.min(G.fxScale ?? 1, LOW_PRESET.fxScale) });
+      cfg.timings.maxCitizensShown = Math.min(cfg.timings.maxCitizensShown || 14, LOW_PRESET.maxCitizensShown);
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.enabled = false;
+        world.scene.traverse((o) => { if (o.isLight) o.castShadow = false; if (o.material) { const m = Array.isArray(o.material) ? o.material : [o.material]; for (const x of m) x.needsUpdate = true; } });
+      }
+      blobs.setEnabled(true);
+      if (game.gifts?.fx) game.gifts.fx.scale = G.fxScale;
+      if (game.spect?.fx) game.spect.fx.scale = G.fxScale;
+      try { game.trimCitizens?.(); } catch { /* optional */ }
+    } else {
+      cfg.graphics.renderScale = Math.min(cfg.graphics.renderScale, 0.7);
+    }
+    QA.step++; QA.stepAt = performance.now();
+    resize();
+    console.info(`[overlay] auto quality: step ${QA.step} (avg ${QA.fps} fps < ${lowAt.toFixed(0)}) → renderScale ${cfg.graphics.renderScale}, shadows ${cfg.graphics.shadows ? 'on' : 'off'}`);
+  }
+  function measure(now) {
+    QA.frames++;
+    if (now - QA.t0 < 1000) return;
+    const f = QA.frames * 1000 / (now - QA.t0); QA.frames = 0; QA.t0 = now;
+    if (document.hidden) { QA.win.length = 0; return; }        // a hidden tab is throttled: not a slow PC
+    QA.win.push(f); if (QA.win.length > 4) QA.win.shift();
+    QA.fps = Math.round(QA.win.reduce((a, b) => a + b, 0) / QA.win.length);
+    if (cfg.graphics.autoLow === false || QA.step >= 2 || QA.win.length < 4) return;
+    if (now - QA.stepAt < (QA.step ? 6000 : 4000)) return;   // after a step: give the new settings a few seconds
+    if (QA.fps < lowAt) { stepDown(); QA.win.length = 0; }
+  }
+  let lastDraw = 0;
   // ── camera shots (config camera.*): wide town shot, or a close cinematic shot of the visitor + Gus at the desk.
   // game.camFocus follows who is speaking: 'message' (the visitor's comment), 'gus' (his answer), 'avatar' (the verdict)
   const CC = cfg.camera || {};
@@ -121,7 +184,8 @@ async function boot() {
     wide: S([0.75, 2.1, 5.6], [0.0, 2.4, -6], 62),                // gifts / party / VIP / Rosa: room for the spectacle
     gate: S([0.55, 1.6, 1.9], [-0.85, 1.45, -3.0], 50),           // two-shot: Gus at his desk + the applicant, street behind
     message: S([0.5, 1.55, 1.0], [-0.5, 1.5, -2.6], 48),          // the viewer's line (applicant big, Gus at the left)
-    gus: S([0.15, 1.65, -0.35], [-1.75, 1.5, -3.65], 44),         // over the applicant's shoulder onto Gus at the desk
+    viewer: S([0.55, 1.55, 0.75], [-0.4, 1.45, -2.55], 46),       // TURN-TAKING: two-shot favouring the viewer while their comment is read
+    gus: S([-0.25, 1.62, -1.15], [-1.75, 1.55, -3.65], 40),       // Gus in close-up over the applicant's shoulder while he answers
     avatar: S([0.6, 1.6, 1.1], [-0.35, 1.5, -2.6], 44),           // the verdict: close on the applicant (Gus at the left)
   };
   window.__overlay.shots = SH;   // test hook: framing checks
@@ -129,8 +193,10 @@ async function boot() {
   let camFov = SH.none.fov;
   function shotFor() {
     if (CC.cinematic === false) return game.current ? 'gate' : 'none';
-    if (game.gifts.running || game.partyOn || game.rosaBusy) return 'wide';
     const T = game.current;
+    // gifts never take the camera off a turn that is being read / answered: the 3D effect plays in that shot
+    const turnLive = T && !T.cancelled && T.phase !== 'walk' && !T.verdictShown;
+    if ((game.gifts.running || game.partyOn || game.rosaBusy) && !turnLive) return 'wide';
     if (!T || T.phase === 'walk') return 'none';
     if (T.verdictShown && T.outcome && T.outcome !== 'accept') return 'wide';   // the launch / jail needs the sky
     const f = game.camFocus;
@@ -140,6 +206,9 @@ async function boot() {
   const safe = (name, fn) => { try { fn(); } catch (e) { const n = (stageErr.get(name) || 0) + 1; stageErr.set(name, n); if (n <= 3) console.error(`[overlay] ${name} failed`, e); } };
   function frame(now) {
     requestAnimationFrame(frame);
+    if (now - lastDraw < minGap) return;          // frame cap
+    lastDraw = now;
+    measure(now);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
     // every stage is guarded: one broken effect must never freeze the picture (the old "stays white" bug)
     safe('builds', () => pumpBuilds(game.current ? 8 : 12));
@@ -157,6 +226,7 @@ async function boot() {
       game.gifts.applyCamera(camera, camLook, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
       if (game.town) game.town.applyCamera(camera);  // stamp / launcher kicks
     });
+    safe('blobs', () => blobs.update(game));
     safe('tags', () => { ui.avoidRects = game.performerRects(); ui.update(camera, game.moreInfo()); });
     if (composer) composer.render(); else renderer.render(world.scene, camera);
     if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }

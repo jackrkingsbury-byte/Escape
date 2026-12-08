@@ -214,8 +214,9 @@ export class Town {
     // ── bulbs round the arch sign + down the door posts
     if (F.bulbs !== false) {
       const pts = [];
-      for (let i = 0; i < 9; i++) { const x = -1.55 + i * 3.1 / 8; pts.push(V(x, 4.3, front - 0.1), V(x, 3.27, front - 0.1)); }
-      for (let i = 0; i < 6; i++) { const y = 0.55 + i * 0.5; pts.push(V(-GATE_HALF - 0.12, y, front + 0.02), V(GATE_HALF + 0.12, y, front + 0.02)); }
+      // (the light arch: bulbs along the crossbar and up both slim posts)
+      for (let i = 0; i < 11; i++) { const x = -2.1 + i * 4.2 / 10; pts.push(V(x, 5.3, GATE_Z + 0.68)); }
+      for (let i = 0; i < 9; i++) { const y = 0.6 + i * 0.55; pts.push(V(-2.35, y, GATE_Z + 0.68), V(2.35, y, GATE_Z + 0.68)); }
       const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.085, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), pts.length);
       const M4 = new THREE.Matrix4();
       pts.forEach((p, i) => { m.setMatrixAt(i, M4.makeTranslation(p.x, p.y, p.z)); m.setColorAt(i, new THREE.Color('#fff2c0')); });
@@ -233,7 +234,7 @@ export class Town {
         const geo = new THREE.PlaneGeometry(1.25, 0.78, 10, 2); geo.translate(0.625, 0, 0);
         const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texOf(c), side: THREE.DoubleSide, roughness: 0.8 }));
         const s = i ? 1 : -1;
-        mesh.position.set(s * (GATE_HALF + 0.65), 4.8 + 2.65 + 0.12, GATE_Z); if (s < 0) mesh.rotation.y = Math.PI;
+        mesh.position.set(s * 2.35, 7.0, GATE_Z + 0.55); if (s < 0) mesh.rotation.y = Math.PI;   // on top of the arch posts
         mesh.castShadow = false; g.add(mesh);
         return { mesh, base: Float32Array.from(geo.attributes.position.array), s };
       });
@@ -347,7 +348,10 @@ export class Town {
   buildDesk() {
     const g = new THREE.Group(); g.name = 'GusDesk';
     const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, ...o });
-    const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+    // the static desk parts are MERGED into one vertex-coloured mesh (1 draw call instead of 8)
+    const parts = [];
+    const box = (w, h, d, m, x, y, z) => { const geo = new THREE.BoxGeometry(w, h, d); geo.translate(x, y, z); paint(geo, m.color); parts.push(geo); return null; };
+    const paint = (geo, col) => { const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
     const W = 1.7, H = 1.02, Dp = 0.78;
     box(W + 0.12, 0.12, Dp + 0.12, S('#d9954f'), 0, H, 0);                       // top
     box(W, H - 0.06, 0.1, S('#22b864'), 0, (H - 0.06) / 2, Dp / 2 - 0.02);       // painted front panel
@@ -362,7 +366,11 @@ export class Town {
     const stack = new THREE.Group(); stack.position.set(-0.55, H + 0.06, -0.05); g.add(stack);
     for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.32), paperM); s.position.y = i * 0.027; s.rotation.y = rand(-0.12, 0.12); stack.add(s); }
     box(0.3, 0.05, 0.2, S('#c8102e'), 0.62, H + 0.085, -0.15);
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.16, 12), S('#ffffff')); cup.position.set(0.7, H + 0.14, 0.18); g.add(cup);
+    { const cg = new THREE.CylinderGeometry(0.07, 0.06, 0.16, 12).toNonIndexed(); cg.translate(0.7, H + 0.14, 0.18); paint(cg, new THREE.Color('#ffffff')); parts.push(cg); }
+    const merged = mergeGeometries(parts.map((x) => (x.index ? x.toNonIndexed() : x)), false);
+    const deskMesh = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.6 }));
+    deskMesh.castShadow = true; deskMesh.receiveShadow = true; deskMesh.name = 'deskBody'; g.add(deskMesh);
+    for (const x of parts) x.dispose();
     // the form that gets stamped
     const form = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.36), S('#fffaf0', { roughness: 0.95 }));
     form.rotation.x = -Math.PI / 2; form.position.set(0.02, H + 0.062, 0.12); g.add(form);

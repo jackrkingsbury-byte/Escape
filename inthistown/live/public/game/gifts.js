@@ -30,8 +30,9 @@ import { Actor } from './actors.js';
 import { viewerSpec } from './avatar.js';
 import { cleanForDisplay, cleanForSpeech } from './text.js';
 import { GATE_Z, GATE_HALF, JUDGE, TERRACE_H, GUS_POS, GUS_YAW } from './world.js';
-import { routeGift, routeMap, helpLine, EFFECTS, EFFECT_LABEL, MAJOR, NUKES, DEFAULT_GIFT_ROUTES } from './giftroutes.js';
+import { routeGift, routeMap, helpLine, EFFECTS, EFFECT_LABEL, MAJOR, NUKES, DEFAULT_GIFT_ROUTES, normGiftName } from './giftroutes.js';
 import { GiftSfx } from './sfx.js';
+import { gusSpec } from './gusoutfit.js';
 import {
   Particles, ScreenFx, CameraFx, makeBomb, makeMoneyCannon, makeIceCream, makeCrown, makeHammer, makeGG, makeSoot, makeBeam,
   makeStatue, makeDiscoBall, heartSprite, starSprite, labelTexture, V, rand, clamp, easeOutBack, vfxTexture,
@@ -163,6 +164,11 @@ export class GiftDirector {
     this.fx = new Particles(scene, camera);
     this.fx.scale = (cfg.graphics && cfg.graphics.fxScale) || 1;
     this.screen = new ScreenFx();
+    // big gift HEADLINES ("MAKE IT RAIN!", "DISCO TOWN!") only when cfg.hud.giftHeadlines is on: by default the one
+    // bottom note is the gift's text, and the 3D effect is the show (the headline's object is still returned)
+    if (this.g.cfg?.hud?.giftHeadlines !== true && this.g.cfg?.hud?.notes !== false) {
+      this.screen.headline = () => ({ out() { return Promise.resolve(); }, set() {}, el: null });
+    }
     this.cam = new CameraFx();
     this.major = [];             // waiting MAJOR jobs
     this.running = null;         // the MAJOR job playing now
@@ -214,7 +220,16 @@ export class GiftDirector {
     };
     // ONE spoken thank-you per gifter (audio.js Narrator.thank): "Thanks for the gift, <name>!" — never names the gift,
     // merged when several arrive together, max one per gifter per 10 s, dropped while anyone is talking
-    if (!m.host) this.g.narrator?.thank?.(cleanForSpeech(v.display, 24));
+    // (a Rosa's short "<name> skipped the queue!" is said by game.js runRosas, only when nobody is talking)
+    if (!m.host && !route.effects.includes('skipLine')) this.g.narrator?.thank?.(cleanForSpeech(v.display, 24));
+    // ONE small bottom note per gift (hud.note): "🌹 Ava sent a Rose · +1", "🌷 Ben skipped the line!". The same sender +
+    // gift combines into the showing note with an in-place count. The 3D effects below still play.
+    if (this.g.hud?.notesOn) {
+      const nk = route.effects.includes('vipEntry') ? 'vip' : route.effects.includes('skipLine') ? 'rosa'
+        : normGiftName(gname) === 'rose' || route.effects.every((e) => e === 'skipAhead' || e === 'mention') && /rose/i.test(gname) ? 'rose' : 'gift';
+      try { this.g.hud.note({ name: v.display, avatarUrl: v.avatar || null, gift: gname, kind: nk, count }); } catch (e) { console.warn('[gifts] note', e); }
+      thanks.shown = true;                       // the note IS the thank-you on screen
+    }
     // Rose / Rosa / mention pops ARE their thank-you (hud.mention / hud.rosa): no extra banner for them
     if (route.effects.every((e) => e === 'skipAhead' || e === 'skipLine' || e === 'mention')) thanks.shown = true;
     thanks.hud = { name: v.display, avatarUrl: v.avatar || null, gift: gname, count, coins: route.total };
@@ -248,12 +263,14 @@ export class GiftDirector {
     if (this.guard) this.guard.update(dt, this.g.camera.position);
     if (this.builder) this.builder.update(dt, this.g.camera.position);
     // (a tween may start another tween while it runs: those land in the fresh array and are kept)
-    const running = this.tweens; this.tweens = [];
-    const keep = running.filter((f) => { try { return !f(dt); } catch (e) { console.error('[gifts] tween', e); return false; } });
-    this.tweens = keep.concat(this.tweens);
+    if (this.tweens.length) {
+      const running = this.tweens; this.tweens = [];
+      const keep = running.filter((f) => { try { return !f(dt); } catch (e) { console.error('[gifts] tween', e); return false; } });
+      this.tweens = this.tweens.length ? keep.concat(this.tweens) : keep;
+    }
     // props stuck to bones (re-parented if a character gets rebuilt, e.g. into the gold millionaire suit)
     const now = this.g.clock;
-    this.attach = this.attach.filter((x) => {
+    if (this.attach.length) this.attach = this.attach.filter((x) => {
       if (x.a.dead || now > x.until) { x.obj.removeFromParent(); x.onEnd && x.onEnd(); return false; }
       const bone = x.a.ch && x.a.ch.joints[x.bone];
       if (bone && x.obj.parent !== bone) bone.add(x.obj);
@@ -269,7 +286,10 @@ export class GiftDirector {
       }
     }
     // UP NEXT chips
-    this.screen.setNext(this.major.map((j) => ({ name: j.name, nuke: NUKES.has(j.effect), icon: NUKES.has(j.effect) ? '💣' : j.effect === 'moneyRain' ? '💸' : '🌹' })));
+    if (this.major.length !== this._nextLen || this.major[0] !== this._next0) {      // (only when the queue changed: no arrays per frame)
+      this._nextLen = this.major.length; this._next0 = this.major[0];
+      this.screen.setNext(this.major.map((j) => ({ name: j.name, nuke: NUKES.has(j.effect), icon: NUKES.has(j.effect) ? '💣' : j.effect === 'moneyRain' ? '💸' : '🌹' })));
+    }
   }
   /** after main.js placed the camera: shake, punch-in zoom */
   applyCamera(camera, baseLook, realDt) {
@@ -415,7 +435,9 @@ export class GiftDirector {
   /** an effect needs the gate: let a running verdict finish, then the person standing there steps aside */
   async claimGate() {
     const G = this.g;
-    for (let i = 0; i < 120 && G.current && G.current.verdictShown; i++) await this.wait(0.1);
+    // NUMBER ONE RULE: a gift never cuts off a viewer at the gate. The effect waits (up to ~30 s) for the turn to end —
+    // the comment is read in full and Gus answers — and only then takes the gate.
+    for (let i = 0; i < 300 && G.current && !G.current.cancelled; i++) await this.wait(0.1);
     if (G.current) G.stepAside();
     G.ui.hidePrompt(); G.ui.hideRule(); G.ui.hideBubble();
     // Gus's line about the PREVIOUS gift (rose conveyor: "Gate's open, <last gifter>") must not hang over the next one
@@ -494,14 +516,11 @@ export class GiftDirector {
 
   // ═══════════════════════════════════════ the gate guard ════════════════════════════════════════════════════════
   makeGuard() {
-    const spec = {
-      id: 'gateGuard', skin: '#e0ac69', hair: { style: 'short', color: '#2b1d14' },
-      top: { style: 'suit', color: '#2a3a6b', accent: '#ffd23f', emblem: null }, bottom: { style: 'pants', color: '#1f2a4d' },
-      shoes: '#1d1d22', accessories: ['cap', 'mustache'], capColor: '#2a3a6b', scale: 1.06, build: 1.12, v2: true,
-    };
+    // Gus's look: config gus.outfit 'trend' (default: blue beanie + "in this town!" hoodie) | 'hoodie' | 'officer' (gusoutfit.js)
+    const spec = gusSpec(this.g.cfg?.gus?.outfit || 'trend');
     this.guardSpec = spec;
     const a = new Actor(this.scene, spec, GUARD_POS, { yaw: GUARD_YAW });
-    a.act('crossArms'); a.expr = 'determined';
+    a.act('crossArms'); a.expr = spec.happy ? 'smile' : 'determined';
     return a;
   }
   /** NUKE: the blast launches the guard's cap; it spins up and lands on the street beside him */
@@ -509,8 +528,8 @@ export class GiftDirector {
     const g = this.guard; if (!g || this.capOff) return;
     this.capOff = true;
     const from = this.headPos(g, 0.12);
-    g.rebuild({ ...this.guardSpec, accessories: (this.guardSpec.accessories || []).filter((x) => x !== 'cap') });
-    const cap = makeCap(this.guardSpec.capColor); cap.scale.setScalar(1.2);
+    g.rebuild({ ...this.guardSpec, beanie: false, accessories: (this.guardSpec.accessories || []).filter((x) => x !== 'cap') });
+    const cap = makeCap(this.guardSpec.beanieColor || this.guardSpec.capColor); cap.scale.setScalar(1.2);
     const to = V(GUARD_POS.x - 0.7, 0.03, GUARD_POS.z + 1.25);
     cap.position.copy(from); this.scene.add(cap); this.flyingCap = cap;
     this.tween(1.5, (u) => {
@@ -526,7 +545,7 @@ export class GiftDirector {
     if (this.flyingCap) { this.flyingCap.userData.dispose(); this.flyingCap = null; }
     if (this.guard) this.guard.rebuild(this.guardSpec);
   }
-  guardIdle() { const a = this.guard; a.act('crossArms'); a.expr = 'determined'; a.spin.set(0, 0, 0); a.lift = 0; }
+  guardIdle() { const a = this.guard; a.act('crossArms'); a.expr = this.guardSpec?.happy ? 'smile' : 'determined'; a.spin.set(0, 0, 0); a.lift = 0; }
   /** the guard swoons: heart eyes, leans back dreamily, hearts float up */
   async guardSwoon(dur = 1.6) {
     const a = this.guard; if (!a) return;
@@ -590,7 +609,7 @@ export class GiftDirector {
     if (!job.host && G.gk && G.cfg.ai?.giftLines) this.wait(1.8 * k).then(() => G.gk.giftLine(v, job.gift || 'Rose', 'accept'));
     G.ui.stamp('vip', 'ACCEPTED'); this.wait(1.7 * k).then(() => G.ui.stampOut());
     this.cam.shake(0.35); this.cam.punch(V(0, 1.4, -3.4), 0.16, 0.6 * k);
-    G.sound.stamp(); G.sound.huss(); G.ui.hussWords();
+    G.sound.stamp();
     G.burst(V(0, 4.9, GATE_Z + 1.0), 170);
     this.fx.petals(V(0, 0, JUDGE.z), 80, 1.6, 4.5);
     this.openDoor();
@@ -623,7 +642,7 @@ export class GiftDirector {
     const mine = (this.giftBy.get(key) || 0) + (job.count || 1);
     this.giftBy.set(key, mine);
     const who = String(job.v.display || '').toUpperCase();
-    this.g.ui.chip('rose', `🌹 ${gname} #${n} TONIGHT${mine > 1 ? ` · ${who.length > 12 ? who.slice(0, 11) + '…' : who} ×${mine}` : ''}`, 'rose');
+    if (!this.g.hud?.notesOn) this.g.ui.chip('rose', `🌹 ${gname} #${n} TONIGHT${mine > 1 ? ` · ${who.length > 12 ? who.slice(0, 11) + '…' : who} ×${mine}` : ''}`, 'rose');
     clearTimeout(this._roseT); this._roseT = setTimeout(() => this.g.ui.chip('rose', null), 7000);
   }
   /** ACCEPT entrance: a rose in the teeth and a tango spin */
@@ -700,7 +719,7 @@ export class GiftDirector {
     actors.forEach((a) => { a.faceYaw(0); a.lookCam = true; a.act('cheer', { speed: 1.2 }); a.expr = 'grin'; });
     this.guardSwoon(1.4);
     G.ui.stamp('vip', 'ACCEPTED'); this.wait(1.7).then(() => G.ui.stampOut());
-    this.cam.shake(0.4); G.sound.stamp(); G.sound.huss(); G.ui.hussWords();
+    this.cam.shake(0.4); G.sound.stamp();
     G.burst(V(0, 4.9, GATE_Z + 1.0), 220);
     this.openDoor(); this.crowdCheer(2, 0.14);
     await this.wait(1.8);
@@ -1151,14 +1170,14 @@ export class GiftDirector {
 
   /** every nuke of a combo cracks the gate front more (decals on the towers and the arch; Builder Bob mends them) */
   crackGate(level) {
-    // [x, y, z] on the tower fronts (z -4.24) and the arch beam (z -4.40)
-    const spots = [[-1.75, 1.4, -4.235], [1.85, 1.2, -4.235], [-0.6, 3.75, -4.405], [2.15, 3.1, -4.235], [-2.15, 3.2, -4.235],
-      [0.7, 3.65, -4.405], [-1.7, 4.3, -4.235], [1.7, 4.25, -4.235], [0.05, 4.0, -4.405], [-2.2, 0.6, -4.235], [2.2, 2.2, -4.235], [-1.6, 2.2, -4.235]];
+    // [x, y, z] on the front of the big "IN THIS TOWN" board on the light arch (z -4.22; it spans x ±2.9, y 5.5-7.0)
+    const spots = [[-1.9, 6.1, -4.225], [1.7, 6.5, -4.225], [-0.5, 6.7, -4.225], [2.3, 5.9, -4.225], [0.5, 5.85, -4.225], [-2.4, 6.65, -4.225],
+      [1.0, 6.8, -4.225], [-1.2, 5.8, -4.225], [0.0, 6.3, -4.225], [2.5, 6.7, -4.225], [-2.6, 5.85, -4.225], [1.4, 5.8, -4.225]];
     const want = Math.min(spots.length, Math.max(3, level * 4));
     while (this.cracks.length < want) {
       const [x, y, z] = spots[this.cracks.length];
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: crackTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
-      m.position.set(x, y, z); m.rotation.z = rand(0, Math.PI * 2); m.scale.setScalar(rand(0.8, 1.15) * (y > 3.4 && Math.abs(x) < 1.3 ? 0.8 : 1));
+      m.position.set(x, y, z); m.rotation.z = rand(0, Math.PI * 2); m.scale.setScalar(rand(0.55, 0.75));
       this.scene.add(m); this.cracks.push(m);
       this.fx.dust(V(x, y, z + 0.1), 3, { color: '#a89080', size: 0.35, speed: 1 });
     }

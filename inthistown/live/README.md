@@ -3,7 +3,7 @@
 An interactive game for your TikTok LIVE. Viewers type **!join** and become a little toy-block character.
 Characters queue along a sunny street, and every 12–18 seconds the next one walks up to the big town gate
 (faster when the line is long: see [pacing](#the-game-used-by-the-overlay)). Their latest comment types out in a
-speech bubble and is read out in full, in their own voice. **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
+speech bubble and is read out in full by a friendly reader voice ("Ava says: …"). **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
 town, pineapple pizza people sleep outside. Access denied!"), and they're either **ACCEPTED** (gate opens, confetti, one short HUSS)
 or **DENIED** (catapulted out of town). Prefer an honest game? Set `"judge": "rules"`: a random town rule ("In this
 town… only names with the letter E get in!") is shown first as **TONIGHT'S RULE**, it is **really checked** against
@@ -22,6 +22,54 @@ the viewer's name and comment, and Gus only comments on the outcome.
   **control page** on your phone.
 * **Never fake.** In LIVE mode the overlay only shows things that really happened on your LIVE. Test mode
   (DEMO) draws a big **DEMO** badge, and it is locked out completely while you're connected to a real LIVE.
+
+### Latest tweaks (streamer feedback)
+
+* **Two voices by default.** A light, friendly **reader** reads "Ava says: …" and the gift thanks; **Gus** answers in
+  his deeper voice. Per-viewer voices (`tts.viewerVoices`) and Cousin Dez (`ai.guest.enabled`) are **off** by default
+  and still work when you switch them on. On `?narrator=windows` the two voices differ by voice name + speed, and the
+  reader's clip plays a little higher / Gus's a little lower (Windows voices have no pitch control).
+* **NUMBER ONE RULE: every gate comment is read in full and shown in full.** The only change ever made to the words
+  is masking: a bad word is said as "beep" and shown as "****". A rude comment is still read out completely, and
+  only **then** goes to jail. When chat is busy the overlay shortens **Gus's** answer, never the viewer's message, and
+  a gift never cuts a viewer off at the gate (the effect waits until the turn is done).
+* **Turn-taking.** Viewer and gate in a two-shot while their comment is read → a ~0.5 s silent beat while the camera
+  moves → Gus close-up while he answers → a short beat → the stamp. The caption shows a **name pill** for who is
+  talking. Captions start when the audio really starts, follow the spoken words and end when the audio ends.
+* **Gift notes at the bottom.** Each gift is ONE small line near the bottom of the screen ("🌹 Ava sent a Rose · +1",
+  "🌷 Ben skipped the line!"): it slides in, stays ~2 s, slides out; at most 2 on screen, the rest queue. A gift spam
+  from one person becomes one note with a count ("🌹 Ava sent a Rose ×5 · +5"). They sit at about 72–78 % of the
+  screen height, clear of TikTok's comments on the left (`hud.notes`: `top` 1380, `left` 470, `seconds` 2, `max` 2;
+  `"notes": false` brings the old pop-ups back). The big 3D gift animations stay.
+* **Gifters still get their question.** A Rose only moves the sender up one place; when it's their turn their latest
+  comment is read and answered like anyone's. A Rosa / VIP sender goes to the front with a **gold boarding pass**
+  flip-up and their message is answered too (if they haven't commented yet, they wait in line until they do).
+* **Thanks:** exactly "Thank you for the gift, Ava!" (several names merged: "Thank you for the gifts, Ava and Ben!"),
+  never the gift's name, never their message. Only when it's calm (nobody talking), at most once every ~20 s
+  (`tts.thanksGap`), dropped while a gift spam is going on (`tts.thanksSpam`).
+* **HUSS is rare:** one short huss after the verdict on about **1 turn in 10** (`sfx.hussChance` 0.1), never two turns
+  in a row, never over a voice.
+* **"In this town" sting.** Before some of Gus's answers (`sfx.townStingChance` 0.35, at most once per 20 s), in the
+  quiet beat after the camera moves to him, a short "in this town" clip plays (`public/sfx/in_this_town.wav`; the
+  clip is from the trend video). Gus starts talking 120 ms after it ends. It is skipped during gift effects and
+  thank-you lines. Turn it on/off live with the **"In this town" sting on/off** button on the control page, or set
+  `"sfx": { "townStingChance": 0 }`.
+* **No sound effects over a voice:** effects wait for the voice to finish, or are skipped if they'd be more than
+  2 s late. The stinger plays right after Gus finishes.
+* **Lighter by default and auto quality.** 30 fps cap, no real shadows (soft blob shadows instead), no antialias,
+  render scale 0.85, fewer particles. If the overlay stays under ~40 fps for ~4 s it **switches itself to the low
+  settings**, and once more to 0.7 render scale if still slow (`graphics.autoLow`; it never switches back up during a
+  stream). `?preset=high` brings the full look back. See [Performance](#performance).
+* **For TikTok LIVE Studio on a weak PC** use this link as the source:
+  **`http://127.0.0.1:8787/?narrator=windows&preset=low`**
+* **A lighter gate:** the towers, pillars and heavy walls behind Gus are gone; the **IN THIS TOWN** sign stands on a
+  light arch with two posts, with a white picket fence.
+* **Gus's new look** (`gus.outfit`): `"trend"` (default: royal-blue beanie with a gold star, blue hoodie with yellow
+  drawstrings, tiny stars and an "in this town!" print, happy face, no moustache), `"hoodie"` (mustard beanie with a
+  red house patch, green "GUS" hoodie) or `"officer"` (the old police look). Our own drawings, no logos. His desk
+  reads **GATEKEEPER GUS**. Try them with `?outfit=hoodie`.
+
+![Gus's default "trend" look](docs/screens/polish/tweak_gus_trend.png)
 
 Everything runs on **your own PC**. One small program (the "server") shows the overlay and listens to your LIVE.
 It **never asks for your TikTok password** and doesn't store any login.
@@ -67,14 +115,14 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
 ### The gate: comment, answer, verdict
 
 1. The visitor walks up. Their **comment types out** on the entry card and in huge karaoke captions, and the
-   camera **zooms in on the message** (`camera.cinematic`). It is read out first, **in full** (in the viewer's own
-   voice): if someone says something weird, the whole weird thing is shown and said, never cut off with "…" (it still
+   camera **zooms in on the message** (`camera.cinematic`). It is read out first, **in full** (by the reader voice):
+   if someone says something weird, the whole weird thing is shown and said, never cut off with "…" (it still
    goes through the safety filter first; long ones shrink to fit the card, captions page two lines at a time).
 2. **Gus answers.** Every answer starts with **"In this town…"**, is at most ~18 words, family-friendly, answers
    what they wrote and **ends with the verdict**: "In this town, geese are VIPs. **Welcome to the town!**" /
    "…**You're in!**" (accepted), "In this town, we don't do that. **Access denied!**" (denied), "…**Straight to
    jail!**" (jail). There is no separate verdict call-out any more (`tts.speak.verdict` brings it back).
-   About **1 visitor in 8** (`ai.guest.every`; spaced out, so never twice in a row and never three in a short run) Gus's cousin **Cousin Dez** answers instead,
+   *Optional (off by default, `ai.guest.enabled`):* about **1 visitor in 8** (`ai.guest.every`; spaced out, so never twice in a row and never three in a short run) Gus's cousin **Cousin Dez** answers instead,
    in a warm island accent: "**Ina dis town**, wi nuh tek pineapple pon pizza. No sah!" He is our own character
    (green-and-gold cap, sunglasses), never swears and never makes fun of anyone.
 3. **The verdict**: the camera zooms on the visitor, the card is stamped and Gus slams his 3D stamp:
@@ -85,7 +133,7 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
    - **K.O.**: now and then a cartoon BONK instead of the launcher (`verdicts.koChance`, 0.15).
 
 **Only the main parts are spoken** (see [Sound: calm by default](#sound-calm-by-default)): the viewer's message, Gus's
-answer (with the verdict in it) and a short "Thanks for the gift, Ava!". One voice at a time, in story order:
+answer (with the verdict in it) and a short "Thank you for the gift, Ava!". One voice at a time, in story order:
 **their comment first, then Gus**, even when they had to wait behind another line. If chat is very busy, thank-yous
 and other low-priority lines are dropped instead of piling up (`tts.maxPending`), and old lines are skipped rather
 than read late.
@@ -94,7 +142,7 @@ than read late.
 same speech engine with a different voice / pitch (`ai.guest.voice`, `rate`, `pitch`); it is not a real person
 and not a recording of anyone. The accent is in the words he says, not in a voice clone.
 
-**Every viewer gets their own voice** (`tts.viewerVoices`, on by default). Their comment is read in a voice picked
+**Optional: every viewer gets their own voice** (`tts.viewerVoices`, **off** by default: two voices only). Their comment is read in a voice picked
 from their username (`public/game/voicepick.js`): the same person always gets the same voice, pitch and speed, every
 stream. It prefers natural / neural English voices (e.g. Edge's "… Online (Natural)" voices), then any English voice,
 then any voice, and keeps away from Gus's voice (and the guest's). On top of the voice each person gets a small
@@ -206,10 +254,11 @@ denied, a voice reading everything). Now **one thing at a time**:
 
 * **Spoken by default: only the main parts.** (1) the viewer's message, in their own voice, their name said at most
   once; (2) Gus's answer, which **contains the verdict** ("…Access denied!" / "…Welcome to the town!" /
-  "…Straight to jail!"); (3) gift thanks, exactly **"Thanks for the gift, Ava!"** (never the gift's name; several
-  gifts close together are merged: "Thanks for the gifts, Ava and Ben!"; at most one per gifter every 10 s
-  (`tts.thanksEvery`); two thank-you lines at least 5 s apart, gifts in between merged into the next one
-  (`tts.thanksGap`); dropped when someone is already talking). Not spoken any more: role names, "now at the gate",
+  "…Straight to jail!"); (3) gift thanks, exactly **"Thank you for the gift, Ava!"** (never the gift's name, never their
+  message; several gifts close together are merged: "Thank you for the gifts, Ava and Ben!"; at most one per gifter
+  every 10 s (`tts.thanksEvery`); two thank-you lines at least 20 s apart, gifts in between merged into the next one
+  (`tts.thanksGap`); said only when nobody is talking (waits up to `tts.thanksWait` 15 s); no spoken thanks at all
+  during gift spam, 6+ gifts in 10 s (`tts.thanksSpam`)). Not spoken any more: role names, "now at the gate",
   banners ("X skipped the queue!", "Make it rain!"), "is coming in", Rose +1, counters, Gus's blurts, combo lines,
   citizen / jail call-outs, the separate verdict line. Each can be turned back on under `tts.speak` (below).
 * **The announcer's voice is lighter**: a female / light natural voice (Aria, Jenny, Zira, Hazel… whatever the PC
@@ -224,7 +273,8 @@ denied, a voice reading everything). Now **one thing at a time**:
 * **Fewer, quieter effects.** Effects are at 45 % (`sound.sfxVolume`). The same effect never repeats within 2 s
   (`sound.repeatGap`), two effects never start closer than 0.6 s (`sound.minGap`), and the stamp / HUSS **never land
   on a voice**: they wait for the line to finish (up to `sound.stingerWait`, 4 s) or are skipped.
-* **HUSS: one short "huss", only on ACCEPTED**, at most once every 20 s (`sound.hussEvery`), never stacked. The old
+* **HUSS: one short "huss" after the verdict on about 1 turn in 10** (`sfx.hussChance` 0.1), never two turns in a
+  row, at most once every 20 s (`sound.hussEvery`), never stacked, never over a voice. The old
   HUSS! HUSS! HUSS! triplet is `sound.hussStyle: "triplet"` (still rate-limited).
 * **Big gift moments play ONE sound each**: Rosa (a harp), VIP (a fanfare), dance party (the beat), jailbreak (a
   tada), money rain (one ka-ching), nuke / galaxy (the BOOM). For as long as the effect runs, its other noises
@@ -477,6 +527,9 @@ Press **Ctrl+C** in the command window to stop.
 3. In the **Sources** panel, click **Add source** (the **+**) and choose **Link** (in some versions it's called
    "Web page" or "Browser"; names change a little between updates).
 4. Paste this address: `http://127.0.0.1:8787/`
+   **Weak PC, or the voices don't play in LIVE Studio?** Use
+   `http://127.0.0.1:8787/?narrator=windows&preset=low` instead: Windows makes the voices (the server plays them as
+   sound clips) and the town is drawn with the low settings.
 5. Set the size to **1080 × 1920** if it asks. Then drag the corners so it fills the whole scene.
 6. Put your camera source **above** or **below** the overlay as you like. The overlay is a full scene with sky,
    street and gate, so a small camera bubble in a corner works well.
@@ -875,32 +928,50 @@ shadows and antialiasing, renders at 0.8 scale and spawns half the particles. St
 
 ### Performance
 
-The town is drawn with WebGL (three.js). On a normal gaming PC or a laptop with a recent graphics chip the
-default `"high"` preset should be smooth. If it isn't, use the `"low"` preset:
+The town is drawn with WebGL (three.js). The default is **light**, so it runs next to TikTok LIVE Studio on an
+ordinary PC:
 
-| | `high` (default) | `low` |
-|---|---|---|
-| Shadows | on | off |
-| Antialiasing | on | off |
-| Render scale / max pixel ratio | 1 / 1 | 0.8 / 0.75 |
-| Particles and confetti (`fxScale`) | 1 | 0.5 (half) |
-| Citizens drawn in the square | 24 | 14 |
+| | `normal` (default) | `low` (`?preset=low`) | `high` (`?preset=high`) |
+|---|---|---|---|
+| Frame cap (`maxFps`) | 30 | 30 | 60 |
+| Shadows | soft blob shadows | soft blob shadows | real shadows |
+| Antialiasing | off | off | on |
+| Render scale / max pixel ratio | 0.85 / 1 | 0.8 / 0.75 | 1 / 1 |
+| Particles and confetti (`fxScale`) | 0.6 | 0.5 | 1 |
+| Citizens drawn in the square | 14 | 10 | 24 |
+| Bloom | off | off | off |
 
-Set it with `"graphics": { "preset": "low" }` in config.json, or add `?preset=low` to the overlay link. Any
-`graphics` key you write yourself (for example `"shadows": true`) still wins over the preset.
+Set it with `"graphics": { "preset": "low" }` in config.json, or add `?preset=low` to the overlay link. A `graphics`
+key you write yourself in config.json still wins over a preset set in config.json; a preset in the **link** wins over
+the values written out in config.json (so `?preset=high` always gives the full look).
 
-What we measured (QA run step 7b, the same quiet town scene at 1080×1920): `high` 247 draw calls, 151k
-triangles, shadows on, frame median 233 ms; `low` 246 draw calls, shadows off, half the particles, frame median
-83 ms, so about 2.8× faster. The preset saves pixel work (render scale, shadow pass, antialiasing). It hardly
-changes the number of draw calls. Fewer citizens (14) and half the particles only cut draw calls when the square
-is full or an effect is playing. Busy moments measured: 50 viewers joining at once ≈ 700 draw calls, the heaviest
-gift scenes (spam, host tests over a full town) ≈ 830.
+**Auto quality (`graphics.autoLow`, on).** The overlay measures its own frame rate. When the average stays under
+~40 fps (or 85 % of `maxFps`) for 4 s in a row it switches **live** to the low settings (no real shadows, blob
+shadows, fewer particles and citizens); if it is still slow 6 s later it drops the render scale to 0.7. It never
+steps back up during a stream (no flicker between looks), and it doesn't count while the overlay tab is hidden.
+The browser console says `[overlay] quality step 1 → LOW preset` when it happens. `?autolow=0` turns it off.
+
+**What changed in the light pass (draw calls).** The heavy towers / pillars / walls behind Gus are gone (a light arch
+with two posts holds the sign), the lanterns are instanced (one draw for all globes and caps instead of ~60), the
+desk is one merged mesh, characters use the cheaper skinned mesh (`graphics.skinned`), one soft blob-shadow mesh
+draws every shadow, at most 12 extras / 14 citizens are drawn, and confetti is capped (6 clouds, 420 pieces).
+Measured with the demo running 60 s at 360×640 (same machine, same settings, headless):
+
+| | draw calls avg (max) | frame time (render) | fps (software GL) |
+|---|---|---|---|
+| before (old world, `?preset=high`) | 135 (148) | 4.58 ms | 6.6 |
+| before (old world, default) | 143 (169) | 2.62 ms | 15.9 |
+| **after (default, auto low off)** | **89 (110)** | **1.72 ms** | **19.9** |
+
+The 10-minute soak test (`npm run soak`, below) logs fps, draw calls, triangles, geometries, textures, heap, scene
+objects, DOM nodes, tweens, particles and audio nodes every 30 s; the last run is in
+[docs/screens/polish/soak.txt](docs/screens/polish/soak.txt).
 
 **Honest note:** these numbers come from headless Chromium with the **software** renderer (SwiftShader), because
-the test machine has no graphics card. That is many times slower than any real GPU, so the frame times are only
-a worst case and say nothing exact about your PC. Draw calls and triangles don't depend on the GPU, so those
-numbers do carry over. Effects (nukes, the Galaxy party, money rain) are the heaviest moments; if those stutter
-on your PC and the rest doesn't, `"fxScale": 0.5` on its own already helps.
+the test machine has no graphics card. That is many times slower than any real GPU, so the frame times and fps are
+only a worst case and a before/after comparison, not your PC's numbers. Draw calls and triangles don't depend on the
+GPU, so those numbers do carry over. Effects (nukes, the Galaxy party, money rain) are the heaviest moments; if those
+stutter on your PC and the rest doesn't, `"fxScale": 0.4` on its own already helps.
 
 **I see "DEMO" on my real stream!**
 That means the server is **not** connected to your LIVE. Look at the server window. Real LIVE mode never
@@ -1080,7 +1151,7 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                + test/ceremony_roles.test.mjs: requested roles are deterministic and family-safe
                                + test/voices.test.mjs: per-viewer voice pick is deterministic, prefers natural
                                English voices, avoids Gus's voice, keeps pitch/rate in range
-                               + test/sound_calm.test.mjs: "Thanks for the gift, <name>!" never names the gift,
+                               + test/sound_calm.test.mjs: "Thank you for the gift, <name>!" never names the gift,
                                merges names, one per gifter per 10 s, dropped while busy; the verdict is inside
                                Gus's line (no separate call-out); a 150+ character comment is shown and spoken in
                                full after the safety filter; the speech queue never overlaps and drops thanks
@@ -1088,16 +1159,27 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                stamp waits for the voice; the announcer's light voice pick
                                LIVE state faked server-side, that simulated gifts are refused and HOST test
                                buttons only ever relay as HOST controls
-                               + test/safety_rules.test.mjs: the viewer-comment path (swears / injection /
-                               self-harm hidden behind "comment hidden by the town censor" and never spoken;
+                               + test/safety_rules.test.mjs: the viewer-comment path (NUMBER ONE RULE: every
+                               gate comment is shown and read in full, only masked words change: "****" on
+                               screen, "beep" in speech; rude comments are read, then jailed;
                                handles, socials, phone numbers and e-mails masked and spoken as "hidden";
                                sound-alike swears; Gus never quotes them), judge "rules" (no verdict promised
-                               before the stamp, Gus's outcome line), judge default "ai", the "low" preset
+                               before the stamp, Gus's outcome line), judge default "ai", the "low" preset,
+                               the shipped config.json + ?preset=low / ?preset=high
+                               + test/tweaks.test.mjs: the streamer tweaks A–N (two voices, bottom gift notes,
+                               gifters still asked, thanks text, auto low quality, HUSS chance, number one rule,
+                               caption/audio order, gifts never interrupt a turn, turn-taking beats, light arch
+                               and draw-call savings, Gus outfits, the "in this town" sting + its control toggle)
                                + the AI tests below (brain, Claude mock, Claude through the real server)
 node test/sound_timeline.mjs   ~60 s demo through the real server with every speech line and sound effect logged
                                (window.__ittAudioHook) and checked: one voice at a time, no stamp / HUSS on a
                                voice, HUSS spacing, thanks text, a long comment read in full, DEMO badge. Writes
                                docs/screens/polish/sound_timeline.txt
+npm run soak                   (= node test/perf_soak.mjs [out] --sec=600 --every=30) the demo for 10+ minutes in
+                               headless Chromium; every 30 s it logs fps, frame time, draw calls, triangles,
+                               geometries, textures, programs, JS heap, scene objects, DOM nodes, actors, tweens,
+                               particles, confetti, audio nodes and the quality step, then a growth summary
+                               (fails on console errors). Writes docs/screens/polish/soak.txt
 node test/qa_session.mjs [dir] the QA integration run: a whole scripted stream through the real server in
                                headless Chromium at 1080x1920: judge rules → ai → mix, accepts + denies,
                                chat emotes (cooldown, non-citizens), every gift tier with start latency,

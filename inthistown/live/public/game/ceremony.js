@@ -647,14 +647,19 @@ export class Ceremony {
    * @param o { who: 'viewer'|'gus'|'guest', name, avatarUrl?, text, duration? (s, default = the narrator's estimate),
    *            hold? (s the last page stays after the last word; default 1.2, 0 = until the next say/clearSay),
    *            censored?, rosa?, tag? (small label in the pill, e.g. 'GATEKEEPER') }
+   *            follow? (true: the caption FOLLOWS THE REAL AUDIO — nothing shows until .begin(durationSec, leadSec)
+   *            is called from the voice's start event; .at(fraction) moves the highlight to a word boundary;
+   *            .finish() when the audio ends. If begin never comes within followWait s (default 12) it starts on its own.)
    * @returns Promise (resolves when the last word is shown + hold) with .finish() to reveal everything now
-   *          (call it when the voice ends early).
+   *          (call it when the voice ends early), and .begin / .at for follow mode.
    */
   say(o = {}) {
     const tok = ++this._capTok;
     const cap = this.cap, pill = this.capPill, txt = this.capText, meas = this.capMeasure;
     const who = o.who === 'gus' || o.who === 'guest' ? o.who : 'viewer';
-    cap.className = `cer-cap show ${who}${o.rosa ? ' rosa' : ''}${o.censored ? ' censored' : ''}`;
+    const follow = !!o.follow;
+    // follow mode: the pill and the words appear together WITH THE VOICE (begin()), not before
+    cap.className = `cer-cap${follow ? '' : ' show'} ${who}${o.rosa ? ' rosa' : ''}${o.censored ? ' censored' : ''}`;
     // the pill: avatar (viewer) or a badge, + the name (the previous speaker's words go at once)
     txt.textContent = '';
     pill.textContent = '';
@@ -737,16 +742,47 @@ export class Ceremony {
       // a finished line never lingers over the next spectacle (Rosa / VIP headlines): it fades 2.5 s after its hold
       if (hold > 0) setTimeout(() => { if (tok === this._capTok) this.cap.classList.remove('show'); }, (hold + 2.5) * 1000 * k);
     };
-    let t = 0.08;
-    if (!words.length) end();
-    words.forEach((w, i) => {
-      timers.push(setTimeout(() => { reveal(i); wi = i + 1; if (i === words.length - 1) end(); }, t * 1000 * k));
-      t += (weights[i] / sum) * total;
-    });
+    // start fraction of every word (by length): word i is spoken from cum[i] to cum[i + 1] of the line
+    const cum = [0]; for (let i = 0; i < words.length; i++) cum.push(cum[i] + weights[i] / sum);
+    /** schedule words from..end over `span` seconds, starting `lead` s from now */
+    const schedule = (from, span, lead = 0.08) => {
+      timers.forEach(clearTimeout); timers.length = 0;
+      if (from >= words.length) return;
+      const base = cum[from], left = Math.max(1e-6, 1 - base);
+      for (let i = from; i < words.length; i++) {
+        const at = lead + ((cum[i] - base) / left) * span;
+        timers.push(setTimeout(() => { reveal(i); wi = i + 1; if (i === words.length - 1 && !follow) end(); }, at * 1000 * k));
+      }
+    };
+    let begun = !follow, total1 = total, startedAt = 0;
+    if (!words.length && !follow) end();
+    else if (!follow) schedule(0, total);
+    done.begin = (dur, lead = 0) => {
+      if (begun || finished || tok !== this._capTok) return;
+      begun = true; startedAt = performance.now();
+      total1 = Math.max(0.4, Number(dur) || total) - Math.max(0, lead);
+      cap.classList.add('show'); replay(pill, 'pop');
+      try { const hk = globalThis.__ittAudioHook; if (typeof hk === 'function') hk({ t: Math.round(performance.now()) / 1000, type: 'caption-start', who, text: String(o.text || '').slice(0, 60) }); } catch { /* test hook */ }
+      if (!words.length) return;
+      schedule(0, total1 * 0.97, Math.max(0.02, lead));
+    };
+    /** a word boundary from the voice: `frac` = how far through the spoken text it is (0..1) */
+    done.at = (frac) => {
+      if (finished || tok !== this._capTok || !words.length) return;
+      if (!begun) done.begin(total);
+      const f = Math.max(0, Math.min(1, Number(frac) || 0));
+      let i = 0; while (i + 1 < words.length && cum[i + 1] <= f + 1e-6) i++;
+      if (i + 1 < wi) return;                       // never jump backwards
+      reveal(i); wi = Math.max(wi, i + 1);
+      const el = (performance.now() - startedAt) / 1000;
+      schedule(i + 1, Math.max(0.25, (total1 - el) * 0.97), Math.max(0.05, (cum[i + 1] - f) * total1));
+    };
+    if (follow) timers.push(setTimeout(() => { if (!begun) done.begin(total); }, (Number(o.followWait) || 12) * 1000 * k));
     done.finish = () => {
       if (tok !== this._capTok || finished) return;
+      if (!begun) { begun = true; cap.classList.add('show'); }
       timers.forEach(clearTimeout);
-      if (wi < words.length) { const last = words.length - 1; const p = pages.length - 1; page = p; showPage(p); for (const i of pages[p]) spans[i].classList.add('on'); void last; }
+      if (wi < words.length) { const p = pages.length - 1; page = p; showPage(p); for (const i of pages[p]) spans[i].classList.add('on'); }
       end();
     };
     done.id = tok;

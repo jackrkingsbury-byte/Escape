@@ -239,6 +239,59 @@ function flameTexture() {
 }
 
 // ───────────────────────────────────────── the set ────────────────────────────────────────────────────────────────
+/**
+ * 12 cheap paper lanterns in 3 draw calls: instanced globes (MeshBasic, per-instance colour = dark paper → warm glow),
+ * instanced dark caps, and one additive Points cloud for the halos. Each item has userData.set(t, state) like the
+ * engine lantern; flush() uploads the changed instance data once per frame. No allocations per frame.
+ */
+function cheapLanterns(scene, points) {
+  const n = points.length;
+  const globeGeo = new THREE.SphereGeometry(0.24, 12, 9); globeGeo.scale(1, 1.18, 1);
+  const globes = new THREE.InstancedMesh(globeGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', fog: true }), n);
+  const capGeo = new THREE.CylinderGeometry(0.1, 0.12, 0.06, 10);
+  const caps = new THREE.InstancedMesh(capGeo, new THREE.MeshBasicMaterial({ color: '#2a2018', fog: true }), n);
+  const hpos = new Float32Array(n * 3), hcol = new Float32Array(n * 3);
+  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(hpos, 3)); hg.setAttribute('color', new THREE.BufferAttribute(hcol, 3));
+  const halos = new THREE.Points(hg, new THREE.PointsMaterial({ map: glowTexture(), size: 1.25, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  for (const m of [globes, caps]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+  halos.frustumCulled = false; globes.name = 'lanternsCheap';
+  scene.add(globes, caps, halos);
+  const off = new THREE.Color('#6e5a40'), on = new THREE.Color(COLORS.lantern).lerp(new THREE.Color('#fff2c8'), 0.35);
+  const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
+  const DROP = 0.42;                                                     // cord length: globe centre below the wire
+  const items = points.map((p, i) => ({
+    position: p.clone(),
+    userData: {
+      set(t, st) {
+        const lit = st.lit || 0, flare = st.flare || 0, pulse = st.pulse || 0;
+        const sw = (st.swing || 0) + 0.012 * noise1(t * 0.6, i + 3);
+        e.set(0.4 * sw * 0.96, 0, sw); q.setFromEuler(e);
+        v.set(0, -DROP, 0).applyQuaternion(q).add(p);
+        mtx.compose(v, q, one); globes.setMatrixAt(i, mtx);
+        v.set(0, -DROP + 0.29, 0).applyQuaternion(q).add(p);
+        mtx.compose(v, q, one); caps.setMatrixAt(i, mtx);
+        const flick = 1 + 0.07 * noise1(t * 6.3, i) + 0.04 * noise1(t * 17.1, i + 3);
+        const k = Math.min(1.6, lit * flick + 1.4 * flare + 0.6 * pulse * lit);
+        c.copy(off).lerp(on, Math.min(1, k)); if (k > 1) c.multiplyScalar(1 + (k - 1) * 0.5);
+        globes.setColorAt(i, c);
+        const hk = 0.32 * lit * flick + 1.4 * flare + 0.4 * pulse * lit;
+        v.set(0, -DROP, 0).applyQuaternion(q).add(p);
+        hpos[i * 3] = v.x; hpos[i * 3 + 1] = v.y; hpos[i * 3 + 2] = v.z + 0.05;
+        hcol[i * 3] = 1.0 * hk; hcol[i * 3 + 1] = 0.72 * hk; hcol[i * 3 + 2] = 0.38 * hk;
+      },
+    },
+  }));
+  for (const it of items) it.userData.set(0, { lit: 0 });
+  return {
+    items,
+    flush() {
+      globes.instanceMatrix.needsUpdate = true; caps.instanceMatrix.needsUpdate = true;
+      if (globes.instanceColor) globes.instanceColor.needsUpdate = true;
+      hg.attributes.position.needsUpdate = true; hg.attributes.color.needsUpdate = true;
+    },
+  };
+}
+
 export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const scene = new THREE.Scene();
   const DAY = (cfg.world?.time || 'day') !== 'dusk';
@@ -295,36 +348,24 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const B = new Batch(), Bw = new Batch();   // Bw = unlit glowing windows (no shadows)
   const r = rng(2024);
 
-  // ── the town wall (low, so the citizens behind it stay visible) with crenellations
-  const WALL_H = 1.2, WALL_D = 0.7;
+  // ── a LOW white picket fence instead of the old heavy town wall: nothing big behind Gus, MAIN STREET and the
+  //    citizens on their stands read straight through (one batched material → no extra draw calls)
+  const WALL_D = 0.2;
   for (const s of [-1, 1]) {
-    const x0 = s * (GATE_HALF + 1.3), x1 = s * 14, len = Math.abs(x1 - x0), cx = (x0 + x1) / 2;
-    B.add(M.stone, boxM(len, WALL_H, WALL_D, 1.2), { pos: [cx, WALL_H / 2, GATE_Z], color: '#fff1d2' });
-    B.add(M.wallTop, boxM(len, 0.12, WALL_D + 0.12), { pos: [cx, WALL_H + 0.06, GATE_Z], color: '#ff6f61' });
-    B.add(M.wallTop, boxM(len, 0.14, 0.04), { pos: [cx, 0.35, GATE_Z + WALL_D / 2 + 0.02], color: '#3fb6ff' });     // painted stripe
-    for (let x = x0 + s * 0.4, k = 0; Math.abs(x) < 14; x += s * 0.9, k++) B.add(M.stone, boxM(0.45, 0.35, WALL_D, 1.2), { pos: [x, WALL_H + 0.29, GATE_Z], color: k % 2 ? '#ffd23f' : '#ffffff' });
+    const x0 = s * (GATE_HALF + 0.25), x1 = s * 14, len = Math.abs(x1 - x0), cx = (x0 + x1) / 2;
+    for (const y of [0.32, 0.72]) B.add(M.plain, boxM(len, 0.09, 0.06), { pos: [cx, y, GATE_Z + 0.06], color: '#ffffff' });
+    for (let x = x0 + s * 0.2; Math.abs(x) < 14; x += s * 0.42) B.add(M.plain, boxM(0.12, 0.92, 0.05), { pos: [x, 0.46, GATE_Z + 0.11], color: '#fffaf0' });
   }
-  // ── gate towers
-  const TW = 1.3, TH = 4.8;
+  // ── a LIGHT ARCH: two slim white posts, a thin crossbar and the big chunky "IN THIS TOWN" board on top
+  //    (the old gate towers, pillars, crenellations and arch beam are gone)
+  const ARCH_X = 2.35, ARCH_Z = GATE_Z + 0.55, POST_TOP = 7.25;
   for (const s of [-1, 1]) {
-    const x = s * (GATE_HALF + TW / 2);
-    B.add(M.stone, boxM(TW, TH, TW + 0.2, 1.2), { pos: [x, TH / 2, GATE_Z], color: '#8fd6ff' });
-    B.add(M.wallTop, boxM(TW + 0.06, 0.5, TW + 0.26), { pos: [x, 0.25, GATE_Z], color: '#ffffff' });              // white plinth
-    B.add(M.wallTop, boxM(TW + 0.25, 0.18, TW + 0.45), { pos: [x, TH + 0.09, GATE_Z], color: '#ffffff' });
-    for (const [dx, dz] of [[-0.48, -0.52], [0.48, -0.52], [-0.48, 0.52], [0.48, 0.52], [0, 0.52], [0, -0.52], [-0.48, 0], [0.48, 0]])
-      B.add(M.stone, boxM(0.36, 0.42, 0.36, 1.2), { pos: [x + dx, TH + 0.39, GATE_Z + dz], color: '#ffd23f' });
-    // pointy roof
-    B.add(M.roof, new THREE.ConeGeometry(1.1, 1.9, 4, 1), { pos: [x, TH + 1.45, GATE_Z], rot: [0, Math.PI / 4, 0], color: '#c2453a' });
-    B.add(M.metal, new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), { pos: [x, TH + 2.65, GATE_Z], color: '#3a3530' });
-    // arrow-slit windows, glowing
-    for (const y of [2.5, 3.8]) Bw.add(M.window, new THREE.PlaneGeometry(0.22, 0.55), { pos: [x, y, GATE_Z + TW / 2 + 0.105], color: '#ffc070' });
+    B.add(M.plain, boxM(0.2, POST_TOP, 0.2), { pos: [s * ARCH_X, POST_TOP / 2, ARCH_Z], color: '#ffffff' });
+    B.add(M.plain, boxM(0.34, 0.22, 0.34), { pos: [s * ARCH_X, 0.11, ARCH_Z], color: '#ffd23f' });              // little foot
+    B.add(M.plain, new THREE.SphereGeometry(0.15, 10, 8), { pos: [s * ARCH_X, POST_TOP + 0.1, ARCH_Z], color: '#ffd23f' });   // finial
   }
-  // arch beam + keystone
-  B.add(M.stone, boxM(GATE_HALF * 2 + 0.2, 0.95, TW * 0.9, 1.2), { pos: [0, 3.78, GATE_Z], color: '#ff5d73' });
-  B.add(M.wallTop, boxM(GATE_HALF * 2 + 0.3, 0.14, TW * 0.9 + 0.2), { pos: [0, 4.32, GATE_Z], color: '#ffffff' });
-  for (const x of [-0.95, -0.32, 0.32, 0.95]) B.add(M.stone, boxM(0.36, 0.36, 0.5, 1.2), { pos: [x, 4.57, GATE_Z + 0.25], color: '#ffd23f' });
-  // the big chunky "IN THIS TOWN" board on two posts above the arch (sign texture below)
-  for (const s of [-1, 1]) B.add(M.plain, boxM(0.22, 1.5, 0.22), { pos: [s * 2.35, 5.3, GATE_Z + 0.55], color: '#ffffff' });
+  B.add(M.plain, boxM(ARCH_X * 2, 0.14, 0.14), { pos: [0, 5.3, ARCH_Z], color: '#ffffff' });                      // the crossbar
+  for (const s of [-1, 1]) B.add(M.plain, boxM(0.18, 1.25, 0.2), { pos: [s * (GATE_HALF + 0.1), 0.625, GATE_Z], color: '#ffffff' });   // the little gate's posts
 
   // ── terraces behind the wall: the citizens stand on rising steps so the whole crowd watches the gate
   for (let k = 1; k <= 3; k++) {
@@ -382,9 +423,9 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = GATE_Z + 2.5 + i * 3.4; house(s * 7.3, z, 3.0, 2.8 + r() * 1.6, 3.4, -s * Math.PI / 2); }
 
   // ── lantern poles on the town wall (facing the street), wires strung between them
-  const POLE_Z = GATE_Z + WALL_D / 2 + 0.12, POLE_TOP = 3.25, poles = [GATE_HALF + 1.45, 4.35, 6.4];
+  const POLE_Z = GATE_Z + 0.47, POLE_TOP = 3.25, poles = [GATE_HALF + 1.45, 4.35, 6.4];
   for (const s of [-1, 1]) for (const x of poles) {
-    B.add(M.wood, boxM(0.16, POLE_TOP - 0.6, 0.16), { pos: [s * x, 0.6 + (POLE_TOP - 0.6) / 2, POLE_Z], color: '#5a3a24' });
+    B.add(M.wood, boxM(0.16, POLE_TOP, 0.16), { pos: [s * x, POLE_TOP / 2, POLE_Z], color: '#5a3a24' });
     B.add(M.metal, new THREE.SphereGeometry(0.07, 8, 6), { pos: [s * x, POLE_TOP + 0.04, POLE_Z], color: '#d9b45a' });
   }
   // ── velvet-rope barriers for the serpentine line (brass posts + red ropes)
@@ -472,14 +513,22 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   }
   // order lanterns: top row first, nearest the gate first, alternating sides → they "fill up" outwards as likes come in
   lanternSpots.sort((A, B2) => A.row - B2.row || Math.abs(A.p.x) - Math.abs(B2.p.x) || A.p.x - B2.p.x);
-  const lanterns = lanternSpots.slice(0, LANTERN_COUNT).map(({ p }, i) => {
+  // HIGH preset: the engine's detailed paper lanterns (~6 draw calls each). Otherwise: CHEAP lanterns — every globe,
+  // cap and glow of all 12 in 3 draw calls (lanternsCheap), same lit / flare / pulse / swing behaviour.
+  const HIGH = cfg.graphics?.preset === 'high';
+  const spots = lanternSpots.slice(0, LANTERN_COUNT);
+  const cheap = HIGH ? null : cheapLanterns(scene, spots.map((x) => x.p));
+  const lanterns = spots.map(({ p }, i) => {
     // darker paper so an unlit lantern reads as "off"; a strong glow so a lit one clearly reads as "on"
+    if (cheap) return { obj: cheap.items[i], lit: 0, target: 0, flare: 0, pulse: 0, swing: 0 };
     const L = makeLantern({ size: 0.26, cord: 0.08, seed: i + 3, glow: 2.0, paper: '#ab8c63', color: COLORS.lantern });
     L.scale.setScalar(1.75); L.position.copy(p); scene.add(L);
     return { obj: L, lit: 0, target: 0, flare: 0, pulse: 0, swing: 0 };
   });
-  // one shared warm light per side that brightens with the number of lit lanterns
-  const lanternLights = [-1, 1].map((s) => { const l = new THREE.PointLight(COLORS.lantern, 0, 12, 1.6); l.position.set(s * 4.5, 2.4, GATE_Z + 1.6); scene.add(l); return l; });
+  // one shared warm light per side that brightens with the number of lit lanterns (HIGH only: every point light
+  // costs every lit pixel of the scene; the cheap lanterns glow on their own)
+  const fakeLight = () => ({ intensity: 0, position: new THREE.Vector3() });
+  const lanternLights = [-1, 1].map((s) => { if (!HIGH) return fakeLight(); const l = new THREE.PointLight(COLORS.lantern, 0, 12, 1.6); l.position.set(s * 4.5, 2.4, GATE_Z + 1.6); scene.add(l); return l; });
 
   // ── gate doors (each leaf is a pivot at its hinge; opening swings them INTO the town)
   const doorMat = M.wood;
@@ -497,10 +546,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   });
   let doorOpen = 0, doorTarget = 0;
 
-  // ── the sign on the arch
-  // the old painted sign on the arch beam + the BIG chunky "IN THIS TOWN" board on posts above it
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 0.86), new THREE.MeshStandardMaterial({ map: signTexture('WELCOME!', 'HUSS! HUSS!'), roughness: 0.8, emissive: '#ffb060', emissiveIntensity: 0.12, emissiveMap: null }));
-  sign.position.set(0, 3.78, GATE_Z + TW * 0.45 + 0.02); scene.add(sign);
+  // ── the BIG chunky "IN THIS TOWN" board on the light arch's posts
   const bigSign = new THREE.Group(); bigSign.position.set(0, 6.25, GATE_Z + 0.62); scene.add(bigSign);
   const board = new THREE.Mesh(new THREE.BoxGeometry(5.9, 1.55, 0.28), new THREE.MeshStandardMaterial({ color: '#ff3d5a', roughness: 0.6 }));
   board.castShadow = shadows; bigSign.add(board);
@@ -508,23 +554,14 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   face.position.z = 0.145; bigSign.add(face);
   const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.145; bigSign.add(back);
 
-  // ── torches on the towers (flame sprite + glow + point light)
-  const flameTex = flameTexture(), glowTex = glowTexture();
-  const torches = [-1, 1].map((s) => {
-    const g = new THREE.Group(); g.position.set(s * (GATE_HALF + 0.32), 2.7, GATE_Z + TW / 2 + 0.22); scene.add(g);
-    const holder = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.045, 0.45, 8), new THREE.MeshStandardMaterial({ color: '#2c2420', roughness: 0.6, metalness: 0.5 }));
-    g.add(holder);
-    const flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: '#ffffff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    flame.position.y = 0.42; flame.scale.set(0.42, 0.75, 1); g.add(flame);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9a40', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 }));
-    glow.position.y = 0.35; glow.scale.setScalar(2.4); g.add(glow);
-    const light = new THREE.PointLight('#ffa050', 6, 9, 1.6); light.position.set(0, 0.4, 0.4); g.add(light);
-    return { g, flame, glow, light, seed: s > 0 ? 3 : 7 };
-  });
+  // (the old tower torches went with the towers)
+  const torches = [];
+  const glowTex = glowTexture();
   // a warm glow over the square so the citizens read
   const squareLight = new THREE.PointLight('#ffb070', 14, 16, 1.4); squareLight.position.set(0, 4.5, GATE_Z - 4); scene.add(squareLight);
   // party lights (off until a TOWN PARTY)
-  const partyLights = ['#ff4fa3', '#3ee0c8', '#ffd23f'].map((c, i) => { const l = new THREE.PointLight(c, 0, 18, 1.2); l.position.set((i - 1) * 4, 5, GATE_Z - 4); scene.add(l); return l; });
+  // (normal / low: ONE real party light sweeps; HIGH: three)
+  const partyLights = ['#ff4fa3', '#3ee0c8', '#ffd23f'].map((c, i) => { if (!HIGH && i) return fakeLight(); const l = new THREE.PointLight(c, 0, 18, 1.2); l.position.set((i - 1) * 4, 5, GATE_Z - 4); scene.add(l); return l; });
   let party = 0;
 
   // ── fireflies / floating embers for life
@@ -567,6 +604,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
         L.obj.userData.set(t, { lit: L.lit, flare: L.flare, pulse: L.pulse + partyPulse, swing: sw });
         litSum += L.lit;
       });
+      if (cheap) cheap.flush();
       lanternLights.forEach((l) => { l.intensity = 2.2 * litSum / LANTERN_COUNT * 6; });
       // party lights sweep
       partyLights.forEach((l, i) => {

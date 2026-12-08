@@ -17,7 +17,7 @@ export const DEFAULTS = {
     turnMax: 18,
     firstCallDelay: 2.5,      // when the queue was empty, how soon the first person walks up
     maxQueueShown: 6,         // characters drawn in the line (max 17) (the rest are counted: "+N waiting")
-    maxCitizensShown: 24,     // characters drawn in the town square
+    maxCitizensShown: 14,     // characters drawn in the town square (the rest are counted; preset low: 10)
     rejoinCooldown: 20,       // seconds before a DENIED viewer may !join again
     // pacing of one turn (seconds): how long the rule card holds and the "checking…" drumroll beat
     ruleHold: 1.8,
@@ -59,7 +59,9 @@ export const DEFAULTS = {
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 240,            // a comment is read IN FULL (TikTok allows ~150 characters); never less than 240
     readComments: true,       // false = viewers' comments are shown but not read aloud
-    viewerVoices: true,       // each viewer's comment is read in their OWN voice (hash of the name → voice + pitch/speed)
+    // TWO voices by default: the light, friendly READER (reads "Ava says: …" and the gift thanks) and Gus (deeper).
+    // true = each viewer's comment is read in their OWN voice instead (hash of the name → voice + pitch/speed)
+    viewerVoices: false,
     viewerSpread: 1,          // how far viewers' pitch/speed differ (0 = same pitch for everyone, 1 = default, 1.5 = wild)
     maxPending: 6,            // lines waiting to be spoken; over this the least important / oldest are dropped
     // the ANNOUNCER (reads names / thanks): lighter and friendlier than Gus — '' = the first light / female natural
@@ -67,18 +69,35 @@ export const DEFAULTS = {
     announcer: { voice: '', pitch: 1.18, rate: 1.08, wavShift: 1.05 },
     // what is SPOKEN (audio.js SPEAK_DEFAULTS): only the main parts — the viewer's comment, Gus's answer (with the
     // verdict at its end) and one short "Thanks for the gift, <name>!". Everything else is on screen only.
-    speak: { comments: true, gus: true, thanks: true, verdict: false, banners: false, jail: false, status: false, censored: false },
+    // rosa: the reader's short "Ava skipped the queue!" — only when nobody is talking
+    speak: { comments: true, gus: true, thanks: true, rosa: true, verdict: false, banners: false, jail: false, status: false, censored: false },
     thanksEvery: 10,          // at most one spoken thank-you per gifter per this many seconds
-    thanksGap: 5,             // two thank-you lines at least this many seconds apart (names in between are merged)
+    thanksGap: 20,            // two thank-you lines at least this many seconds apart (names in between are merged)
+    thanksWait: 15,           // a thank-you waits up to this long for a calm moment (nobody talking), else it is dropped
+    thanksSpam: 6,            // this many gifts (or more) within 10 s = gift spam: no spoken thanks at all
   },
   // CALM sound (audio.js SOUND_DEFAULTS): effects quieter than the voices, ducked under speech, never piled up; ONE
   // short HUSS at most every hussEvery s (only on ACCEPTED); big gift moments get ONE sound each
   sound: { volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7, duck: 0.2,
-    repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false },
+    repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false, voiceWait: 2 },
+  // sfx extras (audio.js / stings.js):
+  //   hussChance       ONE short huss after the verdict line on about this share of turns (0.1 = 1 in 10), never twice
+  //                    in a row, never over speech (sound.hussEvery still caps it at one per 20 s)
+  //   townStingChance  the 0.6 s "in this town" clip (public/sfx/in_this_town.wav, from the trend video) right before
+  //                    Gus's answer: 0 = off, 1 = every answer (never twice within townStingCooldown s, never during a
+  //                    gift effect or a thank-you line)
+  sfx: { hussChance: 0.1, townStingChance: 0.35, townStingCooldown: 20, townStingVolume: 0.9 },
+  // Gus's look (gifts.js makeGuard): 'trend' (default: royal-blue star beanie + "in this town!" hoodie) | 'hoodie'
+  // (mustard beanie + green "GUS" hoodie) | 'officer' (the old police look)
+  gus: { outfit: 'trend' },
   rules: null,                // null = every rule on · ['letterE','please',…] = only these · { emoji:false } = all but these
-  // preset: 'high' (default) | 'low' (weak PC / laptop: no shadows, 0.8 render scale, no antialias, fewer particles,
-  // fewer citizens drawn; see README "Performance") — explicit keys next to it still win
-  graphics: { preset: 'high', maxPixelRatio: 1, renderScale: 1, shadows: true, bloom: false, antialias: true },
+  // LIGHT by default (README "Performance"): 30 fps cap, soft blob shadows instead of real ones, no antialias, 0.85 render
+  // scale. preset: 'normal' (these values) | 'low' (weak PC: 0.8 scale, fewer particles / citizens) | 'high' (real
+  // shadows, antialias, full scale, 60 fps). autoLow: when the average fps stays under ~40 (or 85 % of maxFps) for 4 s,
+  // the overlay switches to the low settings by itself, and once more to 0.7 scale if still slow (never back up).
+  // Explicit keys next to the preset still win.
+  graphics: { preset: 'normal', maxFps: 30, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 0.85, shadows: false, blobShadows: true,
+    bloom: false, antialias: false, fxScale: 0.6 },
   // safeTop / safeBottom: the stage band (px of 1920) clear of TikTok's own UI; helpSeconds: help pill rotation
   overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!', safeTop: 150, safeBottom: 1340, helpSeconds: 3.6 },
   // Gus the gatekeeper (gatekeeper.js). judge: 'auto' (= 'ai' when Claude is set up, else 'rules') | 'ai' (Gus's vibe
@@ -88,7 +107,7 @@ export const DEFAULTS = {
   // guest: Cousin Dez sometimes answers instead of Gus ("Ina dis town…"), ~1 visitor in `every`, never twice in a row
   // maxWords: Gus's answer is ONE short "In this town, …" line (first sentence kept when it fits) · giftLines: Gus's
   // extra speech bubble about a gift ("A ROSE?! …fine") · blurts: Gus reacting to chat while nobody is at the gate
-  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, maxWords: 12, giftLines: false, guest: { enabled: true, every: 8, voice: '', rate: 1.0, pitch: 1.2 }, blurts: { enabled: false, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
+  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, maxWords: 12, giftLines: false, guest: { enabled: false, every: 8, voice: '', rate: 1.0, pitch: 1.2 }, blurts: { enabled: false, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
   aiStatus: null,             // filled by the server: { provider, claudeReady, judge }
   // HUD v2 (hud.js): pinned gift bar, counters, status line, comment prompt, Rose/Rosa pops. Positions are px of the
   // 1080×1920 stage; safeRight keeps everything left of TikTok's like/share buttons. giftBar null = the built-in
@@ -114,6 +133,13 @@ export const DEFAULTS = {
     rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
     promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
     giftBar: null,
+    // gift NOTES: one small, clean notification per gift near the bottom ("🌹 Ava sent a Rose · +1"), slid in, held
+    // `seconds`, slid out; at most `max` on screen; spam from one sender is combined ("🌹 Ava sent 5 Roses · +5").
+    // top = px from the top of the 1920 stage (≈72 %), left = where the lane starts (clear of TikTok's comment area:
+    // bottom-left ~45 % wide, bottom ~22 %), the right edge keeps safeRight. giftHeadlines: the big gift headlines
+    // ("MAKE IT RAIN!", "NUKE INCOMING", "VIP ENTRY") — off: the note says it, the 3D animation shows it.
+    notes: { enabled: true, top: 1380, left: 470, seconds: 2, max: 2 },
+    giftHeadlines: false,
     goal: { enabled: false, label: '100 ROSES = TOWN PARTY', target: 100, icon: 'rose' },
   },
   // the gate card + captions (ceremony.js): card height, where the karaoke captions end (px from the top), their font
@@ -198,6 +224,12 @@ export function normalize(raw = {}) {
   if (r.voice !== undefined) out.tts.voice = r.voice;
   if (r.volume !== undefined) { out.tts.volume = num(r.volume, 1); (out.sound ||= {}).volume = num(r.volume, 0.9); }
   if (isObj(r.sound)) out.sound = { ...(out.sound || {}), ...r.sound };
+  if (isObj(r.sfx)) {
+    const f = r.sfx, c01 = (v) => (v === undefined ? undefined : Math.max(0, Math.min(1, num(v, 0))));
+    out.sfx = { hussChance: c01(f.hussChance), townStingChance: f.townSting === false ? 0 : c01(f.townStingChance),
+      townStingCooldown: f.townStingCooldown === undefined ? undefined : Math.max(0, num(f.townStingCooldown, 20)), townStingVolume: c01(f.townStingVolume) };
+  }
+  if (isObj(r.gus)) out.gus = { outfit: ['trend', 'hoodie', 'officer'].includes(r.gus.outfit) ? r.gus.outfit : undefined };
   // rules: array of enabled ids | { enabled:[…] } | { id:bool } | { disabled:[…] }
   if (r.rules !== undefined) out.rules = r.rules;
   if (isObj(r.graphics)) out.graphics = r.graphics;
@@ -219,6 +251,8 @@ export function normalize(raw = {}) {
   }
   if (isObj(r.hud)) {
     out.hud = { ...r.hud };
+    if (r.hud.notes === false || r.hud.notes === true) out.hud.notes = { enabled: r.hud.notes };
+    else if (r.hud.notes !== undefined && !isObj(r.hud.notes)) delete out.hud.notes;
     for (const k of ['safeRight', 'top', 'countersTop', 'cardTop', 'statusTop', 'dockTop', 'mentionTop', 'mentionSeconds', 'bannerTop', 'pendingTop', 'rosaSeconds', 'comingSeconds', 'pendingSeconds'])
       if (r.hud[k] !== undefined) out.hud[k] = num(r.hud[k], undefined);
     if (r.hud.giftBar !== undefined) out.hud.giftBar = Array.isArray(r.hud.giftBar) ? r.hud.giftBar.filter((x) => isObj(x) && x.gift) : null;
@@ -260,7 +294,10 @@ function urlOverrides() {
   if (q.has('voice')) o.tts.voice = q.get('voice');
   if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|browser|windows
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
-  if (q.has('preset')) o.graphics.preset = q.get('preset') === 'low' ? 'low' : 'high';      // ?preset=low
+  if (q.has('preset')) o.graphics.preset = ['low', 'high'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
+  if (q.has('fps')) o.graphics.maxFps = Math.max(15, Math.min(240, +q.get('fps') || 30));                               // ?fps=60
+  if (q.has('autolow')) o.graphics.autoLow = q.get('autolow') !== '0';
+  if (q.has('outfit') && ['trend', 'hoodie', 'officer'].includes(q.get('outfit'))) o.gus = { outfit: q.get('outfit') };   // ?outfit=hoodie
   if (q.has('shadows')) o.graphics.shadows = q.get('shadows') !== '0';
   if (q.has('bloom')) o.graphics.bloom = q.get('bloom') === '1';
   if (q.has('aa')) o.graphics.antialias = q.get('aa') !== '0';
@@ -290,18 +327,25 @@ export async function loadConfig() {
 }
 
 /** graphics.preset "low": what it switches (explicit graphics keys in config.json / the URL still win) */
-export const LOW_PRESET = { shadows: false, renderScale: 0.8, maxPixelRatio: 0.75, antialias: false, bloom: false, fxScale: 0.5, maxCitizensShown: 14 };
+export const LOW_PRESET = { shadows: false, blobShadows: true, renderScale: 0.8, maxPixelRatio: 0.75, antialias: false, bloom: false, fxScale: 0.5, maxFps: 30, maxCitizensShown: 10 };
+/** graphics.preset "high" (?preset=high): the old full look — real shadows, antialias, full scale, 60 fps */
+export const HIGH_PRESET = { shadows: true, blobShadows: false, renderScale: 1, maxPixelRatio: 1, antialias: true, fxScale: 1, maxFps: 60, maxCitizensShown: 24 };
 
 export function applyConfig(raw) {
   const norm = normalize(raw), url = urlOverrides();
   let cfg = deepMerge(DEFAULTS, norm);
   cfg = deepMerge(cfg, url);
-  if (cfg.graphics.preset === 'low') {
-    // the preset fills in every graphics key that was not set explicitly
-    const explicit = { ...(norm.graphics || {}), ...(url.graphics || {}) };
-    for (const [k, v] of Object.entries(LOW_PRESET)) if (k !== 'maxCitizensShown' && explicit[k] === undefined) cfg.graphics[k] = v;
-    if (norm.timings?.maxCitizensShown === undefined) cfg.timings.maxCitizensShown = LOW_PRESET.maxCitizensShown;
+  const P = cfg.graphics.preset === 'low' ? LOW_PRESET : cfg.graphics.preset === 'high' ? HIGH_PRESET : null;
+  if (P) {
+    // the preset fills in every graphics key that was not set explicitly. A preset picked in the URL (?preset=low for
+    // TikTok LIVE Studio on a weak PC, ?preset=high) is the most specific choice: then only keys also given in the URL
+    // win, not the light defaults written out in config.json.
+    const urlPreset = url.graphics?.preset !== undefined;
+    const explicit = urlPreset ? { ...(url.graphics || {}) } : { ...(norm.graphics || {}), ...(url.graphics || {}) };
+    for (const [k, v] of Object.entries(P)) if (k !== 'maxCitizensShown' && explicit[k] === undefined) cfg.graphics[k] = v;
+    if (urlPreset || norm.timings?.maxCitizensShown === undefined) cfg.timings.maxCitizensShown = P.maxCitizensShown;
   }
+  cfg.graphics.maxFps = Math.max(15, Math.min(240, num(cfg.graphics.maxFps, 30)));
   cfg.graphics.fxScale = Math.max(0.2, Math.min(1, num(cfg.graphics.fxScale, 1)));   // particle counts × this
   const T = cfg.timings;
   T.turnMin = Math.max(6, num(T.turnMin, 12)); T.turnMax = Math.max(T.turnMin, num(T.turnMax, 18));

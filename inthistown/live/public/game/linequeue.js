@@ -84,3 +84,31 @@ export function gateCanCall({ current = null, paused = false, queue = [], clock 
 }
 
 export const STAMP_FOR = { accept: 'approved', deny: 'denied', jail: 'jailed', ko: 'ko', vip: 'vip' };
+
+/**
+ * What a viewer says at the gate: their LATEST real comment (never a bare chat command like "!robot", never just
+ * "!join"; "!join please let me in" → "please let me in"). '' when they have not written anything usable.
+ * `isJoin(text)` tells a join command (text.js isJoinCommand with the configured command).
+ */
+export function gateSaid(comments = [], isJoin = (t) => /^\s*!\s*join\b/i.test(t)) {
+  const list = Array.isArray(comments) ? comments : [];
+  const cmd = (t) => /^\s*![\w-]+\s*$/.test(t);
+  const last = [...list].reverse().find((c) => c && !isJoin(c.text) && !cmd(c.text))
+    || [...list].reverse().find((c) => c && String(c.text).replace(/^\s*!\s*join/i, '').trim() && !cmd(c.text));
+  return last ? String(last.text).replace(/^\s*!\s*join\s*/i, '').trim() : '';
+}
+
+/**
+ * Who goes to the gate next? The first person in line — except someone who only got into the line through a gift
+ * (Rose / Rosa / VIP: v.viaGift) and has NOT written a comment yet: they keep their place and simply wait until they
+ * comment (nothing extra is shown), and the next person goes first. Returns the queue index, or -1 (nobody ready).
+ * `said(v)` → that viewer's usable comment ('' = none).
+ */
+export function nextAtGate(queue = [], said = () => '') {
+  for (let i = 0; i < queue.length; i++) {
+    const v = queue[i];
+    if (!v) continue;
+    if (!v.viaGift || said(v)) return i;
+  }
+  return -1;
+}

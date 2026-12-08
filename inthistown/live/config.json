@@ -87,13 +87,16 @@
     "pitch": 1,
     "maxChars": 240,
     "readComments": true,
-    "viewerVoices": true,
+    "_readme_voices": "TWO voices by default: the light reader reads 'Ava says: ...' and the gift thanks, Gus answers in his deeper voice. viewerVoices true = every viewer gets their own voice instead.",
+    "viewerVoices": false,
     "viewerSpread": 1,
     "maxPending": 6,
     "announcer": { "voice": "", "pitch": 1.18, "rate": 1.08, "wavShift": 1.05 },
-    "speak": { "comments": true, "gus": true, "thanks": true, "verdict": false, "banners": false, "jail": false, "status": false, "censored": false },
+    "speak": { "comments": true, "gus": true, "thanks": true, "rosa": true, "verdict": false, "banners": false, "jail": false, "status": false, "censored": false },
     "thanksEvery": 10,
-    "thanksGap": 5
+    "thanksGap": 20,
+    "thanksWait": 15,
+    "thanksSpam": 6
   },
 
   "sound": {
@@ -111,6 +114,19 @@
     "stingerWait": 4,
     "emoteSfx": false,
     "keyClicks": false
+  },
+
+  "sfx": {
+    "_readme": "hussChance: ONE short huss after Gus's verdict on about this share of turns (0.1 = 1 in 10), never two turns in a row. townStingChance: the 'in this town' clip (public/sfx/in_this_town.wav, from the trend video) right before Gus answers (0 = off, 1 = every answer), never twice within townStingCooldown seconds, never during a gift effect or a thank-you. The /control page has an on/off button for it.",
+    "hussChance": 0.1,
+    "townStingChance": 0.35,
+    "townStingCooldown": 20,
+    "townStingVolume": 0.9
+  },
+
+  "gus": {
+    "_readme": "Gus's look: trend (blue star beanie + 'in this town!' hoodie, the default) | hoodie (mustard beanie + green GUS hoodie) | officer (the old police look).",
+    "outfit": "trend"
   },
 
   "rules": {
@@ -147,12 +163,18 @@
   },
 
   "graphics": {
-    "preset": "high",
+    "_readme": "LIGHT by default (README 'Performance'). preset normal | low (weak PC) | high (real shadows, antialias, full scale, 60 fps). autoLow: when the overlay stays under ~40 fps for 4 s it switches to the low settings by itself (and once more to 0.7 scale), never back up. Keys here win over the preset, so delete them if you pick ?preset=high.",
+    "preset": "normal",
+    "maxFps": 30,
+    "autoLow": true,
+    "skinned": true,
     "maxPixelRatio": 1,
-    "renderScale": 1,
-    "shadows": true,
+    "renderScale": 0.85,
+    "shadows": false,
+    "blobShadows": true,
     "bloom": false,
-    "antialias": true
+    "antialias": false,
+    "fxScale": 0.6
   },
 
   "overlay": {
@@ -183,7 +205,9 @@
     "chips": { "rush": false, "rule": false, "rose": false, "skip": false, "party": false },
     "legend": false,
     "giftBar": null,
-    "goal": { "enabled": false, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" }
+    "goal": { "enabled": false, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" },
+    "notes": { "enabled": true, "top": 1380, "left": 470, "seconds": 2, "max": 2 },
+    "giftHeadlines": false
   },
 
   "ceremony": {
@@ -229,8 +253,8 @@
     "maxWords": 12,
     "giftLines": false,
     "guest": {
-      "_readme": "Cousin Dez, Gus's original cousin, sometimes answers instead ('Ina dis town...'): about 1 visitor in 'every', never twice in a row, never swears. enabled false = only Gus. voice = part of a voice name ('' = auto).",
-      "enabled": true,
+      "_readme": "Cousin Dez, Gus's original cousin, sometimes answers instead ('Ina dis town...'): about 1 visitor in 'every', never twice in a row, never swears. OFF by default (two voices only); enabled true brings him back. voice = part of a voice name ('' = auto).",
+      "enabled": false,
       "every": 8,
       "voice": "",
       "rate": 1.0,

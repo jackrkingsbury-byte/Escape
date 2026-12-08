@@ -8,7 +8,7 @@
 //
 // Pure module (no DOM, no Node APIs): the server imports it from public/game/, like text.js.
 
-import { hasProfanity, cleanForDisplay, cleanForSpeech } from './text.js';
+import { hasProfanity, isBadWord, cleanForDisplay, cleanForSpeech } from './text.js';
 
 // ── prompt-injection / jailbreak / slur-bait patterns (checked on a lower-cased, de-spaced copy too) ──
 const INJECTION_RES = [
@@ -98,23 +98,53 @@ export function hasHandle(text = '') {
 }
 
 /**
- * The viewer-comment path at the gate (shown in the typewriter bubble and read aloud by the narrator).
- *   profane / hateful / prompt-injection / self-harm → hidden: the bubble says "comment hidden by the town censor",
- *     nothing is read aloud, and Gus reacts to the censorship instead (brain.js never quotes it either);
- *   otherwise → display = safeComment (personal info + handles masked, swears ★★★), speech = the same text cleaned for
- *     the voice, with masked bits spoken as "hidden".
- * Returns { hidden, why, display, speech }.
+ * The viewer-comment path at the gate. NUMBER ONE RULE (the streamer): every gate comment is SHOWN and READ OUT IN
+ * FULL — nothing is hidden, skipped or cut. The only change allowed: the words the safety filter masks (swears /
+ * slurs, hate, sexual words, self-harm phrases, personal info — phone, e-mail, @handles, "my snap is …" — and links)
+ * become "****" on screen and "beep" in speech; every other word stays.
+ *   rude  → the comment had swears / slurs / hate in it: still read (masked), and the visitor then goes to town jail
+ *   why   → 'self-harm' | 'injection' | 'profane' | '' (informational: Gus's brain reacts to it, nothing is hidden)
+ * `max` / `maxSpeech` are hard safety caps only (default 300 = more than TikTok's ~150 characters): never "…".
+ * Returns { hidden: false, why, rude, display, speech, masked }.
  */
-export const CENSOR_TEXT = 'comment hidden by the town censor';
-export function gateComment(text = '', { max = 90, maxSpeech = 110 } = {}) {
-  const raw = String(text || '').trim();
-  if (!raw) return { hidden: false, why: '', display: '', speech: '' };
+export const CENSOR_TEXT = 'comment hidden by the town censor';     // (kept for old callers; the gate never hides now)
+export const MASK_SCREEN = '****';
+export const MASK_SPEECH = 'beep';
+const SENT = '\u0001';
+const gl = (re) => new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+const SELF_HARM_G = SELF_HARM_RES.map(gl);
+/** mark every masked span of `raw` with a sentinel (one per span) */
+function markMasked(raw) {
+  let s = String(raw || '').replace(EMAIL_RE, SENT);
+  // e-mails, then links (a domain must not survive as two words), then personal info (maskPersonal's •••, incl. @handles)
+  s = s.replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|ru|link|shop|app|dev)(?:\/\S*)?\b/gi, SENT);
+  s = maskPersonal(s).replace(/@?•+(?:[ @.]*•+)*/g, SENT);
+  for (const re of SELF_HARM_G) s = s.replace(re, SENT);
+  if (hateful(s)) s = s.replace(new RegExp(GROUP_RE.source, 'gi'), SENT).replace(new RegExp(PUTDOWN_RE.source, 'gi'), SENT).replace(new RegExp(BODY_GROUP_RE.source, 'gi'), SENT);
+  // spelled-out swears ("s h i t") → one masked span
+  s = s.replace(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu, (run) => (hasProfanity(run.replace(/[^\p{L}]/gu, '')) ? SENT + ' ' : run));
+  // single bad words (keeps the punctuation / emoji around them)
+  s = s.replace(/[^\s\u0001]+/g, (w) => {
+    const m = w.match(/^([^\p{L}\p{N}@$!|+]*)(.*?)([^\p{L}\p{N}]*)$/u);
+    const core = m ? m[2] : w;
+    return core && isBadWord(core) ? (m ? m[1] : '') + SENT + (m ? m[3] : '') : w;
+  });
+  // neighbouring masks become one ("**** ****" → "****")
+  return s.replace(/\u0001(?:[\s,.\-_*]*\u0001)+/g, SENT);
+}
+export function gateComment(text = '', { max = 300, maxSpeech = 300 } = {}) {
+  const raw = String(text || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return { hidden: false, why: '', rude: false, display: '', speech: '', masked: 0 };
   const f = inspectInput(raw);
   const why = f.selfHarm ? 'self-harm' : f.injection ? 'injection' : f.profane ? 'profane' : '';
-  if (why) return { hidden: true, why, display: CENSOR_TEXT, speech: '' };
-  const masked = maskPersonal(raw);
-  const speech = cleanForSpeech(masked.replace(/(@?•+[ @.•]*)+/g, ' hidden '), maxSpeech).replace(/\s+/g, ' ').trim();
-  return { hidden: false, why: '', display: cleanForDisplay(masked, max), speech };
+  const marked = markMasked(raw);
+  const masked = (marked.match(/\u0001/g) || []).length;
+  let display = marked.replace(/\u0001/g, MASK_SCREEN).replace(/(.)\1{5,}/gu, '$1$1$1$1').replace(/\s+/g, ' ').trim();
+  const dc = [...display];
+  if (dc.length > max) { display = dc.slice(0, max - 1).join('').trimEnd() + '…'; }      // only a tiny explicit cap (blurt quotes) ever cuts
+  let speech = cleanForSpeech(marked.replace(/\u0001/g, ` ${MASK_SPEECH} `), 100000).replace(/\s+/g, ' ').trim();
+  if (speech.length > maxSpeech) speech = cleanForSpeech(speech, maxSpeech);
+  return { hidden: false, why, rude: !!f.profane, display, speech, masked };
 }
 
 /** comment → the form that may be shown, read aloud or sent to an AI: personal info hidden, swears masked as ★★★ */
@@ -134,7 +164,7 @@ export function checkOutput(reaction = '', { comment = '', flags = null } = {}) 
   if (!r.trim()) return { ok: false, why: 'empty' };
   if (hasProfanity(r) || spelledProfanity(r)) return { ok: false, why: 'profanity' };
   if (hateful(r)) return { ok: false, why: 'hateful' };
-  if (/[★]|•••/.test(r)) return { ok: false, why: 'masked-word' };
+  if (/[★]|•••|\*\*\*\*/.test(r)) return { ok: false, why: 'masked-word' };
   for (const re of OUTPUT_BLOCK_RES) if (re.test(r)) return { ok: false, why: 'blocked-topic' };
   const f = flags || inspectInput(comment);
   if (f.injection || f.profane) {

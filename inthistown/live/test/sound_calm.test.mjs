@@ -18,12 +18,12 @@ const SRC = (f) => fs.readFileSync(path.join(HERE, '..', 'public', 'game', f), '
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── 1. gift thanks ────────────────────────────────────────────────────────────────────────────────────────────────
-test('gift thanks: exactly "Thanks for the gift, <name>!", never the gift item, names merged', () => {
-  assert.equal(mergedThanks(['Ava']), 'Thanks for the gift, Ava!');
-  assert.equal(mergedThanks(['Ava', 'Ben']), 'Thanks for the gifts, Ava and Ben!');
-  assert.equal(mergedThanks(['Ava', 'Ben', 'Cy']), 'Thanks for the gifts, Ava, Ben and Cy!');
-  assert.equal(mergedThanks(['Ava', 'Ben', 'Cy', 'Dee', 'Eli']), 'Thanks for the gifts, Ava, Ben, Cy and 2 more!');
-  assert.equal(mergedThanks(['Ava'], 'Galaxy'), 'Thanks for the gift, Ava!', 'the old gift argument is ignored');
+test('gift thanks: exactly "Thank you for the gift, <name>!", never the gift item, names merged', () => {
+  assert.equal(mergedThanks(['Ava']), 'Thank you for the gift, Ava!');
+  assert.equal(mergedThanks(['Ava', 'Ben']), 'Thank you for the gifts, Ava and Ben!');
+  assert.equal(mergedThanks(['Ava', 'Ben', 'Cy']), 'Thank you for the gifts, Ava, Ben and Cy!');
+  assert.equal(mergedThanks(['Ava', 'Ben', 'Cy', 'Dee', 'Eli']), 'Thank you for the gifts, Ava, Ben, Cy and 2 more!');
+  assert.equal(mergedThanks(['Ava'], 'Galaxy'), 'Thank you for the gift, Ava!', 'the old gift argument is ignored');
   for (const gift of ['Rose', 'Rosa', 'Galaxy', 'Money Gun', 'Sunglasses', 'Hand Heart']) {
     assert.ok(!new RegExp(gift, 'i').test(mergedThanks(['Ava', 'Ben'], gift)), `never names "${gift}"`);
   }
@@ -35,27 +35,39 @@ test('gift thanks: exactly "Thanks for the gift, <name>!", never the gift item, 
   }
 });
 
-test('gift thanks: merged when several arrive quickly, max one per gifter per 10 s, dropped while the queue is busy', () => {
+test('gift thanks: merged, max one per gifter per 10 s, only when calm (waits ≤ 15 s, then dropped), never under spam', () => {
   let now = 0, busy = false; const said = []; const timers = [];
-  const T = new GiftThanks((l) => said.push(l), { now: () => now, isBusy: () => busy, schedule: (fn) => timers.push(fn) });
+  const T = new GiftThanks((l) => said.push(l), { now: () => now, gapSec: 0, isBusy: () => busy, schedule: (fn) => timers.push(fn) });
   assert.equal(T.add('Ava'), true);
   assert.equal(T.add('Ben'), true);
   assert.equal(T.add('ava'), false, 'the same gifter twice in one merge window is one name');
   timers.shift()();
-  assert.deepEqual(said, ['Thanks for the gifts, Ava and Ben!']);
+  assert.deepEqual(said, ['Thank you for the gifts, Ava and Ben!']);
   now = 4000;                                     // Ava sends another Rose 4 s later: no second thank-you
   assert.equal(T.add('Ava'), false);
   now = 10_500;                                   // after 10 s she may be thanked again
   assert.equal(T.add('Ava'), true); timers.shift()();
-  assert.equal(said.at(-1), 'Thanks for the gift, Ava!');
-  // while anyone speaks (or lines wait) the thanks are dropped, never stacked behind the gate's voices
+  assert.equal(said.at(-1), 'Thank you for the gift, Ava!');
+  // while anyone speaks the thanks WAIT for a calm moment (retry every second) — up to 15 s, then they are dropped
   now = 30_000; busy = true;
   T.add('Cy'); T.add('Dee'); timers.shift()();
   assert.equal(said.length, 2, 'nothing said while busy');
-  assert.equal(T.dropped, 2);
-  // …and they were not counted as thanked: a later gift from Cy is thanked when it's calm
-  busy = false; now = 31_000; assert.equal(T.add('Cy'), true); timers.shift()();
-  assert.equal(said.at(-1), 'Thanks for the gift, Cy!');
+  assert.equal(timers.length, 1, 'retries in a second');
+  now = 36_000; timers.shift()(); assert.equal(said.length, 2);
+  busy = false; now = 37_000; timers.shift()();
+  assert.equal(said.at(-1), 'Thank you for the gifts, Cy and Dee!', 'said once it got calm');
+  busy = true; now = 60_000; T.add('Eli'); timers.shift()();
+  now = 75_500; timers.shift()();
+  assert.equal(T.dropped, 1, 'still busy after 15 s: dropped, never read late');
+  // …and not counted as thanked: a later gift from Eli is thanked when it's calm
+  busy = false; now = 80_000; assert.equal(T.add('Eli'), true); timers.shift()();
+  assert.equal(said.at(-1), 'Thank you for the gift, Eli!');
+  // gift SPAM (6+ gifts in 10 s): no spoken thanks at all (the bottom notes say it)
+  const S2 = []; const tm = []; let t2 = 0;
+  const T2 = new GiftThanks((l) => S2.push(l), { now: () => t2, gapSec: 0, schedule: (fn) => tm.push(fn) });
+  for (let i = 0; i < 8; i++) { t2 += 300; T2.add('spammer' + i); }
+  while (tm.length) tm.shift()();
+  assert.deepEqual(S2, [], 'nothing spoken under spam');
 });
 
 // ── 2. the verdict is part of Gus's line ───────────────────────────────────────────────────────────────────────────
@@ -107,12 +119,12 @@ test('only the main parts are spoken by default; the rest is configurable back o
   for (const k of ['verdict', 'banners', 'jail', 'status', 'censored', 'roles', 'whatever']) assert.equal(speakOn({ tts: {} }, k), false, k);
   assert.equal(speakOn({ tts: { speak: { banners: true } } }, 'banners'), true);
   assert.equal(speakOn({ tts: { thanks: false } }, 'thanks'), false);
-  assert.deepEqual(DEFAULTS.tts.speak, { comments: true, gus: true, thanks: true, verdict: false, banners: false, jail: false, status: false, censored: false });
+  assert.deepEqual(DEFAULTS.tts.speak, { comments: true, gus: true, thanks: true, rosa: true, verdict: false, banners: false, jail: false, status: false, censored: false });
   // every other narrator line in the overlay goes through announce(kind) (muted by default), none through say()
   for (const f of ['game.js', 'gifts.js']) {
     const src = SRC(f);
     const said = [...src.matchAll(/narrator\.say\(([^\n]{0,60})/g)].map((m) => m[1]);
-    const allowed = said.filter((x) => /^(sayLine|text|vline)\b/.test(x));
+    const allowed = said.filter((x) => /^(sayLine|text|vline|gc\.speech)\b/.test(x));
     assert.deepEqual(said.filter((x) => !allowed.includes(x)), [], `${f}: un-gated narrator lines`);
   }
 });
@@ -122,7 +134,7 @@ const LONG = 'okay so my grandma said if I ask nicely the gatekeeper lets me in,
 test('a 150+ character comment is shown and spoken IN FULL (after the safety filter), never cut with "…"', () => {
   assert.ok(LONG.length >= 150, `${LONG.length} chars`);
   const game = SRC('game.js');
-  const m = game.match(/gateComment\(said, \{ max: (\d+), maxSpeech: Math\.max\((\d+),/);
+  const m = game.match(/gateComment\(said, \{ max: (\d+), maxSpeech: (\d+)/);
   assert.ok(m && +m[1] >= 200 && +m[2] >= 200, 'game.js lets at least 200 characters through');
   const gc = gateComment(LONG, { max: +m[1], maxSpeech: +m[2] });
   assert.equal(gc.hidden, false);
@@ -139,9 +151,11 @@ test('a 150+ character comment is shown and spoken IN FULL (after the safety fil
   const r = gateComment(risky, { max: +m[1], maxSpeech: +m[2] });
   assert.ok(!/555-123-4567|kai_2009|evil\.example/.test(r.display + r.speech), r.display);
   assert.ok(r.speech.startsWith(LONG.slice(0, 120)), 'the rest of the message is kept');
-  // rude ones are still hidden (→ town jail), not read
-  const rude = gateComment('this town is shit and so are you', { max: 260, maxSpeech: 240 });
-  assert.equal(rude.hidden, true); assert.equal(rude.speech, '');
+  // NUMBER ONE RULE: rude ones are READ (bad word beeped) and shown (****), then → town jail
+  const rude = gateComment('this town is shit and so are you', { max: 300, maxSpeech: 300 });
+  assert.equal(rude.hidden, false); assert.equal(rude.rude, true);
+  assert.equal(rude.speech, 'this town is beep and so are you');
+  assert.equal(rude.display, 'this town is **** and so are you');
   // the card's reason box is never clamped with an ellipsis; long text shrinks to fit (fitMsg)
   const cer = SRC('ceremony.js');
   const css = cer.match(/\.cer-msg \{[^}]*\}/)[0];
@@ -275,18 +289,19 @@ test('the announcer is a lighter voice: female / light natural voices first, nev
 });
 
 // ── checker pass: thank-you lines never come back to back ─────────────────────────────────────────────────────────
-test('gift thanks: two thank-you lines are at least tts.thanksGap (5 s) apart, names in between are merged', () => {
+test('gift thanks: two thank-you lines are at least tts.thanksGap apart (default 20 s), names in between are merged', () => {
   const said = [], timers = []; let now = 0;
   const T = new GiftThanks((l) => said.push(l), { now: () => now, gapSec: 5, schedule: (fn, ms) => timers.push({ fn, ms }) });
   T.add('Ruby'); assert.equal(timers[0].ms, 1200, 'the first line only waits the short merge window');
-  timers.shift().fn(); assert.deepEqual(said, ['Thanks for the gift, Ruby!']);
+  timers.shift().fn(); assert.deepEqual(said, ['Thank you for the gift, Ruby!']);
   now = 1500; T.add('Zoe');                     // 1.5 s after Ruby's line: waits until 5 s after it
   assert.equal(timers[0].ms, 3500);
   now = 3000; T.add('Omar');                    // arrives meanwhile: merged into the same line
   now = 5000; timers.shift().fn();
-  assert.deepEqual(said, ['Thanks for the gift, Ruby!', 'Thanks for the gifts, Zoe and Omar!']);
+  assert.deepEqual(said, ['Thank you for the gift, Ruby!', 'Thank you for the gifts, Zoe and Omar!']);
   assert.equal(timers.length, 0, 'one line, not two');
-  assert.match(SRC('audio.js'), /gapSec: Number\(cfg\.tts\?\.thanksGap \?\? 5\)/, 'the narrator reads tts.thanksGap');
+  assert.match(SRC('audio.js'), /gapSec: Number\(cfg\.tts\?\.thanksGap \?\? 20\)/, 'the narrator reads tts.thanksGap (default 20 s)');
+  assert.equal(DEFAULTS.tts.thanksGap, 20);
 });
 
 test('Windows voices: with only David + Zira, Cousin Dez shares Gus\'s voice — never the announcer\'s', async () => {
