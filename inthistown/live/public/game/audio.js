@@ -161,6 +161,8 @@ export class Sound {
     audioLog({ type: 'moment', name: this.momentName, sec: Number(sec) || 0 });
     if (signature) this.signature(this.momentName, signature);
   }
+  /** is a big gift moment running (its one sound owns the audio)? */
+  inMoment() { return this.now() < this.momentUntil; }
   /** play `fn` as the current moment's ONE sound (it may contain any named effects) */
   signature(label, fn) {
     if (!this.sfxOn) return false;

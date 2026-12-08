@@ -1420,7 +1420,7 @@ export class Game {
     this.partyUntil = Math.max(this.partyUntil, this.clock + dur);
     this.ui.banner('party', '🎉 TOWN PARTY! 🎉', byName ? `${byName} started the party!` : 'everybody dance!', { dur: 3.4 });
     // ONE sound for the party: the beat (everything else stays quiet while it starts)
-    if (!was) this.sound.moment?.('party', Math.min(dur, 6), () => this.sound.partyBeat(dur));
+    if (!was && !this.sound.inMoment?.()) this.sound.moment?.('party', Math.min(dur, 6), () => this.sound.partyBeat(dur));
     this.world.setParty(true);
     this.nextPartyBurst = this.clock;
   }
