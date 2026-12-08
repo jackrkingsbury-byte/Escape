@@ -294,7 +294,7 @@ function urlOverrides() {
   if (q.has('voice')) o.tts.voice = q.get('voice');
   if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|browser|windows
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
-  if (q.has('preset')) o.graphics.preset = ['low', 'high'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
+  if (q.has('preset')) o.graphics.preset = ['low', 'high', 'sharp'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
   if (q.has('fps')) o.graphics.maxFps = Math.max(15, Math.min(240, +q.get('fps') || 30));                               // ?fps=60
   if (q.has('autolow')) o.graphics.autoLow = q.get('autolow') !== '0';
   if (q.has('outfit') && ['trend', 'hoodie', 'officer'].includes(q.get('outfit'))) o.gus = { outfit: q.get('outfit') };   // ?outfit=hoodie
@@ -331,11 +331,15 @@ export const LOW_PRESET = { shadows: false, blobShadows: true, renderScale: 0.8,
 /** graphics.preset "high" (?preset=high): the old full look — real shadows, antialias, full scale, 60 fps */
 export const HIGH_PRESET = { shadows: true, blobShadows: false, renderScale: 1, maxPixelRatio: 1, antialias: true, fxScale: 1, maxFps: 60, maxCitizensShown: 24 };
 
+/** graphics.preset "sharp" (?preset=sharp): crisp but steady — full scale + antialias + full effects, still 30 fps,
+ *  soft blob shadows (no heavy real shadows). autoLow still steps down if the PC can't keep up. */
+export const SHARP_PRESET = { shadows: false, blobShadows: true, renderScale: 1, maxPixelRatio: 1, antialias: true, bloom: false, fxScale: 1, maxFps: 30, maxCitizensShown: 16 };
+
 export function applyConfig(raw) {
   const norm = normalize(raw), url = urlOverrides();
   let cfg = deepMerge(DEFAULTS, norm);
   cfg = deepMerge(cfg, url);
-  const P = cfg.graphics.preset === 'low' ? LOW_PRESET : cfg.graphics.preset === 'high' ? HIGH_PRESET : null;
+  const P = cfg.graphics.preset === 'low' ? LOW_PRESET : cfg.graphics.preset === 'high' ? HIGH_PRESET : cfg.graphics.preset === 'sharp' ? SHARP_PRESET : null;
   if (P) {
     // the preset fills in every graphics key that was not set explicitly. A preset picked in the URL (?preset=low for
     // TikTok LIVE Studio on a weak PC, ?preset=high) is the most specific choice: then only keys also given in the URL

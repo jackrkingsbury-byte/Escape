@@ -28,7 +28,7 @@ test('A. two voices by default: the light reader (comments + thanks) and Gus —
   assert.equal(DEFAULTS.ai.guest.enabled, false);
   const game = SRC('game.js');
   assert.match(game, /this\.cfg\.tts\.viewerVoices === true \? this\.viewerVoice\(v\)/, 'viewer voices only when switched on');
-  assert.match(game, /`\$\{sayName\} says: `/, 'the reader says "Ava says: …"');
+  assert.doesNotMatch(game, /`\$\{sayName\} says: `/, 'the reader reads only their words (no "Ava says:" in front)');
   assert.match(game, /guestCfg\?\.enabled === true/, 'the guest only when switched on');
 });
 
@@ -177,7 +177,7 @@ test('I. gifts never interrupt a turn: the camera keeps the turn, the effect wai
   assert.match(gifts, /for \(let i = 0; i < 300 && G\.current && !G\.current\.cancelled; i\+\+\) await this\.wait\(0\.1\);/);
   assert.match(game, /this\.hud\.boardingPass\(/);
   assert.match(hud, /GOLD BOARDING PASS/);
-  assert.match(game, /quietSay\?\.\('rosa', `\$\{nm\} skipped the queue!`\)/);
+  assert.match(game, /narrator\.announce\('rosa', `\$\{nm\} has a priority pass! Straight to the front!`, \{ prio: 'comment' \}\)/);
   assert.match(game, /confetti\.length >= 6/, 'confetti is capped');
 });
 

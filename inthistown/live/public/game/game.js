@@ -714,7 +714,7 @@ export class Game {
     const gc = gateComment(said, { max: 300, maxSpeech: 300 });
     const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
     const speech = said && this.cfg.tts.readComments !== false ? gc.speech : '';
-    const sayLine = speech ? `${sayName} says: ${speech}` : `${sayName} wants to get in!`;
+    const sayLine = speech || `${sayName} wants to get in!`;   // just their words (no "Ava says:" in front: the name pill shows who)
     T.censored = gc.rude;
     if (speech && this.cer && this.cfg.tts.viewerVoices === true) this.narrator.prepare(speech, this.viewerVoice(v));   // their own voice
     else this.narrator.prepare(sayLine);
@@ -938,7 +938,7 @@ export class Game {
     // a rude comment is read too (masked) and goes to jail AFTER it was read.
     const readable = said && this.cfg.tts.readComments !== false && speakOn(this.cfg, 'comments');
     const vv = readable && this.cfg.tts.viewerVoices === true ? this.viewerVoice(v) : null;
-    const prefix = readable && !vv ? `${sayName} says: ` : '';
+    const prefix = '';   // read only their words: "<name> says:" in front sounded weird (the caption's name pill shows who)
     const sayLine = readable ? prefix + gc.speech : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
     const voiced = !!sayLine && this.narrator.enabled;
     const long = shown.length > 70;
@@ -1234,7 +1234,8 @@ export class Game {
         this.ui.tagRank(a, 0); this.ui.flashTag(a, 6, true);
         this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
         // nothing is said over anyone: at most the reader's short "Ava skipped the queue!" when NOBODY is talking
-        if (!job.host) this.narrator.quietSay?.('rosa', `${nm} skipped the queue!`);
+        // the reader (same voice as the comments) announces it; queued, never over anyone, not dropped when busy
+        if (!job.host) this.narrator.announce('rosa', `${nm} has a priority pass! Straight to the front!`, { prio: 'comment' });
         // ONE sound for the Rosa moment (a soft harp; waits for any voice); the arrival's thuds and whooshes stay quiet
         this.sound.moment?.('rosa', fast ? 2.5 : 4, () => this.gifts.sfx?.harp?.());
         // the GOLD BOARDING PASS flips up (the bottom note "🌷 Ava skipped the queue!" came with the gift)
