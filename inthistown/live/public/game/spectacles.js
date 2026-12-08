@@ -5,7 +5,15 @@
 //        'parachute' floats down on a striped rose parachute, petals trickling
 //        'cannon'    fired from a pink rose cannon at the street edge, superhero landing
 //        'bloom'     a giant rose bud grows out of the road and blooms open with them inside
-//        Each ≤ ~2.5 s (fast:true ≈ 1.4 s for when many Rosas queue up). Pink spotlight + petal burst on landing.
+//        'skate'     rolls in on a pink skateboard, kickflips onto their spot (the board shoots off)
+//        'teleport'  a pink-gold beam drops from the sky, sparkles swirl up, they zap into place
+//        'jetpack'   jetpacks down from the sky on two flames and touches down with a puff
+//        'trampoline' drops onto a trampoline next to the line, boings up with a front flip, sticks the landing
+//        'manhole'   a manhole cover rattles, pops off spinning and they spring out of the road
+//        Each ≤ ~2.5 s (fast:true ≈ 1.4 s for when many Rosas queue up). Picked at random, never the same one twice in
+//        a row. Pink spotlight + petal burst on landing. They only ever happen on the line side (never at the gate, so
+//        the person being judged is never interrupted). The props share their geometry / materials (one cached kit,
+//        userData.shared), speed lines are ONE instanced mesh, and everything a variant adds is removed afterwards.
 //   verdictGag(kind, { actor, gatekeeper, mood, key, name, id })   weird verdict animations (never the same twice in a
 //        row, weighted by Gus's mood). kind 'accept' | 'deny' | 'jail' | 'ko'. Resolves { id, exited, jailed }:
 //        exited = the actor has left the stage (hidden, actor.gone) — the game disposes it instead of running its own
@@ -24,9 +32,41 @@ import { JUDGE, GATE_Z } from './world.js';
 import { Tweens, V, clamp, lerp, smooth, easeOutBack, easeOutCubic, easeInQuad, rand, pickOne, screenPoint, placeActor, hideActor } from './town.js';
 
 const TAU = Math.PI * 2;
-const disposeTree = (o) => { o.traverse((x) => { if (x.geometry) x.geometry.dispose(); if (x.material) { (Array.isArray(x.material) ? x.material : [x.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); } }); o.removeFromParent(); };
+// (shared kit geometry / materials are kept: userData.shared; an InstancedMesh also frees its instance buffer)
+const disposeTree = (o) => { o.traverse((x) => { if (x.isInstancedMesh) x.dispose(); if (x.geometry && !x.geometry.userData.shared) x.geometry.dispose(); if (x.material) { (Array.isArray(x.material) ? x.material : [x.material]).forEach((m) => { if (m.userData?.shared) return; if (m.map) m.map.dispose(); m.dispose(); }); } }); o.removeFromParent(); };
 const S = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
 const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; return m; };
+
+// the Rosa arrival props: made once, shared by every arrival (never disposed: userData.shared)
+let KIT = null;
+function kit() {
+  if (KIT) return KIT;
+  const sh = (x) => { x.userData.shared = true; return x; };
+  const basic = (c, o = {}) => sh(new THREE.MeshBasicMaterial({ color: c, ...o }));
+  const glow = (c, opacity) => basic(c, { transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  KIT = {
+    streak: sh(new THREE.PlaneGeometry(1, 0.045)), streakMat: basic('#ffffff', { transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }),
+    deck: sh(new THREE.BoxGeometry(0.36, 0.06, 1.05)), deckMat: sh(S('#ff4fa3', { roughness: 0.4 })),
+    wheel: sh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 10)), yellow: sh(S('#ffd23f')),
+    beam: sh(new THREE.CylinderGeometry(0.7, 0.7, 9, 20, 1, true)), beamMat: glow('#ff9fd8', 0.42),
+    ring: sh(new THREE.TorusGeometry(0.85, 0.06, 6, 28)), ringMat: basic('#ffd23f'),
+    tank: sh(new THREE.CylinderGeometry(0.12, 0.12, 0.52, 12)), tankMat: sh(S('#c9d2dc', { metalness: 0.55, roughness: 0.3 })),
+    flame: sh(new THREE.ConeGeometry(0.1, 0.5, 10)), flameMat: glow('#ffb347', 0.95),
+    hoop: sh(new THREE.TorusGeometry(0.74, 0.07, 8, 26)), blue: sh(S('#3e7bff', { roughness: 0.4 })),
+    pad: sh(new THREE.CircleGeometry(0.7, 26)), padMat: sh(S('#24283a', { side: THREE.DoubleSide })),
+    leg: sh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6)),
+    hole: sh(new THREE.CircleGeometry(0.6, 26)), holeMat: basic('#151210'),
+    lid: sh(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 22)), lidMat: sh(S('#727a85', { metalness: 0.5, roughness: 0.45 })),
+  };
+  return KIT;
+}
+/** n copies of one shared geometry / material as ONE draw call, at the given local positions */
+function instanced(geo, mat, positions, rot = null) {
+  const im = new THREE.InstancedMesh(geo, mat, positions.length), d = new THREE.Object3D();
+  positions.forEach((p, i) => { d.position.copy(p); if (rot) d.rotation.copy(rot); d.updateMatrix(); im.setMatrixAt(i, d.matrix); });
+  im.instanceMatrix.needsUpdate = true; im.castShadow = true;
+  return im;
+}
 
 // gag library: kind, base weight, mood multipliers (brain.js MOODS), needs
 export const GAGS = {
@@ -43,7 +83,7 @@ export const GAGS = {
   bonkMallet:     { kind: 'ko', w: 1, moods: {}, needsTown: true },
   bonkAnvil:      { kind: 'ko', w: 1, moods: {}, needsTown: true },
 };
-export const ROSA_VARIANTS = ['sprint', 'parachute', 'cannon', 'bloom'];
+export const ROSA_VARIANTS = ['sprint', 'parachute', 'cannon', 'bloom', 'skate', 'teleport', 'jetpack', 'trampoline', 'manhole'];
 
 export class Spectacles {
   /**
@@ -61,7 +101,8 @@ export class Spectacles {
     if (!this.C.rosaVariants.length) this.C.rosaVariants = ROSA_VARIANTS;
     this.tw = new Tweens();
     this.time = 0; this.running = 0;
-    this.lastGag = null; this.lastRosa = null; this.rosaI = Math.floor(Math.random() * 4);
+    this.lastGag = null; this.lastRosa = null;
+    this.rand = typeof opts.rand === 'function' ? opts.rand : Math.random;   // (tests pass a seeded one)
     this.props = new Set();          // live props (removed on clear)
     this.ticks = new Set();          // per-frame callbacks (dt, t)
   }
@@ -120,6 +161,43 @@ export class Spectacles {
   }
 
   // ═══════════════════════════════════════ ROSA arrivals ═════════════════════════════════════════════════════════
+  /** a random arrival from spectacles.rosaVariants, never the one that played last */
+  pickRosa() {
+    const all = this.C.rosaVariants, vs = all.length > 1 ? all.filter((x) => x !== this.lastRosa) : all;
+    return vs[Math.min(vs.length - 1, Math.floor(this.rand() * vs.length))] || 'sprint';
+  }
+  /**
+   * Cartoon speed lines streaming off the back of a moving actor: ONE InstancedMesh (shared geometry + material).
+   * Returns { stop() } — the lines shrink away and the mesh is removed.
+   */
+  speedLines(a, { n = 10, len = 1.5 } = {}) {
+    const K = kit(), cnt = Math.max(4, Math.round(n * Math.min(1, this.fx?.scale || 1)));
+    const im = new THREE.InstancedMesh(K.streak, K.streakMat, cnt); im.frustumCulled = false; im.renderOrder = 3;
+    const seeds = Array.from({ length: cnt }, () => ({ y: rand(0.3, 1.9), side: rand(-0.45, 0.45), ph: Math.random(), l: rand(0.55, 1.35) }));
+    this.add(im);
+    const d = new THREE.Object3D(), prev = a.pos.clone(), dir = V(-1, 0, 0), mv = V(), side = V();
+    let t = 0, k = 0, fading = false;
+    this.tick((dt) => {
+      t += dt;
+      mv.copy(a.pos).sub(prev); prev.copy(a.pos);
+      if (mv.lengthSq() > 1e-6) dir.lerp(mv.normalize(), 0.45).normalize();
+      k = fading ? Math.max(0, k - dt * 5) : Math.min(1, k + dt * 8);
+      side.set(-dir.z, 0, dir.x);
+      const sc = a.scale || 1;
+      for (let i = 0; i < cnt; i++) {
+        const q = seeds[i], f = (t * 2.4 + q.ph) % 1;
+        d.position.copy(a.pos).addScaledVector(dir, -(0.45 + f * 2.2)).addScaledVector(side, q.side);
+        d.position.y = a.lift + q.y * sc;
+        d.rotation.set(0, Math.atan2(-dir.z, dir.x), 0);
+        d.scale.set(Math.max(0.001, len * q.l * k * (1 - f * 0.7)), 1, 1);
+        d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      if (fading && k <= 0) { this.drop(im); return true; }
+      return false;
+    });
+    return { stop: () => { fading = true; } };
+  }
   /**
    * The Rosa sender bursts in and ends standing at `to` (default the judge spot at the gate), facing the camera.
    * opts.line: the actors in line (the 'sprint' entrance bowls them over). Resolves { variant }.
@@ -129,7 +207,7 @@ export class Spectacles {
       if (!actor || actor.dead) return { variant: null };
       to = (to || JUDGE).clone(); to.y = 0;
       let v = variant && ROSA_VARIANTS.includes(variant) ? variant : null;
-      if (!v) { const vs = this.C.rosaVariants.filter((x) => x !== this.lastRosa); v = vs[this.rosaI++ % vs.length] || 'sprint'; }
+      if (!v) v = this.pickRosa();
       this.lastRosa = v;
       stopEmote(actor, true); actor.path = null; actor.cancelMotion?.(true); actor.lookCam = false;
       const k = fast ? 0.6 : 1;
@@ -152,6 +230,7 @@ export class Spectacles {
     const bumped = new Set(); let lastDust = 0;
     const dur = 1.9 * k;
     this.play('whoosh');
+    const lines = this.speedLines(a);
     await this.tween(dur, (u) => {
       const d = total * (u < 0.85 ? u / 0.85 * 0.92 : 0.92 + (u - 0.85) / 0.15 * 0.08);
       const { p, dir } = at(d); placeActor(a, p);
@@ -160,6 +239,7 @@ export class Spectacles {
       if (this.time - lastDust > 0.08) { lastDust = this.time; this.fx.dust(p.clone(), 2, { size: 0.45, speed: 0.8, life: 0.6 }); }
       for (const o of line) if (o && o !== a && !o.dead && !bumped.has(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.0) { bumped.add(o); this.bowl(o, Math.sign(o.pos.x - p.x) || 1); }
     });
+    lines.stop();
     this.fx.dust(to.clone(), 10, { size: 0.7 }); this.play('land');
   }
   /** a person in line gets bowled over like a pin, then gets back up */
@@ -259,6 +339,157 @@ export class Spectacles {
     await this.tween(0.45 * k, (u) => { petals.forEach((p) => { p.rotation.x = lerp(-0.22, 1.25, easeOutBack(u)); }); });
     await this.wait(0.35 * k);
     this.tween(0.45, (u) => { g.scale.set(1 - u * 0.9, Math.max(0.01, 1 - u), 1 - u * 0.9); }).then(() => this.drop(g));
+  }
+
+  /** rolls in on a pink skateboard along the front of the line, kickflips onto the spot; the board shoots off */
+  async rosa_skate(a, to, { k }) {
+    const K = kit(), board = new THREE.Group();
+    board.add(mesh(K.deck, K.deckMat));
+    board.add(instanced(K.wheel, K.yellow, [V(-0.13, -0.07, 0.36), V(0.13, -0.07, 0.36), V(-0.13, -0.07, -0.36), V(0.13, -0.07, -0.36)], new THREE.Euler(0, 0, Math.PI / 2)));
+    this.add(board);
+    const p0 = V(7.6, 0, to.z + 0.85), p1 = V(to.x + 1.25, 0, to.z + 0.8);
+    const dir = p1.clone().sub(p0).normalize(), yaw = Math.atan2(dir.x, dir.z);
+    if (a.ch) a.ch.root.visible = true;
+    a.act('surprised'); a.expr = 'grin';
+    const ride = (p, lift, flip = 0) => {
+      placeActor(a, V(p.x, lift + 0.16, p.z));
+      board.position.set(p.x, lift + 0.11, p.z); board.rotation.set(0, yaw, flip, 'YXZ');
+    };
+    a.yaw = a.targetYaw = yaw + Math.PI / 2;               // skater stance: sideways on the board
+    this.play('whirr', 0.6);
+    const lines = this.speedLines(a, { n: 7, len: 1.1 });
+    let lastDust = 0;
+    await this.tween(1.15 * k, (u) => {
+      const p = p0.clone().lerp(p1, 1 - Math.pow(1 - u, 1.6));
+      ride(p, 0); a.spin.z = Math.sin(this.time * 7) * 0.06;
+      if (this.time - lastDust > 0.1) { lastDust = this.time; this.fx.dust(p.clone(), 1, { size: 0.35, speed: 0.6, life: 0.5 }); }
+    });
+    lines.stop(); a.spin.z = 0;
+    // the ollie + kickflip onto the spot
+    this.play('whoosh'); a.act('cheer');
+    await this.tween(0.6 * k, (u) => {
+      const p = p1.clone().lerp(to, u), h = Math.sin(Math.PI * u) * 1.1;
+      ride(p, h, u * TAU);
+      a.yaw = a.targetYaw = lerp(yaw + Math.PI / 2, 0, smooth(u));
+    });
+    placeActor(a, to); this.fx.dust(to.clone(), 8, { size: 0.6 }); this.play('land');
+    // the board rolls away off screen, shrinking
+    const b0 = board.position.clone();
+    this.tween(0.5, (u) => { board.position.set(b0.x + u * 3.2, 0.11 + Math.sin(Math.PI * u) * 0.5, b0.z + u * 0.6); board.rotation.x = u * 5; board.scale.setScalar(Math.max(0.01, 1 - u)); }).then(() => this.drop(board));
+  }
+  /** a pink-gold beam drops from the sky, sparkles swirl up it, and they zap into place */
+  async rosa_teleport(a, to, { k }) {
+    const K = kit(), g = new THREE.Group(); g.position.set(to.x, 0, to.z);
+    const beam = new THREE.Mesh(K.beam, K.beamMat); beam.position.y = 4.5; beam.renderOrder = 2; g.add(beam);
+    const ring = new THREE.Mesh(K.ring, K.ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04; g.add(ring);
+    this.add(g);
+    placeActor(a, to); a.yaw = a.targetYaw = 0;
+    if (a.ch) a.ch.root.visible = false;
+    a.boost = a.boostTarget = 0.02;
+    this.play('whirr', 0.4);
+    beam.scale.set(0.01, 1, 0.01);
+    await this.tween(0.25 * k, (u) => { const s = Math.max(0.01, easeOutBack(u)); beam.scale.set(s, 1, s); ring.scale.setScalar(Math.max(0.01, u)); });
+    let last = 0;
+    await this.tween(0.55 * k, (u) => {
+      ring.rotation.z = u * 6;
+      if (this.time - last > 0.06) { last = this.time; const ang = u * 14, h = 0.2 + u * 2.4; this.fx.sparkleBurst(V(to.x + Math.cos(ang) * 0.55, h, to.z + Math.sin(ang) * 0.4), 3, { color: pickOne(['#ffd0ea', '#fff3a0', '#ffffff']), speed: 0.8, size: 0.55 }); }
+    });
+    // ZAP
+    if (a.ch) a.ch.root.visible = true;
+    a.act('cheer'); a.expr = 'grin';
+    this.play('pop'); this.play('ding');
+    this.fx.sparkleBurst(V(to.x, 1.2, to.z), 22, { color: '#fff4b0', speed: 3.2 });
+    await this.tween(0.35 * k, (u) => { a.boost = a.boostTarget = Math.max(0.02, easeOutBack(u)); ring.rotation.z += 0.3; });
+    a.boost = a.boostTarget = 1;
+    this.tween(0.3, (u) => { const s = Math.max(0.01, 1 - u); beam.scale.set(s, 1 + u * 0.4, s); ring.scale.setScalar(Math.max(0.01, 1 - u)); }).then(() => this.drop(g));
+  }
+  /** jetpacks down from the sky on two little flames and touches down with a puff */
+  async rosa_jetpack(a, to, { k }) {
+    const K = kit(), pack = new THREE.Group();
+    pack.add(instanced(K.tank, K.tankMat, [V(-0.13, 0, 0), V(0.13, 0, 0)]));
+    const flames = instanced(K.flame, K.flameMat, [V(-0.13, -0.5, 0), V(0.13, -0.5, 0)], new THREE.Euler(Math.PI, 0, 0)); flames.castShadow = false;
+    pack.add(flames);
+    this.add(pack);
+    const from = V(6.2, 6.8, to.z + 1.6), mid = V(to.x + 2.6, 3.4, to.z + 0.9), q = V();
+    if (a.ch) a.ch.root.visible = true;
+    a.act('cheer'); a.expr = 'grin';
+    const sc = a.scale || 1;
+    const follow = () => {
+      const f = V(Math.sin(a.yaw), 0, Math.cos(a.yaw));
+      pack.position.set(a.pos.x - f.x * 0.3 * sc, a.lift + 1.2 * sc, a.pos.z - f.z * 0.3 * sc); pack.rotation.set(a.spin.x, a.yaw, a.spin.z, 'YXZ');
+      const fl = 0.75 + Math.sin(this.time * 47) * 0.2 + Math.sin(this.time * 31) * 0.1;
+      flames.scale.set(1, fl * pack.userData.thrust, 1); flames.position.y = -0.25 * (1 - fl * pack.userData.thrust);
+    };
+    pack.userData.thrust = 1;
+    this.play('whoosh');
+    let lastPuff = 0;
+    await this.tween(1.55 * k, (u) => {
+      const e = 1 - Math.pow(1 - u, 2.2), a1 = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
+      q.set(from.x * a1 + mid.x * b + to.x * c, from.y * a1 + mid.y * b + to.y * c, from.z * a1 + mid.z * b + to.z * c);
+      placeActor(a, q);
+      a.yaw = a.targetYaw = lerp(-0.9, 0, smooth(u)); a.spin.z = Math.sin(this.time * 5) * 0.12 * (1 - u); a.spin.x = 0.25 * (1 - u);
+      follow();
+      if (this.time - lastPuff > 0.07) { lastPuff = this.time; this.fx.dust(V(pack.position.x, pack.position.y - 0.6, pack.position.z), 1, { color: '#ffe2b0', size: 0.4, speed: 0.4, life: 0.5 }); }
+    });
+    a.spin.set(0, 0, 0); placeActor(a, to);
+    this.fx.dust(to.clone(), 12, { size: 0.75, speed: 2 }); this.play('land');
+    // engine off: the flames die down, the jetpack pops off the back and shrinks away
+    await this.tween(0.3 * k, (u) => { pack.userData.thrust = Math.max(0.01, 1 - u); follow(); });
+    const p0 = pack.position.clone();
+    this.tween(0.45, (u) => { pack.position.set(p0.x + u * 0.8, p0.y + Math.sin(Math.PI * u) * 0.9, p0.z - u * 0.4); pack.rotation.z = u * 4; pack.scale.setScalar(Math.max(0.01, 1 - u)); }).then(() => this.drop(pack));
+  }
+  /** drops onto a trampoline beside the line, boings up with a front flip, and sticks the landing on the spot */
+  async rosa_trampoline(a, to, { k }) {
+    const K = kit(), tr = new THREE.Group();
+    const P = V(to.x + 1.55, 0, to.z + 0.95);
+    tr.position.copy(P);
+    const hoop = mesh(K.hoop, K.blue); hoop.rotation.x = -Math.PI / 2; hoop.position.y = 0.34; tr.add(hoop);
+    const pad = new THREE.Mesh(K.pad, K.padMat); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.33; tr.add(pad);
+    tr.add(instanced(K.leg, K.blue, [V(0.5, 0.17, 0.5), V(-0.5, 0.17, 0.5), V(0.5, 0.17, -0.5), V(-0.5, 0.17, -0.5)]));
+    this.add(tr);
+    await this.tween(0.25 * k, (u) => tr.scale.setScalar(Math.max(0.01, easeOutBack(u))));
+    if (a.ch) a.ch.root.visible = true;
+    a.act('surprised'); a.expr = 'shocked'; a.yaw = a.targetYaw = -0.5;
+    this.play('whistle', 1);
+    await this.tween(0.5 * k, (u) => placeActor(a, V(P.x, 0.34 + 7 * (1 - easeInQuad(u)), P.z)));
+    // BOING: the mat squashes, then launches them
+    this.play('boing'); this.play('pop');
+    await this.tween(0.16 * k, (u) => { const d = Math.sin(Math.PI * u); pad.position.y = 0.33 - d * 0.22; a.lift = 0.34 - d * 0.22; });
+    pad.position.y = 0.33;
+    this.label('BOING!', V(P.x, 2.6, P.z), { color: '#7af0ff', h: 0.5, dur: 0.8 });
+    a.act('cheer'); a.expr = 'grin';
+    await this.tween(0.85 * k, (u) => {
+      const p = P.clone().lerp(to, smooth(u));
+      placeActor(a, V(p.x, 0.34 * (1 - u) + Math.sin(Math.PI * u) * 2.6, p.z));
+      a.spin.x = easeOutCubic(u) * TAU; a.yaw = a.targetYaw = lerp(-0.5, 0, u);
+    });
+    a.spin.x = 0; a.act('crouch', { depth: 0.6, hands: 'floor' });
+    this.fx.dust(to.clone(), 10, { size: 0.7 }); this.play('land');
+    await this.wait(0.2 * k);
+    this.tween(0.3, (u) => tr.scale.setScalar(Math.max(0.01, 1 - u))).then(() => this.drop(tr));
+  }
+  /** a manhole cover rattles, pops off spinning, and they spring up out of the road onto their spot */
+  async rosa_manhole(a, to, { k }) {
+    const K = kit(), g = new THREE.Group(); g.position.set(to.x, 0, to.z);
+    const hole = new THREE.Mesh(K.hole, K.holeMat); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.012; g.add(hole);
+    const lid = mesh(K.lid, K.lidMat); lid.position.y = 0.045; g.add(lid);
+    this.add(g);
+    placeActor(a, V(to.x, -2.3, to.z)); a.yaw = a.targetYaw = 0;
+    if (a.ch) a.ch.root.visible = false;
+    await this.tween(0.2 * k, (u) => g.scale.setScalar(Math.max(0.01, easeOutBack(u))));
+    this.play('clank');
+    await this.tween(0.4 * k, (u) => { lid.position.y = 0.045 + Math.abs(Math.sin(u * 30)) * 0.06 * u; lid.rotation.z = Math.sin(u * 40) * 0.06; });
+    // POP
+    this.play('pop'); this.play('clank'); window.dispatchEvent(new CustomEvent('itt:kick', { detail: { strength: 0.25 } }));
+    this.fx.dust(V(to.x, 0.1, to.z), 12, { size: 0.7, speed: 2 });
+    const l0 = lid.position.clone();
+    this.tween(0.75, (u) => { lid.position.set(l0.x - u * 1.6, l0.y + Math.sin(Math.PI * u) * 2.4, l0.z + u * 0.5); lid.rotation.set(u * 9, 0, u * 4); lid.scale.setScalar(Math.max(0.01, 1 - u * u)); });
+    if (a.ch) a.ch.root.visible = true;
+    a.act('cheer'); a.expr = 'grin';
+    await this.tween(0.55 * k, (u) => { a.lift = -2.3 + 3.0 * Math.sin(Math.PI * 0.5 * Math.min(1, u * 1.25)) - (u > 0.8 ? (u - 0.8) / 0.2 * 0.7 : 0); });
+    a.lift = 0; this.fx.sparkleBurst(V(to.x, 1.4, to.z), 12, { color: '#ffd0ea' }); this.play('land');
+    await this.wait(0.15 * k);
+    this.tween(0.3, (u) => g.scale.setScalar(Math.max(0.01, 1 - u))).then(() => this.drop(g));
   }
 
   // ═══════════════════════════════════════ verdict gags ══════════════════════════════════════════════════════════

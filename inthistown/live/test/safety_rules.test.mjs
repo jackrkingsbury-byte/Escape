@@ -105,7 +105,7 @@ test('config: judge defaults to "ai"; preset=low switches off shadows, lowers re
   const { applyConfig, LOW_PRESET } = await import('../public/game/config.js');
   const hi = applyConfig({});
   assert.equal(hi.judge, 'ai');
-  assert.equal(hi.graphics.fxScale, 0.6, 'lighter by default');
+  assert.equal(hi.graphics.fxScale, 0.75, 'a bit more sparkle than LOW, still lighter than high');
   assert.equal(hi.graphics.shadows, false);
   assert.equal(hi.graphics.maxFps, 30);
   globalThis.location = { search: '?preset=high' };
@@ -128,7 +128,7 @@ test('config: judge defaults to "ai"; preset=low switches off shadows, lowers re
   // still gets its full look
   const shipped = JSON.parse((await import('node:fs')).readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
   const plain = applyConfig(shipped);
-  assert.equal(plain.graphics.shadows, false); assert.equal(plain.graphics.renderScale, 0.85); assert.equal(plain.graphics.maxFps, 30);
+  assert.equal(plain.graphics.shadows, false); assert.equal(plain.graphics.renderScale, 1); assert.equal(plain.graphics.maxFps, 30);
   assert.equal(plain.tts.viewerVoices, false); assert.equal(plain.ai.guest.enabled, false); assert.equal(plain.gus.outfit, 'trend');
   globalThis.location = { search: '?narrator=windows&preset=low' };
   const studio = applyConfig(shipped);

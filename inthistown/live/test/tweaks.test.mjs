@@ -92,7 +92,7 @@ test('D. spoken thanks: exactly "Thank you for the gift, <name>!" — merged, ne
 test('E. lighter defaults + auto low quality: 30 fps cap, no shadows / AA / bloom, LOW preset steps in live', () => {
   const G = DEFAULTS.graphics;
   assert.equal(G.maxFps, 30); assert.equal(G.shadows, false); assert.equal(G.antialias, false); assert.equal(G.bloom, false);
-  assert.equal(G.renderScale, 0.85); assert.equal(G.maxPixelRatio, 1); assert.ok(G.fxScale <= 0.6);
+  assert.equal(G.renderScale, 1, 'sharp: full render scale by default'); assert.equal(G.maxPixelRatio, 1); assert.ok(G.fxScale > LOW_PRESET.fxScale && G.fxScale <= 0.75);
   assert.equal(G.autoLow, true); assert.equal(G.blobShadows, true);
   assert.equal(LOW_PRESET.renderScale, 0.8); assert.equal(LOW_PRESET.fxScale, 0.5); assert.equal(LOW_PRESET.shadows, false);
   assert.equal(HIGH_PRESET.shadows, true);

@@ -169,12 +169,12 @@
     "autoLow": true,
     "skinned": true,
     "maxPixelRatio": 1,
-    "renderScale": 0.85,
+    "renderScale": 1,
     "shadows": false,
     "blobShadows": true,
     "bloom": false,
     "antialias": false,
-    "fxScale": 0.6
+    "fxScale": 0.75
   },
 
   "overlay": {
@@ -230,10 +230,10 @@
     "kick": 1
   },
   "spectacles": {
-    "_readme": "Weird verdict gags (goose chase, UFO, trapdoor, paddy wagon...) never repeat back to back; gags false = plain verdicts. rosaVariants = which Rosa arrivals can play: sprint, parachute, cannon, bloom.",
+    "_readme": "Weird verdict gags (goose chase, UFO, trapdoor, paddy wagon...) never repeat back to back; gags false = plain verdicts. rosaVariants = which Rosa arrivals can play (random, never the same twice in a row): sprint, parachute, cannon, bloom, skate, teleport, jetpack, trampoline, manhole.",
     "gags": true,
     "gagChance": 0.35,
-    "rosaVariants": ["sprint", "parachute", "cannon", "bloom"]
+    "rosaVariants": ["sprint", "parachute", "cannon", "bloom", "skate", "teleport", "jetpack", "trampoline", "manhole"]
   },
 
   "judge": "ai",

@@ -101,8 +101,8 @@ export const DEFAULTS = {
   // shadows, antialias, full scale, 60 fps). autoLow: when the average fps stays under ~40 (or 85 % of maxFps) for 4 s,
   // the overlay switches to the low settings by itself, and once more to 0.7 scale if still slow (never back up).
   // Explicit keys next to the preset still win.
-  graphics: { preset: 'normal', maxFps: 30, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 0.85, shadows: false, blobShadows: true,
-    bloom: false, antialias: false, fxScale: 0.6 },
+  graphics: { preset: 'normal', maxFps: 30, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 1, shadows: false, blobShadows: true,
+    bloom: false, antialias: false, fxScale: 0.75 },
   // safeTop / safeBottom: the stage band (px of 1920) clear of TikTok's own UI; helpSeconds: help pill rotation
   overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!', safeTop: 150, safeBottom: 1340, helpSeconds: 3.6 },
   // Gus the gatekeeper (gatekeeper.js). judge: 'auto' (= 'ai' when Claude is set up, else 'rules') | 'ai' (Gus's vibe
@@ -162,7 +162,7 @@ export const DEFAULTS = {
     kick: 1,
   },
   // spectacles.js: weird verdict gags (never the same one twice in a row) + the Rosa arrival variants
-  spectacles: { gags: true, gagChance: 0.35, rosaVariants: ['sprint', 'parachute', 'cannon', 'bloom'] },
+  spectacles: { gags: true, gagChance: 0.35, rosaVariants: ['sprint', 'parachute', 'cannon', 'bloom', 'skate', 'teleport', 'jetpack', 'trampoline', 'manhole'] },
 };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
