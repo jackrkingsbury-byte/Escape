@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { react as brainReact, giftReaction, cannedLine, cannedReason, MOODS } from '../public/game/brain.js';
+import { react as brainReact, giftReaction, cannedLine, cannedReason, MOODS, inThisTown } from '../public/game/brain.js';
 import { inspectInput, safeComment, checkOutput } from '../public/game/safety.js';
 import { createClaudeEngine, DEFAULT_MODEL, MalformedReply, Anthropic } from './claude.js';
 
@@ -193,6 +193,8 @@ export class ReactionService {
     if (req.kind === 'blurt') result = { ...result, verdict: 'none', reason: '' };
     if (req.kind === 'gate' && judge === 'rules') result = { ...result, verdict: 'none' };
     if (result.verdict === 'none') result.reason = '';
+    // every answer starts with "In this town" and stays short (<= 18 words), whatever the engine returned
+    else result = { ...result, reason: inThisTown(result.reason, { verdict: result.verdict }) };
 
     this.cache.set(ckey, { at: this.now(), result });
     if (this.cache.size > 300) this.cache.delete(this.cache.keys().next().value);

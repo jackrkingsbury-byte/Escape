@@ -136,6 +136,31 @@ function skyTexture() {
   }
   const t = texOf(c); return t;
 }
+/** sunny day sky (default): saturated blue → pale horizon, a warm sun, big puffy 3D-ish clouds (shaded undersides) */
+function daySkyTexture() {
+  const W = 540, H = 960, [c, g] = canvas(W, H), r = rng(9);
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, '#1e74ff'); grd.addColorStop(0.3, '#3d9bff'); grd.addColorStop(0.55, '#79c4ff');
+  grd.addColorStop(0.72, '#b8e4ff'); grd.addColorStop(0.86, '#e6f7ff'); grd.addColorStop(1, '#fff6d8');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  const sx = W * 0.8, sy = H * 0.14;
+  const sg = g.createRadialGradient(sx, sy, 8, sx, sy, 170); sg.addColorStop(0, 'rgba(255,250,215,0.95)'); sg.addColorStop(0.25, 'rgba(255,240,170,0.45)'); sg.addColorStop(1, 'rgba(255,240,170,0)');
+  g.fillStyle = sg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(sx, sy, 34, 0, 7); g.fill();
+  // puffy clouds: a cluster of circles, lit top (white) and a lilac-blue shaded bottom → reads as 3D
+  const cloud = (cx, cy, s) => {
+    const blobs = [];
+    for (let i = 0; i < 7; i++) blobs.push([cx + (i - 3) * 22 * s + (r() - 0.5) * 10 * s, cy - Math.sin((i / 6) * Math.PI) * 22 * s + (r() - 0.5) * 6 * s, (20 + r() * 16) * s * (1 - Math.abs(i - 3) * 0.1)]);
+    g.fillStyle = 'rgba(150,175,230,0.85)';
+    for (const [x, y, rr] of blobs) { g.beginPath(); g.arc(x + 3 * s, y + 7 * s, rr, 0, 7); g.fill(); }
+    g.fillStyle = '#ffffff';
+    for (const [x, y, rr] of blobs) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.fillRect(cx - 80 * s, cy, 160 * s, 6 * s);
+  };
+  for (let i = 0; i < 9; i++) cloud(r() * W, H * (0.08 + r() * 0.52), 0.5 + r() * 0.75);
+  return texOf(c);
+}
 /** the arch sign: "IN THIS TOWN…" painted on a wooden board */
 function signTexture(text1 = 'IN THIS TOWN…', text2 = 'HUSS! HUSS!') {
   const W = 1024, H = 300, [c, g] = canvas(W, H), r = rng(12);
@@ -169,19 +194,21 @@ function flameTexture() {
 // ───────────────────────────────────────── the set ────────────────────────────────────────────────────────────────
 export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const scene = new THREE.Scene();
-  scene.background = skyTexture();
-  scene.fog = new THREE.Fog('#c9786e', 26, 60);
+  const DAY = (cfg.world?.time || 'day') !== 'dusk';
+  scene.background = DAY ? daySkyTexture() : skyTexture();
+  scene.fog = DAY ? new THREE.Fog('#bfe4ff', 30, 74) : new THREE.Fog('#c9786e', 26, 60);
   const shadows = !!cfg.graphics.shadows;
 
-  // ── lights: dusk = low warm key from front-left, violet sky fill, peach rim from the setting sun behind the town
-  const hemi = new THREE.HemisphereLight('#ffc7a0', '#3d2b4d', 1.15); scene.add(hemi);
-  const key = new THREE.DirectionalLight('#ffd0a0', 2.0); key.position.set(6, 10, 9); key.target.position.set(0, 0, -3);
+  // ── lights. day (default): bright sun key from front-right, blue sky fill + green bounce, warm rim.
+  //    dusk: low warm key from front-left, violet sky fill, peach rim from the setting sun behind the town
+  const hemi = DAY ? new THREE.HemisphereLight('#e4f3ff', '#9cc76a', 1.7) : new THREE.HemisphereLight('#ffc7a0', '#3d2b4d', 1.15); scene.add(hemi);
+  const key = DAY ? new THREE.DirectionalLight('#fff4dc', 2.9) : new THREE.DirectionalLight('#ffd0a0', 2.0); key.position.set(6, 10, 9); key.target.position.set(0, 0, -3);
   scene.add(key, key.target);
   if (shadows) {
     key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
     const sc = key.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 9; sc.bottom = -7; sc.near = 1; sc.far = 40; sc.updateProjectionMatrix();
   }
-  const rim = new THREE.DirectionalLight(COLORS.sunDusk, 1.6); rim.position.set(-4, 5, -20); scene.add(rim);
+  const rim = new THREE.DirectionalLight(DAY ? '#fff0c0' : COLORS.sunDusk, DAY ? 1.1 : 1.6); rim.position.set(-4, 5, -20); scene.add(rim);
 
   // ── materials
   const M = {
@@ -203,7 +230,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const pav = pavingTexture(); pav.repeat.set(10, 6);
   const square = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.92, color: '#d9c4b2' }));
   square.rotation.x = -Math.PI / 2; square.position.set(0, -0.002, GATE_Z - 12); square.receiveShadow = true; scene.add(square);
-  const verge = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshStandardMaterial({ color: '#4b5a3a', roughness: 1 }));
+  const verge = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshStandardMaterial({ color: DAY ? '#6fbf45' : '#4b5a3a', roughness: 1 }));
   verge.rotation.x = -Math.PI / 2; verge.position.set(0, -0.01, GATE_Z + 14); verge.receiveShadow = true; scene.add(verge);
 
   const B = new Batch(), Bw = new Batch();   // Bw = unlit glowing windows (no shadows)

@@ -96,9 +96,9 @@ const CSS = BASE_CSS + `
 .cer-back { transform: rotateY(180deg); background: linear-gradient(160deg, #0f5c4e, #12806a 55%, #0d4f44); }
 
 /* header bar */
-.cer-hd { position: relative; height: 70px; display: flex; align-items: center; gap: 14px; padding: 0 20px 0 18px; box-sizing: border-box;
+.cer-hd { position: relative; height: 62px; display: flex; align-items: center; gap: 14px; padding: 0 20px 0 18px; box-sizing: border-box;
   background: linear-gradient(90deg, #2f7bff, #6a3cff); border-bottom: 6px solid var(--ink); color: #fff; }
-.cer-hd .t { font: 40px/1 var(--title); letter-spacing: 1px; padding-top: 6px; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.cer-hd .t { font: 38px/1 var(--title); letter-spacing: 1px; padding-top: 6px; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .cer-hd .t i { font-style: normal; color: #ffd23f; }
 .cer-hd .no { margin-left: auto; padding: 6px 14px 3px; border-radius: 14px; background: #ffd23f; color: var(--ink); font: 26px/1 var(--title); border: 4px solid var(--ink); white-space: nowrap; }
 .cer-hd .itt-ico { width: 50px; height: 50px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
@@ -110,7 +110,7 @@ const CSS = BASE_CSS + `
 .cer-card.vip .cer-face.cer-front { box-shadow: 0 14px 0 rgba(27,16,48,.45), 0 0 0 6px #ffd23f, 0 0 60px rgba(255,210,63,.85); }
 
 /* body */
-.cer-bd { position: absolute; left: 0; right: 0; top: 70px; bottom: 0; display: flex; gap: 26px; padding: 18px 24px 16px 22px; box-sizing: border-box; }
+.cer-bd { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; display: flex; gap: 26px; padding: 18px 24px 14px 22px; box-sizing: border-box; }
 .cer-photo { position: relative; flex: none; width: 214px; height: 236px; transform: rotate(-3deg); margin-top: 2px; }
 .cer-photo .itt-av { width: 214px; height: 214px; border-radius: 26px; border: 7px solid var(--ink); box-shadow: inset 0 0 0 6px #fff, 0 8px 0 rgba(0,0,0,.25); font-size: 92px; }
 .cer-photo .tape { position: absolute; top: -12px; left: 70px; width: 80px; height: 28px; background: rgba(255,210,63,.85); transform: rotate(4deg); border: 2px solid rgba(27,16,48,.25); }
@@ -121,27 +121,29 @@ const CSS = BASE_CSS + `
 .cer-photo .halo { position: absolute; left: 50%; top: -34px; width: 150px; height: 34px; margin-left: -75px; border-radius: 50%; border: 9px solid #ffd23f;
   box-shadow: 0 0 22px #fff6a8; opacity: 0; transform: translateY(20px) scale(.6); transition: .5s cubic-bezier(.2,1.6,.4,1); }
 .cer-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.cer-lbl { font: 25px/1 var(--title); letter-spacing: 1.5px; color: #e3122f; margin-top: 10px; }
+.cer-lbl { font: 25px/1 var(--title); letter-spacing: 1.5px; color: #e3122f; margin-top: 8px; }
+.cer-rrow { display: flex; align-items: center; gap: 12px; margin-top: 10px; min-width: 0; }
+.cer-rrow .cer-lbl { margin: 0; flex: none; }
 .cer-lbl:first-child { margin-top: 0; }
-.cer-name { font: 54px/1.02 var(--title); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 6px; letter-spacing: .5px; }
-.cer-msg { margin-top: 4px; font: 900 40px/1.13 var(--body); color: var(--ink); height: 92px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.cer-name { font: 52px/1.02 var(--title); flex: none; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 6px; letter-spacing: .5px; }
+.cer-msg { flex: none; margin-top: 4px; font: 900 40px/1.13 var(--body); color: var(--ink); height: 92px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .cer-msg.censored { color: #6b6378; font-style: italic; }
-.cer-role { margin-top: 6px; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 8px 20px 3px; border-radius: 18px; background: #ffd23f; border: 5px solid var(--ink);
-  color: var(--ink); font: 40px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 rgba(0,0,0,.25);
+.cer-role { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 8px 20px 3px; border-radius: 18px; background: #ffd23f; border: 5px solid var(--ink);
+  color: var(--ink); font: 38px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 rgba(0,0,0,.25);
   transform: scale(0); transform-origin: 0 50%; }
 .cer-role.on { animation: cerPop .45s cubic-bezier(.2,1.8,.4,1) forwards; }
 @keyframes cerPop { from { transform: scale(0); } to { transform: scale(1); } }
-.cer-ribbon { position: absolute; right: -8px; top: 82px; padding: 8px 22px 4px 26px; background: #ff2e88; color: #fff; font: 30px/1 var(--title); border: 5px solid var(--ink);
+.cer-ribbon { position: absolute; right: -8px; top: 76px; padding: 8px 22px 4px 26px; background: #ff2e88; color: #fff; font: 30px/1 var(--title); border: 5px solid var(--ink);
   border-right: 0; border-radius: 16px 0 0 16px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
 .cer-card.vip .cer-ribbon { background: #ffb800; }
 .cer-dim { position: absolute; inset: 0; background: rgba(40,40,60,.0); transition: background .4s; }
 
 /* the passport (back face) */
-.cer-back .pp-hd { height: 70px; display: flex; align-items: center; justify-content: center; gap: 14px; background: rgba(0,0,0,.25); border-bottom: 5px solid #ffd23f;
+.cer-back .pp-hd { height: 62px; display: flex; align-items: center; justify-content: center; gap: 14px; background: rgba(0,0,0,.25); border-bottom: 5px solid #ffd23f;
   font: 42px/1 var(--title); color: #ffd23f; letter-spacing: 3px; padding-top: 6px; box-sizing: border-box; }
 .cer-back .pp-hd .itt-ico { width: 46px; height: 46px; margin-top: -6px; }
-.cer-back .pp-bd { position: absolute; left: 0; right: 0; top: 70px; bottom: 0; display: flex; gap: 28px; padding: 22px 28px; box-sizing: border-box; color: #fff; }
-.cer-back .itt-av { width: 226px; height: 226px; border-radius: 28px; border: 7px solid #ffd23f; box-shadow: 0 0 0 6px var(--ink), 0 10px 0 rgba(0,0,0,.3); font-size: 96px; }
+.cer-back .pp-bd { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; display: flex; gap: 28px; padding: 22px 28px; box-sizing: border-box; color: #fff; }
+.cer-back .itt-av { width: 240px; height: 240px; border-radius: 28px; border: 7px solid #ffd23f; box-shadow: 0 0 0 6px var(--ink), 0 10px 0 rgba(0,0,0,.3); font-size: 96px; }
 .cer-back .pp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cer-back .pp-l { font: 23px/1 var(--title); color: #9ff0d8; letter-spacing: 1.5px; margin-top: 10px; }
 .cer-back .pp-name { font: 52px/1.04 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 4px; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
@@ -289,7 +291,7 @@ export class Ceremony {
    */
   constructor(rootEl, cfg = {}, sound = null) {
     this.cfg = cfg; this.sound = sound;
-    const C = this.C = { captionBottom: 1330, captionSize: 76, cardHeight: 336, focusZoom: true, passportHold: 1.4, petals: true, ...(cfg.ceremony || {}) };
+    const C = this.C = { captionBottom: 1330, captionSize: 76, cardHeight: 356, focusZoom: true, passportHold: 1.4, petals: true, ...(cfg.ceremony || {}) };
     const hud = cfg.hud || {};
     injectCss('cer-css', CSS);
     this.root = h('div'); this.root.id = 'cer';
@@ -297,7 +299,7 @@ export class Ceremony {
     this.root.style.setProperty('--cer-l', left + 'px');
     this.root.style.setProperty('--cer-w', (1080 - left - safeRight) + 'px');
     this.root.style.setProperty('--cer-top', (Number(hud.cardTop) || 362) + 'px');
-    this.root.style.setProperty('--cer-h', (Number(C.cardHeight) || 336) + 'px');
+    this.root.style.setProperty('--cer-h', (Number(C.cardHeight) || 356) + 'px');
     this.root.style.setProperty('--grit', gritMask());
     (rootEl || document.body).appendChild(this.root);
     this.cards = new Map();          // id → card record
@@ -357,7 +359,9 @@ export class Ceremony {
     const name = h('div', 'cer-name', at(o.name, 20));
     const msg = h('div', 'cer-msg' + (o.censored ? ' censored' : ''));
     const roleEl = h('div', 'cer-role', role);
-    tx.append(h('div', 'cer-lbl', 'APPLICANT'), name, h('div', 'cer-lbl', 'REASON FOR ENTRY:'), msg, h('div', 'cer-lbl', 'REQUESTED ROLE:'), roleEl);
+    const rl = [...role].length; if (rl > 14) roleEl.style.fontSize = Math.max(26, 38 - (rl - 14) * 1.6).toFixed(0) + 'px';   // long roles fit, never "…"
+    const rrow = h('div', 'cer-rrow'); rrow.append(h('div', 'cer-lbl', 'REQUESTED ROLE:'), roleEl);
+    tx.append(name, h('div', 'cer-lbl', 'REASON FOR ENTRY:'), msg, rrow);
     bd.append(photo, tx);
     front.append(hd, bd, h('div', 'cer-bars'));
     if (kind !== 'normal') front.appendChild(h('div', 'cer-ribbon', kind === 'rosa' ? 'SKIPPED THE LINE!' : '★ VIP ★'));
@@ -439,11 +443,16 @@ export class Ceremony {
       const part = target === 'avatar' ? c.av : c.msg;
       // origin = the part's centre inside the card (layout coordinates, unaffected by transforms)
       const o = offsetIn(part, c.el);
-      const ox = o.x + part.offsetWidth / 2, oy = o.y + part.offsetHeight / 2;
-      const k = target === 'avatar' ? 1.32 : 1.16;
-      c.zoom.style.transformOrigin = `${ox}px ${oy}px`;
+      const w = c.el.offsetWidth, cx = c.el.offsetLeft + w / 2;
+      let ox = o.x + part.offsetWidth / 2, tx = 0;
+      const oy = o.y + part.offsetHeight / 2;
+      // the message: the whole card grows about its own centre and slides to the middle of the stage (never off an
+      // edge); the avatar: it grows about the photo, so the face fills the frame (the far side of the card may run off)
+      const k = target === 'avatar' ? 1.32 : Math.min(1.16, 1068 / w);
+      if (target !== 'avatar') { ox = w / 2; tx = 540 - cx; }
+      c.zoom.style.transformOrigin = `${ox.toFixed(0)}px ${oy.toFixed(0)}px`;
       // push the zoomed card a little down into the frame so it never climbs into TikTok's top bar
-      c.zoom.style.transform = `translateY(${target === 'avatar' ? 70 : 40}px) scale(${k})`;
+      c.zoom.style.transform = `translate(${tx.toFixed(0)}px, ${target === 'avatar' ? 70 : 40}px) scale(${k.toFixed(3)})`;
     }
     setTimeout(() => {
       rect = target === 'none' ? null : stageRect(target === 'avatar' ? c.av : c.msg);
@@ -474,14 +483,16 @@ export class Ceremony {
     t.append(h('div', 'pp-l', 'CITIZEN'), h('div', 'pp-name', at(o.name ?? c.name, 18)), h('div', 'pp-l', 'TOWN ROLE'), h('div', 'pp-role', o.role || c.role),
       h('div', 'pp-l', 'CITIZEN No.'), h('div', 'pp-no', '#' + String(o.citizenNo ?? c.no).padStart(4, '0')));
     bd.append(av, t);
-    b.append(hd, bd, h('div', 'pp-stamp', 'ACCEPTED'), h('div', 'holo'));
+    b.append(hd, bd, h('div', 'pp-stamp', o.vip || c.kind === 'vip' ? 'VIP' : 'ACCEPTED'), h('div', 'holo'));
+    c.shake.querySelectorAll('.cer-stamp, .cer-splat').forEach((e) => { e.style.transition = 'opacity .25s'; e.style.opacity = '0'; setTimeout(() => e.remove(), 300); });
     c.el.classList.add('flipped');
     this._sfx('chime');
     await wait(650);
     if (c.gone) return false;
     // big and centred for a moment
     const top = c.el.offsetTop, hgt = c.el.offsetHeight;
-    await animateTo(c.el, `translateY(${(900 - top - hgt / 2).toFixed(0)}px) scale(1.1)`, 1, 600, 'cubic-bezier(.3,1.4,.5,1)');
+    const dx = 540 - (c.el.offsetLeft + c.el.offsetWidth / 2);
+    await animateTo(c.el, `translate(${dx.toFixed(0)}px, ${(900 - top - hgt / 2).toFixed(0)}px) scale(1.1)`, 1, 600, 'cubic-bezier(.3,1.4,.5,1)');
     this._sfx('fanfare');
     if (this.C.petals) this._petals(c.front.parentElement, 10);
     await wait((Number(o.hold) || Number(this.C.passportHold) || 1.4) * 1000);
@@ -618,7 +629,8 @@ export class Ceremony {
     const cap = this.cap, pill = this.capPill, txt = this.capText, meas = this.capMeasure;
     const who = o.who === 'gus' || o.who === 'guest' ? o.who : 'viewer';
     cap.className = `cer-cap show ${who}${o.rosa ? ' rosa' : ''}${o.censored ? ' censored' : ''}`;
-    // the pill: avatar (viewer) or a badge, + the name
+    // the pill: avatar (viewer) or a badge, + the name (the previous speaker's words go at once)
+    txt.textContent = '';
     pill.textContent = '';
     if (who === 'viewer') pill.appendChild(avatarEl(o.avatarUrl, o.name));
     else pill.appendChild(iconEl(who === 'gus' ? 'star' : 'heart', 'badge')).style.cssText = 'width:56px;height:56px;margin-left:6px';

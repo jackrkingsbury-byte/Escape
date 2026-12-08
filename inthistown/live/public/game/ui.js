@@ -211,10 +211,11 @@ export class UI {
     const hide = (t) => { if (t.shown) { t.el.style.display = 'none'; t.shown = false; } };
     // 1. the "+N more in line" chip first (it carries the count of everything not drawn)
     const q = this.el.queueMore;
-    const more = (moreInfo ? moreInfo.count : 0) + this.hiddenQueueTags;
+    // only people NOT drawn are counted (fewer little names: a drawn visitor without a tag is still visible)
+    const more = moreInfo ? moreInfo.count : 0;
     if (moreInfo && moreInfo.at && more > 0) {
       const p = this.project(moreInfo.at, camera);
-      const txt = `+${more} more in line`;
+      const txt = `+${more} waiting`;
       if (q.textContent !== txt) { q.textContent = txt; q._w = 0; }
       if (q.style.display !== 'block') { q.style.display = 'block'; q._w = 0; }
       if (!q._w) { q._w = q.offsetWidth || 240; q._h = q.offsetHeight || 46; }
@@ -227,6 +228,8 @@ export class UI {
     for (const [actor, t] of this.tags) {
       const citizen = /\bcitizen\b/.test(t.cls), gate = /\bgate\b/.test(t.cls), emote = /\bemote\b/.test(t.cls);
       if (!actor.ready || /\bhidden\b/.test(t.cls) || (citizen && !emote && now > t.showUntil)) { hide(t); continue; }
+      // fewer little names: in the line only the next ~3 (and anyone just boosted by a gift / doing an emote) get a tag
+      if (!citizen && !gate && !emote && t.rank >= 3 && now >= t.boostUntil) { hide(t); continue; }
       const p = this.project(actor.headWorld(_p, 0.18), camera);
       if (p.behind || p.x < -100 || p.x > W + 100 || p.y < -50 || p.y > H + 50) { hide(t); continue; }
       if (!t.shown) { t.el.style.display = ''; t.shown = true; }
@@ -266,7 +269,7 @@ export class UI {
     // nothing speaks over the board + dock at the top (rule card, help pill, chips): bubbles hang below the dock
     const dk = this.el.dock;
     // HUD v2: the card + status line own the top; bubbles hang below the status line (the dock sits lower, mid-scene)
-    const floor = document.body.classList.contains('hud2') ? (Number(this.cfg.hud?.statusTop) || 708) + 84
+    const floor = document.body.classList.contains('hud2') ? (Number(this.cfg.hud?.statusTop) || 728) + 84
       : dk && dk.offsetHeight ? dk.offsetTop + dk.offsetHeight + 14 : 330;
     // Gus's bubble first: the viewer's bubble makes room for it
     let gkBox = null;

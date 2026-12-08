@@ -984,3 +984,77 @@ export function giftReaction({ gift = '', name = '', effect = '' } = {}, opts = 
   const reaction = c && checkOutput(c.text).ok ? c.text : cannedLine(rng);
   return { reaction, mood: fam.mood, verdict: key === 'rose' ? 'accept' : 'none', reason: key === 'rose' ? 'In this town a rose opens every door.' : '', engine: 'builtin', category: `gift:${key}`, doubleTake: key === 'big' };
 }
+
+// ════════════════════════════ "In this town…" answers + the occasional guest gatekeeper ════════════════════════════
+// The streamer's rule: the viewer's comment is read FIRST, then Gus answers, and his answer ALWAYS starts with
+// "In this town…", says why, and is short (<= ~18 words). inThisTown() enforces that on any line (builtin, Claude or a
+// fallback). Gus's cousin COUSIN DEZ (our own character) sometimes answers instead, in a warm Caribbean-patois-flavoured
+// line that always starts "Ina dis town…". Family-friendly, never mocking, no swear words.
+
+export const GUEST_NAME = 'Cousin Dez';
+const PREFIX = /^\s*(in this town|ina dis town|inna dis town)\b[\s,.…:;!-]*/i;
+// kid-friendly: Gus never calls anyone names, even when a model (or a quoted comment) tries to
+const MEAN = /\b(stupid|idiot|dumb|loser|ugly|shut up|die|dies|kill|hate|trash|moron|fat|weirdo|freak)\b/i;
+
+/** cut to `maxWords` words, keep the last sentence end if there is one */
+export function shortWords(text, maxWords = 18) {
+  const w = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (w.length <= maxWords) return w.join(' ');
+  let out = w.slice(0, maxWords).join(' ');
+  const end = Math.max(out.lastIndexOf('. '), out.lastIndexOf('! '), out.lastIndexOf('? '));
+  if (end > out.length * 0.45) out = out.slice(0, end + 1);
+  return out.replace(/[,;:\-–—]+$/, '') + (/[.!?…]$/.test(out) ? '' : '.');
+}
+
+/**
+ * Make any reply a proper town answer: starts with "In this town, " (guest: "Ina dis town, "), <= maxWords words,
+ * passes the output filter (else a safe canned reason). verdict decides the fallback.
+ */
+export function inThisTown(text, { guest = false, verdict = 'deny', maxWords = 18 } = {}) {
+  let body = String(text || '').replace(PREFIX, '').trim();
+  if (!body || !checkOutput(body).ok || hasProfanity(body) || MEAN.test(body)) body = String(cannedReason(verdict === 'accept' ? 'accept' : 'deny')).replace(PREFIX, '').trim();
+  body = body.replace(/^[,.…\s]+/, '');
+  const lead = guest ? 'Ina dis town, ' : 'In this town, ';
+  body = body.charAt(0).toLowerCase() + body.slice(1);
+  if (/^(i|i'm|i'll|gus)\b/i.test(body)) body = body.charAt(0).toUpperCase() + body.slice(1);   // keep "I" capital
+  return shortWords(lead + body, maxWords);
+}
+
+const GUEST_LINES = {
+  accept: [
+    'Ina dis town, wi love good vibes. Yuh good fi go!',
+    'Ina dis town, everybody welcome when dem bring di sunshine.',
+    'Ina dis town, wi nuh turn back a happy face. Come een!',
+    'Ina dis town, nice manners open di gate. Bless up!',
+    'Ina dis town, snacks a di real passport. Walk good!',
+    'Ina dis town, wi reward big energy. Come, come!',
+  ],
+  deny: [
+    'Ina dis town, wi nuh tek pineapple pon pizza. No sah!',
+    'Ina dis town, yuh haffi bring more vibes dan dat.',
+    'Ina dis town, di gate seh "not today", mi friend.',
+    'Ina dis town, wi need a real reason. Try again later!',
+    'Ina dis town, keyboard smashing nuh count as a language.',
+    'Ina dis town, di trampoline a wait fi yuh. Bounce!',
+  ],
+  jail: [
+    'Ina dis town, rude words get yuh a likkle time out.',
+    'Ina dis town, wi keep it nice. Jail fi yuh, cool down!',
+  ],
+};
+/** a guest answer for a verdict ('accept' | 'deny' | 'jail' | 'ko'); extra lines from config ai.guest.lines */
+export function guestLine(outcome = 'deny', { rng = Math.random, extra = null } = {}) {
+  const key = outcome === 'accept' ? 'accept' : outcome === 'jail' ? 'jail' : 'deny';
+  const pool = [...GUEST_LINES[key], ...((extra && Array.isArray(extra[key])) ? extra[key].filter((x) => typeof x === 'string' && checkOutput(x).ok) : [])];
+  return inThisTown(pool[Math.floor(rng() * pool.length) % pool.length], { guest: true, verdict: key === 'accept' ? 'accept' : 'deny' });
+}
+/** decides when the guest appears: ~1 in `every` verdicts (config ai.guest.every, default 8), never twice in a row */
+export function makeGuestPicker({ every = 8, enabled = true } = {}, rng = Math.random) {
+  let last = false;
+  return () => {
+    if (!enabled || !(every > 0)) return (last = false);
+    const hit = !last && rng() < 1 / Math.max(1, every);
+    last = hit;
+    return hit;
+  };
+}

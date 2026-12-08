@@ -195,13 +195,14 @@
   #fps { position: absolute; left: 8px; bottom: 8px; color: #0f0; font: 18px monospace; background: rgba(0,0,0,.5); padding: 2px 6px; display: none; }
   /* ── HUD v2 (hud.js adds body.hud2): the pinned gift bar, counters, entry card (ceremony.js), status line and big
      captions replace the wooden rule board / prompt / old stamp / help pill. Layout (px of 1920, TikTok covers ~0-180 top,
-     ~1500-1920 bottom, ~140 px on the right): gift bar 184 · counters 300 · card 362-698 · status 708 · pops 784+ ·
-     captions end at 1330. The DEMO badge / LIVE chip move under the status line on the right so nothing hides them. ── */
+     ~1500-1920 bottom, ~140 px on the right): gift bar 184 · counters 300 · card 362-718 · status 728 · pops 806+ ·
+     captions end at 1330. The DEMO badge / LIVE chip sit in the strip 1346-1440 (under our captions, above TikTok's
+     comments), where no gate moment ever covers them. ── */
   body.hud2 #rule, body.hud2 #prompt, body.hud2 #stamp, body.hud2 #hud { display: none !important; }
-  body.hud2 #demo { top: 784px; left: auto; right: 150px; transform: rotate(4deg); padding: 6px 20px 8px; gap: 14px; border-width: 6px; border-radius: 18px; }
+  body.hud2 #demo { top: 1348px; left: 24px; transform: rotate(-2deg); padding: 6px 20px 8px; gap: 14px; border-width: 6px; border-radius: 18px; }
   body.hud2 #demo b { font-size: 60px; letter-spacing: 3px; }
   body.hud2 #demo small { width: 250px; font-size: 21px; }
-  body.hud2 #chip { top: 784px; left: auto; right: 150px; }
+  body.hud2 #chip { top: 1352px; left: 24px; }
   body.hud2 #sign { right: 150px; top: 1010px; }
   body.hud2 #paused { top: 1060px; }
   body.hud2 #bubble { font-size: 50px; max-width: 760px; border-width: 7px; }

@@ -23,7 +23,15 @@ import { makeSpotRing } from './vfx.js';
 import { GATE_Z, JUDGE, LANTERN_COUNT, QUEUE_SLOTS, TERRACE_H } from './world.js';
 import { GiftDirector } from './gifts.js';   // gift routing + every gift effect (config.json "gifts")
 import { playEmote, isEmoting, randomEmote, chatEmoteCommand, emoteInfo } from './emotes.js';   // procedural emotes
-import { Gatekeeper } from './gatekeeper.js';   // Gus the gatekeeper: reads comments, reacts, judges (config "ai" / "judge")
+import { Gatekeeper, GusVoice } from './gatekeeper.js';   // Gus the gatekeeper: reads comments, reacts, judges (config "ai" / "judge")
+// the appeal build: DOM entry card + captions + stamp (ceremony.js), pinned gift bar / counters / pops (hud.js),
+// the 3D jail / desk / launcher / signs (town.js), Rosa arrivals + weird verdict gags (spectacles.js)
+import { Hud } from './hud.js';
+import { Ceremony, pickRole } from './ceremony.js';
+import { Town } from './town.js';
+import { Spectacles } from './spectacles.js';
+import { roseBump, rosaFront, pickOutcome, verdictLine, STAMP_FOR } from './linequeue.js';
+import { inThisTown, guestLine, makeGuestPicker, GUEST_NAME } from './brain.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const _rv = new THREE.Vector3();
@@ -80,6 +88,7 @@ export class Game {
     this.gifts = new GiftDirector(this);
     // Gus, the guard (gifts.js owns his actor): typewriter comment → thinking… → his reply + mood → verdict
     this.gk = new Gatekeeper(this);
+    this.initAppeal();
     this.updatePrompt();
     this.updateStats();
   }
@@ -122,6 +131,7 @@ export class Game {
       this.viewers.set(id, v);
     }
     if (user.nickname) v.nickname = user.nickname;
+    if (user.avatar && /^https:\/\//.test(user.avatar)) v.avatar = user.avatar;
     if (user.name || user.uniqueId) v.name = user.name || user.uniqueId;
     v.display = cleanName(v);
     return v;
@@ -137,7 +147,7 @@ export class Game {
     const isCmd = isJoinCommand(text, this.cfg.joinCommand);
     if (isCmd || this.cfg.joinMode !== 'command') this.join(v);
     // live update of the bubble if the person at the gate keeps typing (only before the verdict)
-    if (this.current && this.current.v === v && this.current.phase === 'speak' && !isCmd) {
+    if (this.current && this.current.v === v && this.current.phase === 'speak' && !isCmd && !this.cer) {
       const gc = gateComment(text, { max: 90 });
       this.ui.bubble(this.current.actor, v.display, gc.display, { censored: gc.hidden });
     }
@@ -266,6 +276,9 @@ export class Game {
     this.ui.chip('rush', null);
     this.citizenSlots.forEach((s) => (s.used = null));
     this.ui.hideRule(); this.ui.hideBubble(); this.world.setDoor(0);
+    this.rosaJobs = [];
+    try { this.cer?.clear(); this.cer?.clearSay(); this.spect?.clear(); this.town?.clear(); } catch (e) { console.warn('[overlay] clear', e); }
+    for (const v of this.viewers.values()) { v.skipAt = 0; }
     this.updatePrompt(); this.updateStats(); this.broadcast(true);
   }
   /** a real LIVE started: forget every viewer/event received while not live (demo/test data) */
@@ -649,7 +662,7 @@ export class Game {
     const rush = waiting > tm.rushAt;
     const T = { v, phase: 'walk', override: null, decided: false, cancelled: false, verdictShown: false, decidedP, wake: () => wake(), rush };
     // a pair turn: the next (non-VIP) person in a long line comes up beside them, judged by the same rule
-    if (tm.pairAt > 0 && this.queue.length >= tm.pairAt && !v.vip && this.queue[0] && !this.queue[0].vip) {
+    if (!this.cer && tm.pairAt > 0 && this.queue.length >= tm.pairAt && !v.vip && this.queue[0] && !this.queue[0].vip) {
       T.partner = this.queue.shift(); T.partner.state = 'gate';
     }
     this.current = T; v.state = 'gate';
@@ -667,7 +680,7 @@ export class Game {
       this.ui.tag(pa, T.partner.display, T.partner.vip ? 'gate vip' : 'gate');
     }
     this.ui.hidePrompt();
-    this.narrator.say(T.partner ? pickOne(['Next two!', 'Two at a time!', 'Step forward, both of you!']) : pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
+    if (!this.cer) this.narrator.say(T.partner ? pickOne(['Next two!', 'Two at a time!', 'Step forward, both of you!']) : pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
     // what they'll be quoted as saying: their latest real comment, through the town censor (safety.js gateComment):
     // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
     // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
@@ -685,7 +698,7 @@ export class Game {
     const judge = this.gk.nextJudge();
     T.judge = judge;
     let pick = null;
-    if (!v.vip && judge === 'rules') { pick = this.ruleFor(ruleCtx()); T.pick = pick; this.narrator.prepare(`In this town… ${pick.text}`); }
+    if (!v.vip && !v.skipAt && judge === 'rules') { pick = this.ruleFor(ruleCtx()); T.pick = pick; this.narrator.prepare(`In this town… ${pick.text}`); }
     let gusP = null;
     const askGus = () => (gusP ||= this.gk.request('gate', v, said, { judge, rule: pick ? pick.text : '' }));
     if (!v.vip) askGus();
@@ -699,7 +712,9 @@ export class Game {
     a.lookCam = true; a.act('idle'); a.expr = 'smile';
     if (pa) { pa.pos.copy(PARTNER_SPOT); pa.path = null; pa.faceYaw(-0.25); pa.lookCam = true; pa.act('idle'); pa.expr = 'smile'; }
 
-    // ── 1. what did they say? ──
+    if (this.cer) return this.appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush });
+
+    // ── 1. what did they say? ── (legacy flow, only when the appeal modules failed to load)
     T.phase = 'speak';
     if (said) {
       a.act('wave', { intensity: 0.7 });
@@ -813,6 +828,317 @@ export class Game {
     else await this.denied(T, { sayName });
     if (partnerDone) await Promise.race([partnerDone, this.wait(4)]);
     return this.endTurn(T, pass ? 'accepted' : 'denied');
+  }
+
+  // ═══════════════════════════════════════ appeal build: card, captions, stamp, outcomes ═════════════════════════
+  initAppeal() {
+    const cfg = this.cfg, root = typeof document !== 'undefined' ? (document.getElementById('ui') || document.body) : null;
+    this.rosaJobs = []; this.rosaBusy = false; this.turnSeq = 0; this.camFocus = 'none';
+    if (!root) return;
+    const safe = (what, fn) => { try { return fn(); } catch (e) { console.error(`[overlay] ${what} failed to start`, e); return null; } };
+    this.hud = cfg.hud?.enabled === false ? null : safe('hud', () => new Hud(root, cfg, this.sound));
+    if (this.hud) safe('hud bar', () => { this.hud.giftBar(); this.hud.gate(null); if (cfg.hud?.goal?.enabled !== false) this.goal(); });
+    this.cer = safe('ceremony', () => new Ceremony(root, cfg, this.sound));
+    if (this.cer && this.hud) { this.cer.setCounterTarget(this.hud.counterEl('citizens')); this.cer.setJailTarget(this.hud.counterEl('jailed')); }
+    this.town = safe('town', () => new Town(this.scene, this.world, cfg, { camera: this.camera, fx: this.gifts.fx, sound: this.sound }));
+    if (this.town) this.town.onTimeServed = (r) => this.adoptFreed(r, 'served');
+    this.spect = safe('spectacles', () => new Spectacles(this.scene, this.camera, this.world, cfg, this.sound, { town: this.town, fx: this.gifts.fx }));
+    const gcfg = { every: 8, enabled: true, voice: '', rate: 1.0, pitch: 1.2, ...(cfg.ai?.guest || {}) };
+    this.guestCfg = gcfg;
+    this.isGuestTurn = makeGuestPicker(gcfg);
+    this.guestVoice = safe('guest voice', () => { const g = new GusVoice(cfg, this.sound, this.narrator, { key: 'guest', voice: gcfg.voice, rate: gcfg.rate, pitch: gcfg.pitch, lang: /en[-_](JM|TT|BB)/i }); g.init().catch(() => {}); return g; });
+    if (typeof window !== 'undefined') window.addEventListener('itt:focus', (e) => { this.camFocus = e?.detail?.target || 'none'; });
+  }
+  /** Rose community goal (real Roses only, counted from real gift events; resets on reload) */
+  goal(add = 0) {
+    const G = this.cfg.hud?.goal || {}; if (!this.hud || G.enabled === false) return;
+    this.goalRoses = (this.goalRoses || 0) + add;
+    const target = Math.max(1, Number(G.target) || 100);
+    this.hud.goal({ label: G.label || `${target} ROSES = TOWN PARTY`, coins: this.goalRoses % target || (this.goalRoses && this.goalRoses % target === 0 ? target : 0), target, icon: G.icon || 'rose' });
+    if (add && this.goalRoses > 0 && this.goalRoses % target === 0) this.wait(1.2).then(() => this.startParty('the whole chat'));
+  }
+  /** is this a "quick" turn (long line, Rosa, or a big gift effect is playing)? */
+  quickTurn(T) { return !!(T.rush || T.v.skipAt || this.rosaJobs.length || this.gifts.running); }
+
+  async appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush }) {
+    const { v } = T, cer = this.cer, tm = this.cfg.timings, V2 = this.cfg.verdicts || {};
+    const rosa = !!v.skipAt, quick = this.quickTurn(T);
+    const id = T.cid = `t${++this.turnSeq}`;
+    const role = v.role || (v.role = pickRole(said || v.display, v.name || v.display));
+    T.role = role;
+    this.updatePrompt();
+    if (rosa && this.spect) { this.spect.spotlight(JUDGE, 4, '#ff7ac8'); this.spect.petalBurst(JUDGE.clone().add(V(0, 0.2, 0)), 30); }
+    // ── 1. the entry card types their comment while the narrator reads it, big caption with their name + photo ──
+    T.phase = 'speak'; this.broadcast(true);
+    a.act('wave', { intensity: 0.7 });
+    const shown = said ? gc.display : 'wants to get in!';
+    const typed = cer.application({ id, name: v.display, avatarUrl: v.avatar, text: shown, role, kind: rosa ? 'rosa' : v.vip ? 'vip' : 'normal', censored: gc.hidden, typeSec: quick ? 1.1 : undefined });
+    if (gc.hidden) this.sound.buzzer?.();
+    const zoom = this.cfg.ceremony?.focusZoom !== false && !quick;
+    if (zoom) cer.focusMessage(id);
+    this.camFocus = zoom ? 'message' : 'gate';
+    const readable = said && !gc.hidden && this.cfg.tts.readComments;
+    const sayLine = gc.hidden ? `${sayName} wrote something I can't repeat!` : readable ? `${sayName} says: ${gc.speech}` : `${sayName} wants to get in!`;
+    const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4, duration: quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : undefined });
+    const voice = this.narrator.say(sayLine, { prio: 'comment' });
+    await Promise.race([Promise.all([typed, cap, quick ? this.wait(0.2) : voice]), this.wait(quick ? 4 : 12, T), T.decidedP]);
+    a.act('idle');
+    if (zoom) cer.unfocus(id);
+    if (T.cancelled) return this.endTurn(T, 'skip');
+
+    // ── 2. Gus thinks, then answers: ALWAYS "In this town…" (now and then his cousin answers instead) ──
+    let gus = null;
+    const vip = v.vip || T.override === 'vip';
+    if (!T.decided && !vip) {
+      T.phase = 'think'; this.broadcast(true);
+      this.camFocus = 'gus';
+      await this.gk.think(askGus(), T, quick ? 0 : pick ? 0.4 : 0.7);
+      this.ui.hideGk();
+      gus = await Promise.race([askGus(), Promise.resolve(null)]);
+    }
+    if (T.cancelled) return this.endTurn(T, 'skip');
+    const useGus = judge === 'ai' && gus && (gus.verdict === 'accept' || gus.verdict === 'deny');
+    if (!vip && !useGus && !pick && !T.decided) { pick = this.ruleFor(ruleCtx()); T.pick = pick; }
+    let base;
+    if (vip || v.vip || T.override === 'vip') base = 'vip';
+    else if (T.override === 'accept' || T.override === 'deny') base = T.override;
+    else if (useGus) base = gus.verdict;
+    else base = pick && pick.check(v, ruleCtx()).pass ? 'accept' : 'deny';
+    if (rosa && base === 'deny' && V2.rosaAlwaysIn !== false) base = 'accept';      // a Rosa buys a guaranteed welcome (config)
+    const outcome = base === 'vip' ? 'accept' : pickOutcome({ base, censored: gc.hidden, mood: gus?.mood, host: !!T.override, cfg: V2 });
+    T.outcome = outcome;
+    const guest = !T.override && !vip && !quick && this.isGuestTurn();
+    T.guest = guest;
+    let answer;
+    if (T.override) answer = inThisTown(base === 'accept' ? 'the host decides, and the host says YES!' : 'the host decides, and the host says NO!', { verdict: base });
+    else if (vip) answer = inThisTown(`a gift like that is a golden ticket. Welcome, ${v.display}!`, { verdict: 'accept' });
+    else if (guest) answer = guestLine(outcome, { extra: this.guestCfg.lines });
+    else if (rosa && (!useGus || gus.verdict !== 'accept')) answer = inThisTown('a Rosa opens every door. Come on in!', { verdict: 'accept' });
+    else answer = inThisTown(useGus ? (gus.reason || gus.reaction) : pick ? pick.text : (gus?.reaction || ''), { verdict: outcome === 'accept' ? 'accept' : 'deny' });
+    T.ruleText = answer;
+    if (!T.decided || T.override) {
+      T.phase = 'react'; T.gus = gus ? { mood: gus.mood, engine: gus.engine } : null; this.broadcast(true);
+      if (guest) this.guestSwap(true);
+      if (gus && !guest) this.gk.playMood(gus.mood, gus.doubleTake);
+      const who = guest ? 'guest' : 'gus';
+      const gcap = cer.say({ who, name: guest ? GUEST_NAME : 'Gus', text: answer, hold: 0.5, duration: quick ? Math.min(2.6, 0.5 + answer.length * 0.04) : undefined });
+      const gv = (guest ? this.guestVoice : this.gk.voice) || this.narrator;
+      const spoken = gv.say(cleanForSpeech(answer, 160), { prio: 'reply' });
+      await Promise.race([Promise.all([gcap, quick ? this.wait(0.3) : spoken]), this.wait(quick ? 4 : 10, T)]);
+    }
+    if (T.cancelled) { this.guestSwap(false); return this.endTurn(T, 'skip'); }
+    if (T.override === 'accept' || T.override === 'deny') T.outcome = T.override === 'accept' ? 'accept' : 'deny';
+
+    // ── 3. the verdict: big stamp across the card + Gus slams the 3D stamp, said out loud ──
+    T.verdictShown = true; T.phase = 'verdict'; this.broadcast(true);
+    const out = T.outcome, kind = base === 'vip' ? 'vip' : STAMP_FOR[out];
+    this.camFocus = out === 'accept' && !quick ? 'avatar' : 'gate';
+    if (out === 'accept' && !quick) cer.focusAvatar(id);
+    cer.stamp(id, kind);
+    this.town?.stamp3d(kind, { gatekeeper: this.gifts.guard, strength: 0.9 }).catch(() => {});
+    this.town?.gateFanfare(out === 'accept' ? (base === 'vip' ? 'vip' : rosa ? 'rosa' : 'accept') : out === 'ko' ? 'ko' : out === 'jail' ? 'jail' : 'deny');
+    this.sound.stamp(); out === 'accept' ? this.sound.ding() : this.sound.buzzer();
+    const vline = verdictLine(base === 'vip' ? 'vip' : out, { name: sayName, role, guest });
+    (guest && this.guestVoice ? this.guestVoice : this.narrator).say(vline, { prio: 'verdict' });
+    await this.wait(quick ? 0.6 : 0.95);
+    this.guestSwap(false);
+    try {
+      if (out === 'accept') await this.appealAccept(T, { vip: base === 'vip', quick, id, role });
+      else if (out === 'jail') await this.appealJail(T, { id, role });
+      else if (out === 'ko') await this.appealKo(T, { id });
+      else await this.appealDeny(T, { id, mood: gus?.mood || '' });
+    } catch (e) { console.error('[overlay] verdict animation failed', e); if (T.actor && !T.actor.dead && v.state === 'gate') { v.state = 'denied'; this.removeActor(v); } }
+    return this.endTurn(T, out === 'accept' ? 'accepted' : 'denied');
+  }
+
+  /** the guest gatekeeper pops in: Gus swaps his blue cap for the cousin's green-gold one (and back) */
+  guestSwap(on) {
+    const g = this.gifts.guard, base = this.gifts.guardSpec; if (!g || !base) return;
+    if (on === !!this._guestOn) return;
+    this._guestOn = on;
+    try {
+      if (on) {
+        g.rebuild({ ...base, capColor: '#1f9a4a', top: { ...base.top, color: '#1f9a4a', accent: '#ffd23f' }, accessories: [...(base.accessories || []), 'sunglasses'] });
+        this.gifts.screen.pop(this.gifts.headPos(g, 0.9), `🌴 ${GUEST_NAME.toUpperCase()}!`, { color: '#ffd23f', stroke: '#14532d', size: 64, dur: 1.6, rot: -5 });
+        this.sound.chime?.();
+      } else g.rebuild(base);
+    } catch (e) { console.warn('[overlay] guest swap', e); }
+  }
+
+  async appealAccept(T, { vip, quick, id, role }) {
+    const { v, actor: a } = T, cer = this.cer, fx = this.cfg.graphics.fxScale ?? 1;
+    this.world.setDoor(1); this.sound.creak();
+    const n = Math.round((vip ? 420 : 260) * fx);
+    this.burst(V(-1.3, 6.6, GATE_Z + 0.7), n / 2, [0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
+    this.burst(V(1.3, 6.6, GATE_Z + 0.7), n / 2, [-0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.4 });
+    this.gk.cheer(); this.crowd('cheer', 3);
+    const pp = cer.passport({ id, name: v.display, avatarUrl: v.avatar, role, citizenNo: this.citizens.length + 1, vip: vip || !!v.skipAt, hold: quick ? 0.6 : undefined });
+    // a weird welcome now and then (conga, red carpet, confetti cannon…) — never the same twice in a row
+    const gagChance = Number(this.cfg.spectacles?.gagChance ?? 0.35);
+    if (!quick && this.spect && Math.random() < gagChance) await this.spect.verdictGag('accept', { actor: a, gatekeeper: this.gifts.guard, key: v.id, name: v.display, role });
+    else {
+      const crown = vip || this.crowned(v);
+      const entry = this.emoteOn('entry') ? (crown ? randomEmote('vip') : randomEmote('hype')) : null;
+      if (entry) playEmote(a, entry, { vip: crown, keepCrown: crown, sfx: entry !== 'huss' });
+      else { a.expr = 'laugh'; a.act('dance', { speed: 1.2 }); }
+      this.sound.hussTriplet(); this.ui.hussWords(); a.expr = 'huss';
+      await this.wait(quick ? 0.6 : 1.3);
+    }
+    await Promise.race([pp, this.wait(quick ? 1.2 : 3.2)]);
+    this.camFocus = 'none';
+    await this.walkIn(v, a);
+    this.town?.addCitizenSign(a, role);
+    setTimeout(() => this.world.setDoor(0), 700);
+  }
+  async appealDeny(T, { id, mood }) {
+    const { v, actor: a } = T;
+    this.cer.denied({ id });
+    this.crowd('pointLaugh', 2.5);
+    a.expr = 'shocked'; a.act('surprised');
+    v.state = 'denied'; v.deniedAt = Date.now();
+    let gone = false;
+    const gagChance = Number(this.cfg.spectacles?.gagChance ?? 0.35);
+    if (this.spect && Math.random() < gagChance) {
+      const r = await this.spect.verdictGag('deny', { actor: a, gatekeeper: this.gifts.guard, mood, key: v.id, name: v.display });
+      gone = !!(r && r.exited);
+    }
+    // the denied are SHOT OUT by a machine: a giant spring pad / a cartoon cannon throws them over the wall
+    if (!gone) { if (this.town) await this.town.trampoline(a); else await this.bounceOut(v, a); }
+    this.removeActor(v);
+  }
+  async appealJail(T, { id, role }) {
+    const { v, actor: a } = T;
+    this.cer.jailed({ id });
+    v.state = 'jailed'; v.deniedAt = Date.now();
+    this.narrator.say(pickOne(['Keep it nice, chat!', 'The town keeps it clean!']), { prio: 'thanks' });
+    if (!this.town) { await this.bounceOut(v, a); return; }
+    let done = false;
+    if (this.spect && Math.random() < Number(this.cfg.spectacles?.gagChance ?? 0.35)) {
+      const r = await this.spect.verdictGag('jail', { actor: a, key: v.id, name: v.display, role });
+      if (r && r.jailed) { this.removeActor(v); done = true; }
+    }
+    if (!done) {
+      // the giant net scoops them into the jail at the back; the town adopts the actor (we drop it WITHOUT disposing)
+      this.actors.delete(v.id); this.ui.untag(a);
+      await this.town.jail({ key: v.id, name: v.display, role, actor: a });
+    }
+    this.updateStats();
+  }
+  async appealKo(T, { id }) {
+    const { v, actor: a } = T;
+    this.cer.ko({ id });
+    v.state = 'denied'; v.deniedAt = Date.now();
+    this.crowd('pointLaugh', 2);
+    if (this.town) await this.town.ko(a); else await this.bounceOut(v, a);
+    this.removeActor(v);
+  }
+  /** someone the town hands back (bailed out, jailbreak, time served): they become a citizen */
+  adoptFreed(rec, how = 'citizen') {
+    if (!rec || !rec.actor) return;
+    const v = this.viewers.get(String(rec.key)), a = rec.actor;
+    if (!v || a.dead) { if (!a.dead) a.dispose(); return; }
+    if (how === 'bail') return a;          // the Rosa flow takes them to the front of the line
+    a.viewerId = v.id; this.actors.set(v.id, a); this.ui.tag(a, v.display, 'citizen');
+    v.state = 'citizen'; if (!this.citizens.includes(v)) this.citizens.push(v);
+    const slot = this.allocCitizenSlot(v);
+    this.hopTo(a, slot.pos.clone(), 0.9, 3.2).then(() => { if (!a.dead) { a.faceYaw(0); a.act('cheer'); } });
+    this.town?.addCitizenSign(a, rec.role || v.role || 'Citizen');
+    this.trimCitizens(); this.updateStats();
+    return a;
+  }
+
+  // ═══════════════════════════════════════ gifts: Rose +1, Rosa skips the queue, party, jailbreak ════════════════
+  giftMention(job) {
+    const v = job.v; if (!v || !this.hud) return;
+    this.hud.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count });
+  }
+  /** a gift skips the !join and the re-join cooldown (but never pulls someone off the gate / out of jail / town) */
+  ensureInLine(v) {
+    if (v.state === 'none' || v.state === 'denied') { v.state = 'none'; v.deniedAt = 0; this.join(v); }
+    return v.state === 'queue';
+  }
+  async giftSkipAhead(job) {
+    const v = job.v; if (!v) return;
+    const per = Math.max(0, Number(this.cfg.gifts.roseSteps ?? 1));
+    const steps = Math.max(1, Math.round(per * (job.count || 1)));
+    const isRose = /^roses?$/i.test(String(job.gift || '').trim());
+    if (!job.host && isRose) this.goal(job.count || 1);
+    const inLine = this.ensureInLine(v);
+    let moved = { from: -1, to: -1 };
+    if (inLine) { moved = roseBump(this.queue, v, steps); this.layoutQueue(); this.updatePrompt(); this.broadcast(true); }
+    this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, ...(steps > 1 ? { text: `+${steps}`, sub: `moves up ${steps} spots!` } : {}) });
+    const a = this.actors.get(v.id);
+    if (a && !a.dead && v.state === 'queue') {
+      this.gifts.screen.pop(a.headWorld(new THREE.Vector3(), 0.7), moved.to < moved.from ? `+${moved.from - moved.to} ⬆` : '🌹', { color: '#ff4d7d', stroke: '#5a0820', size: 78, dur: 1.3, rot: -6 });
+      if (!a.motion && !a.path) a.hop(0.45, 0.4);
+      this.ui.flashTag(a, 2.5, true);
+    }
+    if (!job.host) this.narrator.say(`Thanks for the ${cleanForSpeech(job.gift || 'Rose', 20)}, ${cleanForSpeech(v.display, 24)}!`, { prio: 'thanks', merge: { key: cleanForSpeech(job.gift || 'Rose', 20), name: cleanForSpeech(v.display, 24) } });
+    await this.wait(0.2);
+  }
+  giftSkipLine(job) {
+    if (!job.v) return;
+    this.rosaJobs.push(job);
+    if (!this.rosaBusy) this.runRosas().catch((e) => { console.error('[overlay] rosa failed', e); this.rosaBusy = false; });
+  }
+  /** Rosas one after another (arrival order): SKIPPED THE QUEUE banner → "is coming in!" arrival → front of the line */
+  async runRosas() {
+    this.rosaBusy = true;
+    try {
+      while (this.rosaJobs.length) {
+        const job = this.rosaJobs.shift(), v = job.v, fast = this.rosaJobs.length >= 1 || this.queue.length > (this.cfg.timings.rushAt || 6);
+        const nm = cleanForSpeech(v.display, 24);
+        // in jail? the Rosa bails them out first
+        if (v.state === 'jailed' && this.town && this.town.isJailed(v.id)) {
+          const rec = await this.town.bail(v.id);
+          if (rec && rec.actor) { rec.actor.viewerId = v.id; this.actors.set(v.id, rec.actor); this.ui.tag(rec.actor, v.display, ''); }
+          v.state = 'none'; this.updateStats();
+        }
+        if (v.state === 'citizen' || v.state === 'gate') {      // already in / at the gate: a big thank-you instead
+          this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, text: 'THANK YOU!', sub: v.state === 'citizen' ? 'already a citizen ❤️' : 'at the gate now!' });
+          this.narrator.say(`Thanks for the Rosa, ${nm}!`, { prio: 'thanks' });
+          continue;
+        }
+        this.ensureInLine(v);
+        const idx = rosaFront(this.queue, v);
+        v.onStage = true;
+        let a = this.actors.get(v.id);
+        if (!a) a = this.spawnActor(v, ENTRY.clone(), Math.PI);
+        this.ui.tagRank(a, 0); this.ui.flashTag(a, 6, true);
+        this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
+        this.narrator.say(`${nm} skipped the queue!`, { prio: 'reply' });
+        if (this.hud) await Promise.race([this.hud.skipQueue({ name: v.display, avatarUrl: v.avatar, gift: job.gift }), this.wait(fast ? 1.2 : 2.2)]);
+        const to = this.slots[Math.min(idx, this.slots.length - 1)].clone();
+        const arrive = this.spect && !a.dead ? this.spect.rosaArrival(a, { name: v.display, to, line: this.queue.filter((q) => q !== v).map((q) => this.actors.get(q.id)).filter(Boolean), fast }) : Promise.resolve();
+        if (this.hud) this.hud.comingIn({ name: v.display, avatarUrl: v.avatar });
+        await Promise.race([arrive, this.wait(4)]);
+        v.onStage = false;
+        if (!a.dead) { a.slotTarget = null; a.pos.copy(to); }
+        this.layoutQueue(); this.updatePrompt();
+        if (!this.current) this.nextCallAt = Math.min(this.nextCallAt, this.clock + 0.4);
+      }
+    } finally { this.rosaBusy = false; }
+  }
+  async giftDanceParty(job) {
+    const sec = Math.max(3, Number(this.cfg.gifts.danceSeconds ?? 6));
+    const was = this.cfg.gifts.partySeconds; this.cfg.gifts.partySeconds = sec;
+    this.startParty(job.host ? 'the HOST' : job.name);
+    this.cfg.gifts.partySeconds = was;
+    try { this.town?.celebrate(1); this.town?.gateFanfare('party', sec); } catch { /* optional */ }
+    this.narrator.say(job.host ? 'Dance party!' : `${cleanForSpeech(job.name, 24)} started a dance party!`, { prio: 'reply' });
+    await this.wait(1);
+  }
+  async giftJailbreak(job) {
+    const v = job.v;
+    this.narrator.say(job.host ? 'Jailbreak!' : `JAILBREAK! ${cleanForSpeech(job.name, 24)} brought the shades!`, { prio: 'reply' });
+    this.gifts.screen.headline('JAILBREAK! 😎', job.host ? 'host test' : `${job.name} brought the shades`, { cls: 'gold', top: 760 });
+    if (this.town) {
+      const freed = await this.town.jailbreak({ actors: [this.gifts.guard, ...this.citizenActors().slice(0, 14)], shadesSeconds: 6 });
+      for (const f of freed) this.adoptFreed(f, 'citizen');
+    }
+    if (v && !job.host && v.state !== 'citizen' && v.state !== 'jailed') this.makeVip(v);
+    this.updateStats();
+    await this.wait(1.2);
   }
 
   /** VIP pass (a real gift): straight in, no rule */
@@ -943,6 +1269,8 @@ export class Game {
     }
     if (this.tonight && this.tonight.left <= 0 && T.pick === this.tonight.pick) { this.tonight = null; this.showTonight(); }
     if (this.queue.length + 1 <= this.cfg.timings.rushAt) this.ui.chip('rush', null);
+    if (this.cer && T.cid) { const id = T.cid; this.cer.unfocus(id); this.wait(how === 'skip' ? 0 : 0.6).then(() => { this.cer.clear(id); }); this.cer.clearSay(); }
+    this.camFocus = 'none'; if (T.v) T.v.skipAt = 0;
     this.current = null; this.lastTurnEnd = this.clock;
     if (this.queue[0] && this.queue[0].vip) this.nextCallAt = Math.min(this.nextCallAt, this.clock + 1.5);
     this.nextCallAt = Math.max(this.nextCallAt, this.clock + 1.2);
@@ -1006,7 +1334,8 @@ export class Game {
       this.waits = keep;
     }
     // call the next person
-    if (!this.current && !this.paused && this.queue.length && this.clock >= this.nextCallAt && this.clock - this.lastTurnEnd >= 1.0 && !this.gifts.holdsGate()
+    try { this.town?.update(dt, this.clock); this.spect?.update(dt, this.clock); } catch (e) { console.error('[overlay] town/spectacles update', e); }
+    if (!this.current && !this.paused && this.queue.length && this.clock >= this.nextCallAt && this.clock - this.lastTurnEnd >= 1.0 && !this.gifts.holdsGate() && !this.rosaBusy
       && !this.queue.slice(0, 2).some((q) => q.onStage)) {            // the next one is doing a gift gag out front: wait for them
       this.runTurn().catch((e) => { console.error('[overlay] turn failed', e); this.current = null; });
     }
@@ -1104,6 +1433,14 @@ export class Game {
 
 
   updatePrompt() {
+    if (this.hud) {
+      const T = this.current;
+      if (T) this.hud.gate({ name: T.v.display, avatarUrl: T.v.avatar, kind: T.v.skipAt ? 'rosa' : T.v.vip ? 'vip' : undefined });
+      else if (this.paused) this.hud.statusText('THE GATE IS PAUSED');
+      else if (this.gifts && this.gifts.holdsGate()) this.hud.statusText('');
+      else if (this.queue.length) this.hud.gate({ name: this.queue[0].display, avatarUrl: this.queue[0].avatar, label: 'NEXT UP:' });
+      else this.hud.gate(null);
+    }
     if (this.current) return;
     if (this.gifts && this.gifts.holdsGate()) { this.ui.hidePrompt(); return; }   // a gift effect owns the gate
     if (this.paused) this.ui.showPrompt('The gate is paused', 'hang tight…');
@@ -1112,6 +1449,7 @@ export class Game {
   }
   updateStats() {
     this.ui.stats({ citizens: this.citizens.length, waiting: this.queue.length, lit: this.lit, total: LANTERN_COUNT });
+    try { this.hud?.setCounts({ inLine: this.queue.length, citizens: this.citizens.length, jailed: this.town ? this.town.jailCount : 0 }); } catch { /* hud optional */ }
   }
   /** a small state summary for the /control page (sent at most once a second, or on changes) */
   broadcast(force) {

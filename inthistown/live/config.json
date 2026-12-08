@@ -19,7 +19,7 @@
     "turnMin": 12,
     "turnMax": 18,
     "firstCallDelay": 2.5,
-    "maxQueueShown": 8,
+    "maxQueueShown": 6,
     "maxCitizensShown": 24,
     "rejoinCooldown": 20,
     "ruleHold": 1.8,
@@ -33,32 +33,43 @@
   },
 
   "gifts": {
-    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Otherwise tiers pick by the streak's total coins. escalate: a big streak of a named gift also plays the bigger tier after it (10 Roses = ACCEPT + NUKE, 5 GGs = GG + MONEY RAIN). Effects: accept, gg, tiktokSpin, iceCream, hearts, boost, moneyRain, nuke, nukeParty, megaNuke, galaxyNuke.",
+    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Gifts NOT named use tiers by the streak's TOTAL coins (coins x count). escalate: a big streak of a named gift also plays (or, inside the skip family, becomes) the bigger tier (10 Roses = one Rosa SKIP THE LINE). roseSteps = places one Rose moves you up. danceSeconds = how long the 100-coin DANCE PARTY lasts. Effects: skipAhead (+1), skipLine (Rosa: skip the queue), danceParty, jailbreak, moneyRain, galaxyNuke (NUKE THE TOWN) and the older ones you can still pick: mention, accept, gg, tiktokSpin, iceCream, hearts, boost, nuke, nukeParty, megaNuke.",
     "byName": {
-      "Rose": "accept",
-      "GG": "gg",
-      "TikTok": "tiktokSpin",
-      "Ice Cream Cone": "iceCream",
-      "Heart Me": "hearts",
-      "Finger Heart": "moneyRain",
+      "Rose": "skipAhead",
+      "Rosa": "skipLine",
+      "Sunglasses": "jailbreak",
       "Money Gun": "moneyRain",
-      "Rosa": "nuke",
-      "Friendship Necklace": "nuke",
       "Galaxy": "galaxyNuke"
     },
     "tiers": [
-      { "min": 1,    "max": 4,    "effect": "boost" },
-      { "min": 5,    "max": 9,    "effect": "moneyRain" },
-      { "min": 10,   "max": 29,   "effect": "nuke" },
-      { "min": 30,   "max": 98,   "effect": "nukeParty" },
-      { "min": 99,   "max": 999,  "effect": "megaNuke" },
+      { "min": 1,    "max": 9,    "effect": "skipAhead" },
+      { "min": 10,   "max": 99,   "effect": "skipLine" },
+      { "min": 100,  "max": 198,  "effect": "danceParty" },
+      { "min": 199,  "max": 499,  "effect": "jailbreak" },
+      { "min": 500,  "max": 999,  "effect": "moneyRain" },
       { "min": 1000, "max": null, "effect": "galaxyNuke" }
     ],
     "escalate": true,
+    "roseSteps": 1,
+    "danceSeconds": 6,
+    "galaxy": { "statue": false, "townSign": false, "partySeconds": 5 },
     "maxStatues": 6,
     "vipMinCoins": 1,
     "partyMinCoins": 99,
     "partySeconds": 10
+  },
+
+  "verdicts": {
+    "_readme": "Gate outcomes. jail: false = never jail (rude/angry comments are DENIED instead). koChance: share of non-accepted visitors who get a K.O. instead of the launcher (0..1). rosaAlwaysIn: a Rosa sender is always ACCEPTED.",
+    "jail": true,
+    "koChance": 0.15,
+    "rosaAlwaysIn": true
+  },
+
+  "camera": {
+    "_readme": "cinematic: zoom on the comment while it types, then on the visitor's face for the verdict. speed: how fast the camera moves (bigger = snappier).",
+    "cinematic": true,
+    "speed": 2.4
   },
 
   "likes": {
@@ -73,7 +84,8 @@
     "rate": 1.02,
     "pitch": 1,
     "maxChars": 110,
-    "readComments": true
+    "readComments": true,
+    "maxPending": 6
   },
 
   "sound": {
@@ -152,6 +164,22 @@
     "petals": true
   },
 
+  "town": {
+    "_readme": "3D town extras (README 'The 3D town: jail, launcher, gags'). jail.cap = max inmates (oldest walks free), signs.mode arrive|always, launcher auto|spring|cannon throws the denied out, desk = Gus's stamp desk, fanfare = gate lights/flags, kick = camera shake strength (0 = off).",
+    "jail": { "enabled": true, "x": 0, "z": -11.6, "y": 1.35, "cap": 6, "label": "TOWN JAIL" },
+    "signs": { "mode": "arrive", "seconds": 6, "max": 10 },
+    "launcher": "auto",
+    "desk": { "enabled": true },
+    "fanfare": { "bulbs": true, "flags": true, "bunting": true },
+    "kick": 1
+  },
+  "spectacles": {
+    "_readme": "Weird verdict gags (goose chase, UFO, trapdoor, paddy wagon...) never repeat back to back; gags false = plain verdicts. rosaVariants = which Rosa arrivals can play: sprint, parachute, cannon, bloom.",
+    "gags": true,
+    "gagChance": 0.35,
+    "rosaVariants": ["sprint", "parachute", "cannon", "bloom"]
+  },
+
   "judge": "ai",
 
   "ai": {
@@ -166,6 +194,14 @@
     "voice": "",
     "rate": 1.08,
     "pitch": 0.7,
+    "guest": {
+      "_readme": "Cousin Dez, Gus's original cousin, sometimes answers instead ('Ina dis town...'): about 1 visitor in 'every', never twice in a row, never swears. enabled false = only Gus. voice = part of a voice name ('' = auto).",
+      "enabled": true,
+      "every": 8,
+      "voice": "",
+      "rate": 1.0,
+      "pitch": 1.2
+    },
     "blurts": {
       "enabled": true,
       "minGap": 10,

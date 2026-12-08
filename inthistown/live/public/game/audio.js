@@ -1,3 +1,4 @@
+import { SpeechQueue } from './speechqueue.js';
 // Sound: the real HUSS sample (audio/sfx/huss_1..3.wav, the same takes audio/build_audio.py real_huss() uses),
 // small synthesized SFX (gate creak, boing, ding, drum roll, party beat) and the narrator (browser speechSynthesis).
 //
@@ -111,8 +112,11 @@ export class Sound {
  *              voice if there is one; otherwise 'windows' if available.
  */
 export class Narrator {
-  constructor(cfg, sound = null) {
-    this.cfg = cfg; this.sound = sound;
+  /** opts.queue: share one SpeechQueue between voices (Gus + narrator + guest never talk over each other) */
+  constructor(cfg, sound = null, { queue = null, key = 'narrator' } = {}) {
+    this.cfg = cfg; this.sound = sound; this.key = key;
+    this.queue = queue || new SpeechQueue((item) => item.opts.__voice._speak(item.text, item.opts),
+      { maxPending: Number(cfg.tts?.maxPending) || 6, maxChars: Math.max(40, Number(cfg.tts?.maxChars) || 140) });
     this.synth = window.speechSynthesis || null;
     this.voice = null;
     this.engine = 'browser';
@@ -163,6 +167,7 @@ export class Narrator {
   setEnabled(on) { this.enabled = !!on && (this.engine === 'windows' || !!this.synth); if (!this.enabled) this.stop(); }
   stop() {
     this.gen++;
+    this.queue.clear();
     try { this.synth && this.synth.cancel(); } catch { /* ignore */ }
     try { this.clip && this.clip.stop(); } catch { /* ignore */ }
     this.clip = null;
@@ -182,7 +187,15 @@ export class Narrator {
   }
   /** estimated seconds to read `text` aloud */
   static estimate(text) { return 0.6 + String(text).length * 0.062; }
-  say(text, { rate, pitch, minTime = 0 } = {}) {
+  /**
+   * Queue a line (see speechqueue.js). prio: 'verdict' | 'reply' | 'comment' | 'thanks' (default 'reply');
+   * merge: {key, name} merges waiting gift thank-yous. Resolves when spoken or dropped.
+   */
+  say(text, { prio = 'reply', merge = null, ...opts } = {}) {
+    if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(opts.minTime || 0, Narrator.estimate(text || '') * 0.7) * 1000));
+    return this.queue.say(text, { prio, merge, voice: this.key, opts: { ...opts, __voice: this } });
+  }
+  _speak(text, { rate, pitch, minTime = 0 } = {}) {
     const est = Narrator.estimate(text);
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
     if (this.engine === 'windows') {

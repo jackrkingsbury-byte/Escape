@@ -433,6 +433,7 @@ function countClients(role) { let n = 0; for (const ws of wss.clients) if (ws.ro
 
 const CONTROL_ACTIONS = new Set(['accept', 'deny', 'skip', 'pause', 'resume', 'party', 'clear',
   // host-only gift-effect tests (control page "HOST effect tests"): the overlay labels them HOST, never as a viewer gift
+  'fx_skipAhead', 'fx_skipLine', 'fx_danceParty', 'fx_jailbreak',
   'fx_accept', 'fx_gg', 'fx_tiktokSpin', 'fx_iceCream', 'fx_hearts', 'fx_boost', 'fx_moneyRain', 'fx_nuke', 'fx_nukeParty', 'fx_megaNuke', 'fx_galaxyNuke']);
 const DEMO_ACTIONS = new Set(['start', 'stop', 'auto', 'viewer', 'chat', 'gift', 'biggift', 'like', 'follow', 'share', 'burst']);
 
@@ -960,16 +961,17 @@ const DEMO_GATE_COMMENTS = ['let me in please 🙏', 'I brought snacks 🍕', 'i
 // Demo gifts: real TikTok gift names, ids and coin values (docs/gifts_research.md), weighted like a small stream —
 // mostly Roses, some 5- and 10-coin gifts, rare big ones. `streak` = how many a demo viewer may send in one go.
 const DEMO_GIFTS = [
-  { id: '5655', name: 'Rose', coins: 1, weight: 52, streak: [1, 4] },
+  { id: '5655', name: 'Rose', coins: 1, weight: 52, streak: [1, 3] },
   { id: '6064', name: 'GG', coins: 1, weight: 8, streak: [1, 5] },
   { id: '5269', name: 'TikTok', coins: 1, weight: 6, streak: [1, 3] },
   { id: '5827', name: 'Ice Cream Cone', coins: 1, weight: 6, streak: [1, 3] },
   { id: '7934', name: 'Heart Me', coins: 1, weight: 4, streak: [1, 1] },
   { id: '5487', name: 'Finger Heart', coins: 5, weight: 9, streak: [1, 1] },
-  { id: '8913', name: 'Rosa', coins: 10, weight: 5, streak: [1, 1] },
+  { id: '8913', name: 'Rosa', coins: 10, weight: 9, streak: [1, 1] },
   { id: '9947', name: 'Friendship Necklace', coins: 10, weight: 4, streak: [1, 1] },
   { id: '5879', name: 'Doughnut', coins: 30, weight: 2.5, streak: [1, 1] },
   { id: '5660', name: 'Hand Hearts', coins: 100, weight: 1.5, streak: [1, 1] },
+  { id: '8843', name: 'Sunglasses', coins: 199, weight: 0.8, streak: [1, 1] },
   { id: '7168', name: 'Money Gun', coins: 500, weight: 0.6, streak: [1, 1] },
   { id: '11046', name: 'Galaxy', coins: 1000, weight: 0.4, streak: [1, 1] },   // 11046 (5827 is the Ice Cream Cone)
 ];
@@ -1124,8 +1126,9 @@ if (!TEST_MODE) server.listen(CONFIG.port, HOST, () => {
   console.log(`  +${'-'.repeat(62)}+`);
   console.log(`  |${title.padEnd(62)}|`);
   console.log(`  +${'-'.repeat(62)}+`);
-  console.log(`   Overlay (add as browser/link source, 1080x1920):  http://localhost:${p}/`);
-  console.log(`   Control page on this PC:                           http://localhost:${p}/control`);
+  console.log(`   Overlay (add as browser/link source, 1080x1920):  http://127.0.0.1:${p}/`);
+  console.log(`   Control page on this PC:                           http://127.0.0.1:${p}/control`);
+  console.log(`   (type http:// — not https://. Edge says "can't reach"? use exactly http://127.0.0.1:${p}/ )`);
   for (const ip of lan) console.log(`   Control page on your phone (same Wi-Fi):           http://${ip}:${p}/control`);
   if (CONFIG.controlPin) console.log('   Control PIN is ON (see config.json).');
   console.log(`   ${aiService.describe()}`);

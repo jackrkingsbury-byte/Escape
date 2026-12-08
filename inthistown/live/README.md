@@ -135,6 +135,56 @@ start screen is [01_demo_empty.png](docs/screens/01_demo_empty.png).
 | ![Emote](docs/screens/qa/09_emote_chicken.jpg) | ![Rose tango](docs/screens/qa/30_rose_x10_tango.jpg) | ![Host test](docs/screens/qa/49_host_test_banner.jpg) | ![Gift spam](docs/screens/qa/50_gift_spam_skipped.jpg) |
 | citizens type !chicken / !robot | Rose entrances vary (tango, OLÉ!) | HOST test buttons: HOST TEST chip, never "thank you" | 20 GGs at once: merged THANK YOU, skipped count |
 
+### The gate card, big captions and the HUD (new look)
+
+Everything is big, bold and readable on a phone. Top to bottom (inside TikTok's safe area; nothing goes under the
+like/share buttons on the right):
+
+- **Gift bar** pinned under TikTok's top bar: 🌹 **Rose +1** (move up one spot) and 🌷 **Rosa SKIP THE LINE** are the
+  two big tiles; Party, Sunglasses, Money Gun and Galaxy are small. The tile pops when someone sends that gift.
+- **Counters**: IN LINE · CITIZENS · IN JAIL (numbers roll), and the community goal bar ("100 ROSES = TOWN PARTY").
+- **The entry card** for whoever is at the gate: their profile picture, name, **REASON FOR ENTRY:** (their comment,
+  typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*, the same every time for the same comment).
+  The stamp slams across it: ACCEPTED · DENIED · TOWN JAIL · K.O. · VIP · BAILED OUT. Accepted cards flip into a
+  **TOWN PASSPORT** with the big real avatar, sit in the middle for a moment, then fly into the Citizens counter.
+  A nuke gets one **MASS APPROVAL** sheet instead of ten cards.
+- **Status line**: "NOW AT THE GATE: @name". When nobody is at the gate, a big **COMMENT WHY YOU SHOULD ENTER THE TOWN 👇**.
+- **Captions**: whoever is talking (the viewer, Gus, or his guest cousin) gets a coloured name pill and huge
+  karaoke subtitles in the lower middle, words appearing as they are spoken. One speaker at a time.
+- **Rose**: a quick "@name +1 🌹" pop on the left. **Rosa**: a full-width pink "**@name SKIPPED THE QUEUE!**" banner, then
+  "**@name IS COMING IN!**", and a PENDING card on the right ("wants to become a <role>").
+- The **DEMO** badge sits just under the captions on the left, so it never hides a stamp or a banner.
+
+| | | | |
+|---|---|---|---|
+| ![Comment prompt](docs/screens/appeal/ui_01_gate_empty_prompt.png) | ![Card](docs/screens/appeal/ui_03_card_reason_typed.png) | ![Stamp](docs/screens/appeal/ui_06_stamp_accepted.png) | ![Passport](docs/screens/appeal/ui_07_passport_big.png) |
+| Empty gate: comment prompt | The entry card, reason typed out | ACCEPTED stamp | The passport, big |
+| ![Rose](docs/screens/appeal/ui_02_rose_plus1_pops.png) | ![Rosa](docs/screens/appeal/ui_08_rosa_skipped_queue.png) | ![Coming in](docs/screens/appeal/ui_09_rosa_coming_in.png) | ![Jail](docs/screens/appeal/ui_11_jail_mugshot.png) |
+| Rose +1 pops | Rosa: SKIPPED THE QUEUE! | is coming in + PENDING card | TOWN JAIL mugshot |
+
+Try every piece on its own (no LIVE, no 3D) at **http://127.0.0.1:8787/ui-test.html** (it loops through all of it;
+add `?frame=1` to shade the areas TikTok covers, `?speed=2` to go faster).
+
+Settings in `config.json` (all optional):
+
+| Key | Default | What it does |
+|---|---|---|
+| `hud.enabled` | `true` | the new HUD (off = the old wooden rule board) |
+| `hud.safeRight` | `140` | px kept free on the right for TikTok's buttons |
+| `hud.mentionCorner` | `"top-left"` | where the Rose +1 pops go: `top-left`, `bottom-left` (just above TikTok's comments) or `top-right` |
+| `hud.mentionSeconds` | `1.5` | how long a +1 pop stays |
+| `hud.legend` | `false` | a side list of what each gift does (off: you show your own coin panel) |
+| `hud.giftBar` | `null` | your own gift bar: `[{ "gift": "Rose", "icon": "rose", "coins": 1, "label": "+1", "big": true }, …]` |
+| `hud.goal` | 100 Roses = town party | `{ "enabled", "label", "target", "icon" }` (only real gifts count while live) |
+| `hud.promptText` / `promptSub` | see config.js | the empty-gate prompt text |
+| `ceremony.captionBottom` / `captionSize` | `1330` / `76` | where the captions end (px from the top of 1920) and their size |
+| `ceremony.focusZoom` | `true` | the card zooms in on the message, then on the avatar |
+| `ceremony.passportHold` | `1.4` | seconds the passport stays big in the middle |
+| `ceremony.petals` | `true` | rose petals on Rosa / VIP cards |
+
+Positions (`hud.top`, `countersTop`, `cardTop`, `statusTop`, `mentionTop`, `pendingTop`, `bannerTop`, `dockTop`) are px of
+the 1080×1920 stage, in case your TikTok layout needs a nudge.
+
 ---
 
 ## Contents
@@ -563,6 +613,37 @@ refresh the overlay source after changing settings.
 
 ---
 
+### The 3D town: jail, launcher, gags
+
+The square behind the gate has a few extra 3D pieces (code: `public/game/town.js` and `public/game/spectacles.js`; test bench: `http://localhost:8787/3d-test.html`).
+
+- **Town jail**: a cartoon jail above the gate, at the back of the square. Jailed people stand behind the bars with a name plate. At most `town.jail.cap` people (max 6) are inside; when it is full, the one who has been in longest walks out with "TIME SERVED". Bail and the Sunglasses jailbreak open the door.
+- **Role signs**: an accepted citizen gets a chunky wooden sign with their town job. With `signs.mode` `"arrive"`, the sign shows for `signs.seconds` and then folds away, so the screen does not fill up with little names. With `"always"`, the sign stays. `signs.max` caps how many show at once. Signs always stay inside the TikTok-safe part of the screen.
+- **The launcher**: a DENIED person is shot out of town by a giant spring pad or a cartoon cannon. They spin into the sky and vanish with a star. Set `launcher` to `"spring"` or `"cannon"` to always use one, or `"auto"` to mix them.
+- **K.O.**: a cartoon mallet or anvil BONK, dizzy stars, then a little ghost with a halo floats up ("REST IN PIXELS"). It is family-safe: no gore.
+- **Gate fanfare**: bulbs round the arch, two tower flags and bunting. Green and gold on ACCEPT, a red blink on DENY, a red and blue siren on JAIL.
+- **Stamp desk**: Gus slams a big rubber stamp on his desk at the same moment the card is stamped. `kick` sets how hard the camera shakes on big hits (`0` turns the shake off).
+- **Weird verdict gags** (`spectacles.gags`): instead of the plain animation, a verdict sometimes plays a gag. The same gag never plays twice in a row, and the gags follow Gus's mood.
+  - ACCEPT: a confetti cannon or a red carpet moonwalk.
+  - DENY: a honking goose chase, a UFO abduction, a trapdoor, a pigeon lift, a rocket, or Gus running away in fright.
+  - JAIL: the TOWN PATROL wagon or a cage drop.
+  - K.O.: the mallet or the anvil.
+- **Rosa arrivals** (`spectacles.rosaVariants`): a Rosa sender is visibly flung to the front of the line. They sprint past everyone and bowl them over, parachute in, get fired from a rose cannon, or bloom out of a giant rose. A pink spotlight and a petal burst finish each one.
+
+```json
+"town": {
+  "jail": { "enabled": true, "x": 0, "z": -11.6, "y": 1.35, "cap": 6, "label": "TOWN JAIL" },
+  "signs": { "mode": "arrive", "seconds": 6, "max": 10 },
+  "launcher": "auto",
+  "desk": { "enabled": true },
+  "fanfare": { "bulbs": true, "flags": true, "bunting": true },
+  "kick": 1
+},
+"spectacles": { "gags": true, "rosaVariants": ["sprint", "parachute", "cannon", "bloom"] }
+```
+
+Everything is built from simple shapes drawn by the overlay itself; nothing is downloaded. Particle counts follow `graphics.fxScale`, so the low preset shows fewer particles. The demo and the test page only ever show test people. In a real LIVE, the jail, signs and gags only show people who really joined.
+
 ## 12. Troubleshooting
 
 **"node is not recognized" / "npm is not recognized"**
@@ -697,6 +778,10 @@ live/
   public/control.html the host control page
   public/game/gifts.js      gift effects: effect queue, ACCEPT, NUKE, MONEY RAIN, gags, statues, Builder Bob
   public/game/giftroutes.js gift → effect routing (config.json "gifts": byName, tiers, escalate)
+  public/game/hud.js        HUD v2: gift bar, counters, goal, status line, comment prompt, Rose/Rosa pops, PENDING card
+  public/game/ceremony.js   the gate card (REASON FOR ENTRY / REQUESTED ROLE), stamps, passport, jail, K.O., captions
+  public/game/uikit.js      shared DOM helpers + our own hand-drawn gift icons (SVG)
+  public/ui-test.html       test bench that plays every HUD / ceremony piece
   public/game/vfx.js        instanced particles (hard caps), props (bomb, money cannon, statues), screen + camera fx
   public/game/sfx.js        synthesized gift sounds (siren, whistle, boom, ka-ching, …) on the overlay's audio bus
   public/game/gatekeeper.js Gus the gatekeeper: typewriter + thinking beat + reply bubble, his voice, mood faces, blurts

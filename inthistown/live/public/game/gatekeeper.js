@@ -26,17 +26,19 @@ const MOOD_POP = {
 
 /** Gus's own voice: same engines as the narrator, but a different voice (config ai.voice) or, if none is set, the
  *  first voice that is NOT the narrator's, a bit lower and quicker. */
-class GusVoice extends Narrator {
-  constructor(cfg, sound, narrator) {
+export class GusVoice extends Narrator {
+  constructor(cfg, sound, narrator, { key = 'gus', voice = null, rate = null, pitch = null, lang = null } = {}) {
     const ai = cfg.ai || {};
-    super({ ...cfg, tts: { ...cfg.tts, voice: ai.voice || '', rate: ai.rate ?? 1.08, pitch: ai.pitch ?? 0.7 } }, sound);
+    super({ ...cfg, tts: { ...cfg.tts, voice: voice ?? (ai.voice || ''), rate: rate ?? ai.rate ?? 1.08, pitch: pitch ?? ai.pitch ?? 0.7 } }, sound, { queue: narrator?.queue, key });
+    this.lang = lang;
     this.narrator = narrator;
-    this.wantVoice = String(ai.voice || '').toLowerCase();
+    this.wantVoice = String(voice ?? ai.voice ?? '').toLowerCase();
     if (this.synth) {
       const pick = () => {
         const vs = this.synth.getVoices(); if (!vs.length) return;
         const theirs = narrator && narrator.voice ? narrator.voice.name : '';
         this.voice = (this.wantVoice && vs.find((v) => v.name.toLowerCase().includes(this.wantVoice)))
+          || (this.lang && vs.find((v) => this.lang.test(v.lang)))
           || vs.find((v) => /^en/i.test(v.lang) && v.name !== theirs && /us|david|mark|guy|alex|fred|aaron|male/i.test(v.name + v.lang))
           || vs.find((v) => /^en/i.test(v.lang) && v.name !== theirs) || vs.find((v) => v.name !== theirs) || vs[0];
       };

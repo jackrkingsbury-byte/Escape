@@ -11,38 +11,41 @@
 // Values always come from the real gift event (diamondCount × repeatCount); prices differ by region, so names are only
 // used for the named effects, never to guess a coin value.
 
-export const EFFECTS = ['accept', 'gg', 'tiktokSpin', 'iceCream', 'hearts', 'boost', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke'];
+// LEAN build defaults (Dec 2026, decided with the streamer): his viewers mostly send ROSES and ROSAS, so those two are
+// the stars. Rose = "+1" (move up one place), Rosa = SKIPS THE QUEUE. The rare big gifts get short, simple effects.
+export const EFFECTS = ['mention', 'skipAhead', 'skipLine', 'danceParty', 'jailbreak',
+  'accept', 'gg', 'tiktokSpin', 'iceCream', 'hearts', 'boost', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke'];
 /** how "big" each effect is (escalation only ever goes up) */
-export const RANK = { boost: 1, gg: 1, tiktokSpin: 1, iceCream: 1, hearts: 1, accept: 2, moneyRain: 3, nuke: 4, nukeParty: 5, megaNuke: 6, galaxyNuke: 7 };
+export const RANK = { mention: 0, skipAhead: 1, boost: 1, gg: 1, tiktokSpin: 1, iceCream: 1, hearts: 1, skipLine: 2, accept: 2,
+  danceParty: 3, jailbreak: 3.5, moneyRain: 4, nuke: 5, nukeParty: 6, megaNuke: 7, galaxyNuke: 8 };
 export const NUKES = new Set(['nuke', 'nukeParty', 'megaNuke', 'galaxyNuke']);
-/** effects that need the gate and play strictly one after another (the rest are short gags that may overlap) */
-export const MAJOR = new Set(['accept', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke']);
+/** the line-skip family: a bigger one replaces the smaller (a 10-Rose streak = one Rosa, not +10 AND a Rosa) */
+export const SKIPS = new Set(['mention', 'skipAhead', 'skipLine']);
+/** effects that need the gate and play strictly one after another (the rest are short and may overlap) */
+export const MAJOR = new Set(['accept', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke', 'jailbreak']);
 
 export const EFFECT_LABEL = {
+  mention: 'THANK YOU', skipAhead: '+1 SPOT', skipLine: 'SKIP THE LINE', danceParty: 'DANCE PARTY', jailbreak: 'JAILBREAK',
   accept: "YOU'RE ACCEPTED", gg: 'GG', tiktokSpin: 'TIKTOK SPIN', iceCream: 'ICE CREAM', hearts: 'HEARTS', boost: 'BOOST',
-  moneyRain: 'MONEY RAIN', nuke: 'NUKE', nukeParty: 'NUKE PARTY', megaNuke: 'MEGA NUKE', galaxyNuke: 'GALAXY NUKE',
+  moneyRain: 'MONEY RAIN', nuke: 'NUKE', nukeParty: 'NUKE PARTY', megaNuke: 'MEGA NUKE', galaxyNuke: 'NUKE THE TOWN',
 };
 
-// Defaults (US catalogue prices, Dec 2026 — see docs/gifts_research.md §1). config.json can override any of it.
+// Defaults. config.json "gifts" can override any of it (and can still pick the older effects by name).
 export const DEFAULT_GIFT_ROUTES = {
   byName: {
-    'Rose': 'accept',                 // 1 coin   — the most common gift: straight through the gate
-    'GG': 'gg',                       // 1 coin
-    'TikTok': 'tiktokSpin',           // 1 coin
-    'Ice Cream Cone': 'iceCream',     // 1 coin
-    'Heart Me': 'hearts',             // 1 coin (fan club, not a streak)
-    'Finger Heart': 'moneyRain',      // 5 coins
-    'Money Gun': 'moneyRain',         // 500 coins (escalates to MEGA NUKE after the money rain)
-    'Rosa': 'nuke',                   // 10 coins
-    'Friendship Necklace': 'nuke',    // 10 coins
-    'Galaxy': 'galaxyNuke',           // 1000 coins
+    'Rose': 'skipAhead',              // 1 coin    — "+1": the sender moves up one place in the line
+    'Rosa': 'skipLine',               // 10 coins  — SKIPS THE QUEUE: straight to the front, next at the gate
+    'Sunglasses': 'jailbreak',        // 199 coins — JAILBREAK: everyone in jail runs free
+    'Money Gun': 'moneyRain',         // 500 coins — MONEY RAIN over the town
+    'Galaxy': 'galaxyNuke',           // 1000 coins — NUKE THE TOWN: everyone in line gets in, the town rebuilds
   },
+  // gifts NOT named above: the streak's TOTAL coins pick the effect
   tiers: [
-    { min: 1, max: 4, effect: 'boost' },
-    { min: 5, max: 9, effect: 'moneyRain' },
-    { min: 10, max: 29, effect: 'nuke' },
-    { min: 30, max: 98, effect: 'nukeParty' },
-    { min: 99, max: 999, effect: 'megaNuke' },
+    { min: 1, max: 9, effect: 'skipAhead' },
+    { min: 10, max: 99, effect: 'skipLine' },
+    { min: 100, max: 198, effect: 'danceParty' },
+    { min: 199, max: 499, effect: 'jailbreak' },
+    { min: 500, max: 999, effect: 'moneyRain' },
     { min: 1000, effect: 'galaxyNuke' },
   ],
   escalate: true,
@@ -119,25 +122,27 @@ export function routeGift(cfg = {}, gift = {}) {
   if (named) {
     effects = [named];
     if (cfg.escalate !== false && tier && RANK[tier] > RANK[named]) {
-      if (NUKES.has(named) && NUKES.has(tier)) effects = [tier];      // bigger nuke replaces the smaller one
-      else effects.push(tier);                                          // e.g. accept → then NUKE
+      if ((NUKES.has(named) && NUKES.has(tier)) || (SKIPS.has(named) && SKIPS.has(tier))) effects = [tier];   // same family: the bigger one replaces it
+      else effects.push(tier);                                          // e.g. +1 → then DANCE PARTY
     }
   } else {
-    effects = [tier || 'boost'];      // a real gift with an unknown coin value (some TikFinity events) still does something
+    effects = [tier || 'skipAhead'];      // a real gift with an unknown coin value (some TikFinity events) still does something
   }
   return { effects, named, tier, total };
 }
 
-/** the short help line for the overlay, built from the live config (so it never lies about what a gift does) */
+/** the short help line for the overlay / README, built from the live config (so it never lies about what a gift does) */
 export function helpLine(cfg = {}) {
   const map = routeMap(cfg.byName);
-  const tiers = Array.isArray(cfg.tiers) && cfg.tiers.length ? cfg.tiers : DEFAULT_GIFT_ROUTES.tiers;
   const byName = { ...DEFAULT_GIFT_ROUTES.byName, ...(cfg.byName || {}) };
+  const tiers = Array.isArray(cfg.tiers) && cfg.tiers.length ? cfg.tiers : DEFAULT_GIFT_ROUTES.tiers;
   const nameFor = (eff) => Object.keys(byName).find((k) => map.get(normGiftName(k)) === eff);
   const minFor = (eff) => { const t = tiers.filter((x) => x && x.effect === eff).sort((a, b) => a.min - b.min)[0]; return t ? Number(t.min) : null; };
+  const rows = [['skipAhead', '🌹', '+1'], ['skipLine', '🌷', 'SKIP THE LINE'], ['danceParty', '💃', 'PARTY'], ['jailbreak', '😎', 'JAILBREAK'], ['moneyRain', '💸', 'MONEY RAIN'], ['galaxyNuke', '🌌', 'NUKE']];
   const parts = [];
-  const acc = nameFor('accept'); if (acc) parts.push(`${acc.toLowerCase() === 'rose' ? '🌹 ' : '🎁 '}${acc.toUpperCase()} = YOU'RE ACCEPTED`);
-  const m = minFor('moneyRain'); if (m) parts.push(`${m} COINS = MONEY RAIN`);
-  const n = minFor('nuke'); if (n) parts.push(`${n} COINS = NUKE 💣`);
+  for (const [eff, icon, label] of rows) {
+    const n = nameFor(eff), m = minFor(eff);
+    if (n) parts.push(`${icon} ${n} ${label}`); else if (m) parts.push(`${icon} ${m} ${label}`);
+  }
   return parts;
 }

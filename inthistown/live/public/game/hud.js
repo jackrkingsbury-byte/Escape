@@ -37,9 +37,9 @@ const CSS = BASE_CSS + `
 .hg-t.big { width: 262px; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px 0 8px; justify-content: flex-start; }
 .hg-t.big .itt-ico { width: 78px; height: 78px; }
 .hg-t.big .col { display: flex; flex-direction: column; min-width: 0; }
-.hg-t.big .nm { font: 26px/1 var(--title); letter-spacing: 1px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+.hg-t.big .nm { font: 23px/1 var(--title); padding-top: 3px; letter-spacing: 1px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .hg-t.big .lb { margin: 2px 0 0; padding: 0; text-align: left; font-size: 32px; line-height: .98; color: #ffe14a; -webkit-text-stroke: 6px var(--ink); }
-.hg-t.big .lb.huge { font-size: 64px; line-height: .9; padding-top: 4px; }
+.hg-t.big .lb.huge { font-size: 56px; line-height: .86; padding-top: 4px; }
 .hg-t.big .sb { font: 900 16px/1.05 var(--body); color: #fff; opacity: .95; white-space: nowrap; }
 .hg-t.big .cn { font-size: 17px; }
 .hg-t.rose { background: linear-gradient(#ff4a6b, #c20f37); }
@@ -119,7 +119,7 @@ const CSS = BASE_CSS + `
 @keyframes hpFinger { 50% { transform: translateY(16px); } }
 
 /* ── pops column (Rose +1, small gifts, thank-yous) ── */
-.hpops { position: absolute; left: var(--l); top: var(--mtop); width: 640px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.hpops { position: absolute; left: var(--l); top: var(--mtop); width: 600px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .hpops.bottom { top: auto; bottom: var(--mbot); flex-direction: column-reverse; }
 .hpops.right { left: auto; right: var(--r); align-items: flex-end; }
 .hm { display: flex; align-items: center; gap: 10px; height: 80px; box-sizing: border-box; padding: 0 10px 0 7px; border-radius: 44px; border: 5px solid var(--ink);
@@ -143,7 +143,7 @@ const CSS = BASE_CSS + `
 .hm.thanks .itt-ico.g { width: 40px; height: 40px; }
 
 /* ── big banners (Rosa SKIPPED THE QUEUE / is coming in / big thank-you) ── */
-.hb { position: absolute; left: -20px; right: -20px; top: var(--btop); height: 214px; display: flex; align-items: center; gap: 22px; padding: 0 60px; box-sizing: border-box;
+.hb { position: absolute; left: -20px; right: -20px; top: var(--btop); height: 214px; display: flex; align-items: center; gap: 18px; padding: 0 40px 0 50px; box-sizing: border-box;
   background: linear-gradient(90deg, #ff2e88, #ff6ac1 50%, #ff2e88); border-top: 9px solid var(--ink); border-bottom: 9px solid var(--ink);
   box-shadow: 0 16px 0 rgba(0,0,0,.3), 0 0 80px rgba(255,46,136,.7); transform: translateX(-115%) skewX(-12deg); overflow: hidden; z-index: 3; }
 .hb::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(-60deg, transparent 0 34px, rgba(255,255,255,.16) 34px 68px); animation: hpStripes 1.2s linear infinite; }
@@ -151,16 +151,16 @@ const CSS = BASE_CSS + `
 .hb.out { animation: hbOut .32s cubic-bezier(.6,0,.9,.5) forwards; }
 @keyframes hbIn { from { transform: translateX(-115%) skewX(-12deg); } 70% { transform: translateX(2%) skewX(-4deg); } to { transform: none; } }
 @keyframes hbOut { from { transform: none; } to { transform: translateX(115%) skewX(12deg); } }
-.hb .itt-av { position: relative; width: 150px; height: 150px; border: 8px solid #fff; box-shadow: 0 0 0 6px var(--ink); font-size: 64px; }
+.hb .itt-av { position: relative; flex: none; width: 136px; height: 136px; border: 8px solid #fff; box-shadow: 0 0 0 6px var(--ink); font-size: 64px; }
 .hb .col { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hb .n { font: 62px/1 var(--title); color: #fff; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 8px; }
-.hb .x { font: 92px/.95 var(--title); color: #ffe14a; -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; white-space: nowrap; letter-spacing: 1px; }
+.hb .n { font: 54px/1 var(--title); color: #fff; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 8px; }
+.hb .x { font: 80px/.95 var(--title); color: #ffe14a; -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; white-space: nowrap; letter-spacing: 1px; }
 .hb .x.sm { font-size: 70px; }
-.hb .itt-ico.bigi { position: relative; width: 150px; height: 150px; animation: hgBob 1.2s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
-.hb.coming { height: 140px; background: linear-gradient(90deg, #ffe14a, #fff3a0 50%, #ffe14a); box-shadow: 0 12px 0 rgba(0,0,0,.3); }
+.hb .itt-ico.bigi { position: relative; width: 120px; height: 120px; animation: hgBob 1.2s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(0,0,0,.35)); }
+.hb.coming { right: auto; width: 700px; height: 176px; border-right: 9px solid var(--ink); border-radius: 0 40px 40px 0; background: linear-gradient(90deg, #ffe14a, #fff3a0 50%, #ffe14a); box-shadow: 0 12px 0 rgba(0,0,0,.3); }
 .hb.coming .itt-av { width: 100px; height: 100px; border-width: 6px; font-size: 44px; }
-.hb.coming .n { color: #ff2e88; font-size: 70px; padding-top: 10px; }
-.hb.coming .n i { font-style: normal; color: #fff; }
+.hb.coming .n { color: #ff2e88; font-size: 50px; padding-top: 8px; }
+.hb.coming .x { font-size: 64px; color: #fff; }
 .hb.coming .run { position: relative; font: 80px/1 sans-serif; animation: hbRun .3s ease-in-out infinite alternate; }
 @keyframes hbRun { from { transform: translateY(-6px) rotate(-6deg); } to { transform: translateY(4px) rotate(6deg); } }
 .hb.coming .lines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent 0 18px, rgba(27,16,48,.12) 18px 22px); }
@@ -173,7 +173,7 @@ const CSS = BASE_CSS + `
 @keyframes hConf { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
 
 /* ── PENDING card (right side, inside the safe area) ── */
-.hpd { position: absolute; right: var(--r); top: var(--y); width: 360px; box-sizing: border-box; padding: 0 0 14px; border-radius: 26px; border: 6px solid var(--ink);
+.hpd { position: absolute; right: var(--r); top: var(--y); width: 340px; z-index: 6; box-sizing: border-box; padding: 0 0 14px; border-radius: 26px; border: 6px solid var(--ink);
   background: #fff7fb; color: var(--ink); box-shadow: 0 10px 0 rgba(0,0,0,.35), 0 0 40px rgba(255,46,136,.6); overflow: hidden; transform: translateX(140%); }
 .hpd.in { animation: hpdIn .45s cubic-bezier(.2,1.5,.4,1) forwards; }
 @keyframes hpdIn { to { transform: none; } }
@@ -221,7 +221,7 @@ export class Hud {
    */
   constructor(rootEl, cfg = {}, sound = null) {
     this.cfg = cfg; this.sound = sound;
-    const H = this.H = { safeRight: 140, top: 184, countersTop: 300, cardTop: 362, cardHeight: 336, statusTop: 708, mentionCorner: 'top-left', mentionTop: 784,
+    const H = this.H = { safeRight: 140, top: 184, countersTop: 300, cardTop: 362, cardHeight: 356, statusTop: 728, mentionCorner: 'top-left', mentionTop: 806, pendingTop: 1000,
       mentionSeconds: 1.5, legend: false, rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, bannerTop: 820, ...(cfg.hud || {}) };
     this.fx = Math.max(0.2, Math.min(1, Number(cfg.graphics?.fxScale) || 1));
     injectCss('hud2-css', CSS);
@@ -232,7 +232,7 @@ export class Hud {
     const set = (k, v) => r.style.setProperty(k, v);
     set('--l', left + 'px'); set('--w', (1080 - left - sr) + 'px'); set('--r', (sr + 10) + 'px');
     set('--top', H.top + 'px'); set('--ctop', H.countersTop + 'px'); set('--stop', H.statusTop + 'px');
-    set('--ptop', (Number(H.cardTop) || 362) + 'px'); set('--ph', (Number(cfg.ceremony?.cardHeight) || Number(H.cardHeight) || 336) + 'px');
+    set('--ptop', (Number(H.cardTop) || 362) + 'px'); set('--ph', (Number(cfg.ceremony?.cardHeight) || Number(H.cardHeight) || 356) + 'px');
     set('--mtop', H.mentionTop + 'px'); set('--mbot', (1920 - (Number(cfg.overlay?.safeBottom) || 1340) + 12) + 'px');
     set('--btop', H.bannerTop + 'px'); set('--lgtop', H.mentionTop + 'px');
     if (!this.enabled) r.style.display = 'none';
@@ -477,7 +477,7 @@ export class Hud {
     this.bannerBusy = true;
     const { kind, o } = b;
     const el = h('div', 'hb' + (kind === 'coming' ? ' coming' : kind === 'thanks' ? ' gold' : ''));
-    if (kind === 'coming') el.style.top = ((Number(this.H.bannerTop) || 820) + 230) + 'px';
+    if (kind === 'coming') el.style.top = ((Number(this.H.bannerTop) || 820) + 210) + 'px';
     if (kind === 'coming') el.appendChild(h('div', 'lines'));
     el.appendChild(avatarEl(o.avatarUrl, o.name));
     const col = h('div', 'col');
@@ -485,8 +485,8 @@ export class Hud {
       col.append(h('div', 'n', `${at(o.name, 16)} sent a ${cut(o.gift || 'Rosa', 12)}`), h('div', 'x', 'SKIPPED THE QUEUE!'));
       el.append(col, iconEl('rosa', 'bigi'));
     } else if (kind === 'coming') {
-      const n = h('div', 'n', at(o.name, 14)); n.appendChild(h('i', 'stroke', ' IS COMING IN!'));
-      col.appendChild(n); el.append(col, h('div', 'run', '🏃'));
+      col.append(h('div', 'n', at(o.name, 16)), h('div', 'x', 'IS COMING IN!'));
+      el.append(col, h('div', 'run', '🏃'));
     } else {
       const big = (Number(o.coins) || 0) >= 1000;
       col.append(h('div', 'n', `THANK YOU ${at(o.name, 14)}!`), h('div', 'x sm', `${(o.count || 1) > 1 ? o.count + '× ' : ''}${cut(o.gift || 'GIFT', 14).toUpperCase()}${big ? ' 🤯' : ''}`));
@@ -536,7 +536,7 @@ export class Hud {
         if (this.pendLive.length >= 3) return setTimeout(go, 250);
         const slot = [0, 1, 2].find((i) => !this.pendLive.some((p) => p.slot === i));
         const el = h('div', 'hpd');
-        el.style.setProperty('--y', ((Number(this.H.mentionTop) || 784) + slot * 200) + 'px');
+        el.style.setProperty('--y', ((Number(this.H.pendingTop) || 1000) + slot * 48) + 'px');   // several stack like a deck
         const hold = (Number(o.hold) || Number(this.H.pendingSeconds) || 1.5);
         el.style.setProperty('--hold', hold + 's');
         const hd = h('div', 'hd'); const hg = h('div', 'hg'); hg.textContent = '⏳'; hg.style.font = '34px/1 sans-serif';

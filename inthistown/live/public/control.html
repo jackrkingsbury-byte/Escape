@@ -151,20 +151,15 @@
     </div>
     <p class="note" style="margin-top:12px">Send a real gift name at its real coin value (demo viewer):</p>
     <div class="demo-grid">
-      <button data-demo="gift" data-gift="Rose">🌹 Rose<small>1 · ACCEPT</small></button>
-      <button data-demo="gift" data-gift="Rose" data-count="10">🌹 ×10 Roses<small>ACCEPT + NUKE</small></button>
-      <button data-demo="gift" data-gift="GG">GG<small>1 · GG</small></button>
-      <button data-demo="gift" data-gift="GG" data-count="5">GG ×5<small>GG + MONEY RAIN</small></button>
-      <button data-demo="gift" data-gift="TikTok">TikTok<small>1 · SPIN</small></button>
-      <button data-demo="gift" data-gift="Ice Cream Cone">🍦 Ice Cream Cone<small>1 · ICE CREAM</small></button>
-      <button data-demo="gift" data-gift="Heart Me">💗 Heart Me<small>1 · HEARTS</small></button>
-      <button data-demo="gift" data-gift="Finger Heart">🫰 Finger Heart<small>5 · MONEY RAIN</small></button>
-      <button data-demo="gift" data-gift="Rosa">Rosa<small>10 · NUKE</small></button>
-      <button data-demo="gift" data-gift="Friendship Necklace">Friendship Necklace<small>10 · NUKE</small></button>
-      <button data-demo="gift" data-gift="Doughnut">🍩 Doughnut<small>30 · NUKE PARTY</small></button>
-      <button data-demo="gift" data-gift="Hand Hearts">Hand Hearts<small>100 · MEGA NUKE</small></button>
-      <button data-demo="gift" data-gift="Money Gun">Money Gun<small>500 · MONEY + MEGA</small></button>
-      <button data-demo="gift" data-gift="Galaxy">🌌 Galaxy<small>1000 · GALAXY NUKE</small></button>
+      <button data-demo="gift" data-gift="Rose">🌹 Rose<small>1 · +1 SPOT</small></button>
+      <button data-demo="gift" data-gift="Rose" data-count="3">🌹 ×3 Roses<small>+3 SPOTS</small></button>
+      <button data-demo="gift" data-gift="Rosa">🌷 Rosa<small>10 · SKIP THE LINE</small></button>
+      <button data-demo="gift" data-gift="Hand Hearts">💃 Hand Hearts<small>100 · DANCE PARTY</small></button>
+      <button data-demo="gift" data-gift="Sunglasses">😎 Sunglasses<small>199 · JAILBREAK</small></button>
+      <button data-demo="gift" data-gift="Money Gun">💸 Money Gun<small>500 · MONEY RAIN</small></button>
+      <button data-demo="gift" data-gift="Galaxy">🌌 Galaxy<small>1000 · NUKE THE TOWN</small></button>
+      <button data-demo="gift" data-gift="GG">GG<small>1 · +1 SPOT</small></button>
+      <button data-demo="gift" data-gift="Doughnut">🍩 Doughnut<small>30 · SKIP THE LINE</small></button>
     </div>
     <p class="note">Demo events are only simulated. The overlay shows a big DEMO badge while this runs.</p>
   </details>
@@ -173,6 +168,10 @@
     <summary><span class="host-tag">HOST</span>Effect tests</summary>
     <p class="note">Preview each gift effect. These are labelled “HOST · … TEST” on the overlay and never say “thank you” — only a real gift does that. Accept / money rain use the first person in line.</p>
     <div class="demo-grid fx-grid">
+      <button data-action="fx_skipAhead">HOST · Rose +1</button>
+      <button data-action="fx_skipLine">HOST · Rosa skip</button>
+      <button data-action="fx_danceParty">HOST · Dance party</button>
+      <button data-action="fx_jailbreak">HOST · Jailbreak</button>
       <button data-action="fx_accept">HOST · Accept</button>
       <button data-action="fx_gg">HOST · GG</button>
       <button data-action="fx_tiktokSpin">HOST · TikTok spin</button>

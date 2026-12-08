@@ -30,8 +30,8 @@
   #bg .desk::before { content: ""; position: absolute; left: -12px; right: -12px; top: -30px; height: 34px; background: #b36a2f; border: 7px solid #1b1030; border-radius: 10px; }
   #ui { position: absolute; inset: 0; pointer-events: none; }
   /* DEMO badge, as on the overlay (index.html body.hud2 rules) */
-  #demo { position: absolute; top: 784px; right: 150px; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 6px 20px 8px; border-radius: 18px; color: #1a1a1a;
-    background: repeating-linear-gradient(-45deg, #ffd23f 0 26px, #ffbf00 26px 52px); border: 6px solid #1a1a1a; box-shadow: 0 10px 0 rgba(0,0,0,.35); transform: rotate(4deg); }
+  #demo { position: absolute; top: 1348px; left: 24px; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 6px 20px 8px; border-radius: 18px; color: #1a1a1a;
+    background: repeating-linear-gradient(-45deg, #ffd23f 0 26px, #ffbf00 26px 52px); border: 6px solid #1a1a1a; box-shadow: 0 10px 0 rgba(0,0,0,.35); transform: rotate(-2deg); }
   #demo b { font: 60px/1 var(--title); letter-spacing: 3px; padding-top: 8px; } #demo small { width: 250px; font: 900 21px/1.12 var(--body); }
   .unsafe { position: absolute; background: rgba(0,0,0,.35); outline: 3px dashed rgba(255,255,255,.6); z-index: 99; display: none; color: #fff; font: 900 22px var(--body); padding: 6px; box-sizing: border-box; }
   body.frame .unsafe { display: block; }
@@ -90,7 +90,7 @@ const V = {
   kayla: { name: 'Kayla_B', avatarUrl: face('#ff8ac8'), text: 'can I bring my pet goose to the party please' },
   max: { name: 'MaxTheGamer', avatarUrl: face('#7fd3ff', '#c68642'), text: 'I will fix all the street lights for free' },
   rosa: { name: 'Zara💖Rosa', avatarUrl: face('#ffd23f', '#e0ac69'), text: 'I sent a Rosa so let me in NOW 😎' },
-  rude: { name: 'spam_bot_99', avatarUrl: 'https://invalid.example/broken.png', text: 'something I can’t repeat', censored: true },
+  rude: { name: 'spam_bot_99', avatarUrl: '/no-such-avatar.png', text: 'something I can’t repeat', censored: true },
   ko: { name: 'PineapplePizzaFan', avatarUrl: face('#b6f08a', '#8d5524'), text: 'pineapple on pizza is the best food ever' },
 };
 let n = { inLine: 9, citizens: 41, jailed: 2 }, goal = 34;
@@ -130,8 +130,8 @@ const scenes = {
     log('ROSA: SKIPPED THE QUEUE → is coming in → pending → card');
     hud.pulseGift('Rosa', 10); goal += 10; hud.goal({ label: '100 ROSES = TOWN PARTY', coins: goal, target: 100 });
     const role = pickRole(v.text, v.name);
-    hud.pending({ name: v.name, avatarUrl: v.avatarUrl, role, gift: 'Rosa' });
     await hud.skipQueue({ name: v.name, avatarUrl: v.avatarUrl, gift: 'Rosa' });
+    hud.pending({ name: v.name, avatarUrl: v.avatarUrl, role, gift: 'Rosa' });
     await hud.comingIn({ name: v.name, avatarUrl: v.avatarUrl });
     hud.gate({ name: v.name, avatarUrl: v.avatarUrl, kind: 'rosa' });
     await cer.application({ id: v.name, ...v, role, kind: 'rosa' });

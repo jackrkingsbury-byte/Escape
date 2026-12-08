@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In This Town – 3D test</title>
+<!--
+  Test bench for town.js + spectacles.js: open http://127.0.0.1:8787/3d-test.html
+  A populated line + town (Gus, the queue, citizens with role signs, a few inmates) and every 3D feature.
+  Auto-plays a loop of all scenes. ?manual=1 = no auto-play; drive it from devtools:
+    __t.scenes.trampoline() / .cannon() / .ko() / .stamp('denied') / .jail() / .bail() / .jailbreak()
+    __t.scenes.rosa('sprint'|'parachute'|'cannon'|'bloom') / .gag('ufo') / .fanfare('accept')
+    __t.advance(seconds)  deterministic stepping (used by the screenshot script; pauses the realtime loop)
+  ?frame=1 shades TikTok's covered areas.
+-->
+<style>
+  @font-face { font-family: "ITT Luckiest"; src: url(/assets/fonts/LuckiestGuy-Regular.ttf) format("truetype"); font-display: block; }
+  @font-face { font-family: "ITT Nunito"; font-weight: 900; src: url(/assets/fonts/Nunito-Black.ttf) format("truetype"); font-display: block; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+  .zone { position: absolute; background: rgba(0,0,0,.28); pointer-events: none; display: none; }
+  body.frame .zone { display: block; }
+  #tag { position: absolute; left: 24px; top: 196px; font: 900 34px "ITT Nunito", sans-serif; color: #fff; background: #e8173a;
+         padding: 6px 16px; border-radius: 12px; border: 4px solid #1b1030; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "/node_modules/three/build/three.module.js",
+    "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" width="1080" height="1920"></canvas>
+  <div id="tag">3D TEST</div>
+  <div class="zone" style="left:0;right:0;top:0;height:180px"></div>
+  <div class="zone" style="left:0;right:0;bottom:0;height:420px"></div>
+  <div class="zone" style="right:0;top:180px;bottom:420px;width:140px"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { applyConfig } from './game/config.js';
+import { buildWorld, GATE_Z, QUEUE_SLOTS, TERRACE_H, JUDGE } from './game/world.js';
+import { Actor, pumpBuilds } from './game/actors.js';
+import { viewerSpec } from './game/avatar.js';
+import { Particles } from './game/vfx.js';
+import { Sound } from './game/audio.js';
+import { updateEmotes, setEmoteSound } from './game/emotes.js';
+import { Town, V } from './game/town.js';
+import { Spectacles } from './game/spectacles.js';
+
+const q = new URLSearchParams(location.search);
+if (q.get('frame') === '1') document.body.classList.add('frame');
+try { await Promise.race([document.fonts.load('80px "ITT Luckiest"'), new Promise((r) => setTimeout(r, 2500))]); } catch { /* */ }
+
+const cfg = applyConfig({ graphics: { shadows: true, antialias: true } });
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(1); renderer.setSize(1080, 1920, false);
+const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.3, 120);
+const CAM_POS = V(0, 10.5, 10), CAM_LOOK = V(0, 1.6, -4.2);
+const world = buildWorld({ renderer, cfg });
+const scene = world.scene;
+const sound = new Sound(cfg); setEmoteSound(sound);
+const fx = new Particles(scene, camera); fx.scale = cfg.graphics.fxScale || 1;
+const town = new Town(scene, world, cfg, { camera, fx, sound });
+const spect = new Spectacles(scene, camera, world, cfg, sound, { town, fx });
+
+function fit() {
+  const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+  document.getElementById('stage').style.transform = `translate(${-1080 * s / 2}px, ${-1920 * s / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+// ── cast ──
+const actors = new Set();
+const add = (key, pos, yaw = 0, o = {}) => { const a = new Actor(scene, viewerSpec(key, o), pos, { yaw }); actors.add(a); return a; };
+const guard = new Actor(scene, {
+  id: 'gateGuard', skin: '#e0ac69', hair: { style: 'short', color: '#2b1d14' },
+  top: { style: 'suit', color: '#2a3a6b', accent: '#ffd23f', emblem: null }, bottom: { style: 'pants', color: '#1f2a4d' },
+  shoes: '#1d1d22', accessories: ['cap', 'mustache'], capColor: '#2a3a6b', scale: 1.06, build: 1.12, v2: true,
+}, V(-2.1, 0, -3.85), { yaw: 0.42 });
+guard.act('crossArms'); guard.expr = 'determined'; actors.add(guard);
+const NAMES = ['pixelpanda', 'zoe_k', 'MrNoodle', 'bigtoe99', 'luna.moon', 'captainKale', 'tinytaco', 'gr8ful'];
+let queue = [];
+function fillQueue() {
+  queue = queue.filter((a) => !a.dead && !a.gone);
+  for (let i = queue.length; i < 7; i++) { const a = add('q_' + NAMES[i % NAMES.length] + Math.random(), QUEUE_SLOTS[i].clone(), Math.PI); queue.push(a); }
+  queue.forEach((a, i) => { a.pos.copy(QUEUE_SLOTS[i]); a.yaw = a.targetYaw = Math.PI; a.act('idle'); });
+}
+fillQueue();
+const ROLES = ['TOWN BAKER', 'MAYOR OF VIBES', 'CHIEF NAPPER', 'DJ', 'PIGEON EXPERT', 'SNACK INSPECTOR'];
+const citizens = [];
+[[3.2, 0], [-3.2, 0], [3.7, 1], [-3.6, 1], [2.9, 2], [-2.8, 2], [4.3, 2], [-4.2, 3]].forEach(([x, row], i) => {
+  const a = add('c_' + i, V(x, row * TERRACE_H, GATE_Z - 1.45 - row), 0); a.act(i % 3 ? 'idle' : 'dance'); citizens.push(a);
+});
+let gate = null;
+function newVisitor(key = 'gate_' + Math.random()) {
+  if (gate && !gate.dead && !gate.gone) return gate;
+  gate = add(key, JUDGE.clone(), 0); gate.expr = 'smile'; return gate;
+}
+newVisitor();
+const disposeGone = () => { for (const a of [...actors]) if (a.gone) { a.dispose?.(); a.dead = true; actors.delete(a); } };
+
+// ── scenes ──
+const S = {
+  async signs() { citizens.slice(0, 6).forEach((a, i) => town.addCitizenSign(a, ROLES[i], { always: true })); },
+  async inmates() { for (let i = 0; i < 3; i++) await town.jail({ key: 'inmate' + i, name: ['sneakyPete', 'cookieThief', 'ducky'][i], role: 'PRISONER' }); },
+  async stamp(kind = 'approved') { town.gateFanfare(kind === 'approved' ? 'accept' : kind === 'jailed' ? 'jail' : 'deny'); await town.stamp3d(kind, { gatekeeper: guard }); },
+  async trampoline() { const a = newVisitor(); a.expr = 'shocked'; town.gateFanfare('deny'); await town.trampoline(a, { style: 'spring' }); gate = null; disposeGone(); },
+  async cannon() { const a = newVisitor(); town.gateFanfare('deny'); await town.trampoline(a, { style: 'cannon' }); gate = null; disposeGone(); },
+  async ko(by = 'mallet') { const a = newVisitor(); town.gateFanfare('ko'); await town.ko(a, { by }); gate = null; disposeGone(); },
+  async jail() { const a = newVisitor(); town.gateFanfare('jail'); actors.delete(a); await town.jail({ key: 'j' + Math.random(), name: 'rulebreaker', role: 'JAILED', actor: a }); gate = null; },
+  async bail() { const k = town.jailedKeys()[0]; if (!k) return; const r = await town.bail(k); if (r?.actor) { actors.add(r.actor); r.actor.walkTo([V(5, 0, -6)], { speed: 2 }); } },
+  async jailbreak() { const freed = await town.jailbreak({ actors: [...citizens, ...queue] }); freed.forEach((r) => actors.add(r.actor)); },
+  async rosa(variant) {
+    const a = queue.pop() || add('rosa' + Math.random(), QUEUE_SLOTS[6].clone(), Math.PI);
+    if (gate && !gate.gone) { gate.walkTo([V(1.5, 0, -2.35)], { speed: 2 }); queue.unshift(gate); gate = null; }
+    const r = await spect.rosaArrival(a, { name: 'rosaFan', line: queue, variant }); gate = a; return r;
+  },
+  async gag(id) {
+    const a = newVisitor(); const kind = (await import('./game/spectacles.js')).GAGS[id]?.kind || 'deny';
+    const r = await spect.verdictGag(kind, { actor: a, gatekeeper: guard, id, key: 'g' + Math.random(), name: 'gagged', role: 'VISITOR' });
+    if (r.exited) { if (r.jailed || !a.gone) { a.gone = true; if (a.ch) a.ch.root.visible = false; } gate = null; disposeGone(); }
+    return r;
+  },
+  async fanfare(kind = 'accept') { town.gateFanfare(kind); },
+};
+
+// ── loop: realtime unless __t.advance() took over ──
+let t = 0, manualClock = false;
+function step(dt) {
+  t += dt;
+  pumpBuilds(60);
+  const cp = camera.position;
+  for (const a of actors) if (!a.dead) a.update(dt, cp);
+  updateEmotes(dt, t);
+  world.update(t, dt);
+  fx.update(dt);
+  town.update(dt, t); spect.update(dt, t);
+  camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06, CAM_POS.z);
+  camera.lookAt(CAM_LOOK);
+  town.applyCamera(camera);
+}
+function render() { renderer.render(scene, camera); }
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (manualClock) return;
+  step(dt); render();
+}
+requestAnimationFrame(frame);
+
+const errors = [];
+addEventListener('error', (e) => errors.push(String(e.message)));
+addEventListener('unhandledrejection', (e) => errors.push(String(e.reason?.stack || e.reason)));
+window.__t = {
+  THREE, scene, camera, town, spect, guard, queue, citizens, actors, scenes: S, errors,
+  /** deterministic stepping: pauses the realtime loop, steps `sec` seconds at dt, renders once */
+  async advance(sec, dt = 1 / 30) {
+    manualClock = true; const n = Math.max(1, Math.round(sec / dt));
+    // yield a macrotask between steps so the scenes' await-chains (tween → tween) progress like in real time
+    for (let i = 0; i < n; i++) { step(dt); await new Promise((r) => setTimeout(r, 0)); }
+    render(); return t;
+  },
+  /** fire a scene (not awaited, so advance() can drive it) */
+  run(name, ...a) { const p = S[name](...a); p?.catch?.((e) => errors.push(String(e?.stack || e))); return true; },
+  stats() { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, actors: actors.size, inmates: town.jailCount }; },
+  reset() { fillQueue(); newVisitor(); },
+};
+
+// ── auto-play ──
+if (q.get('manual') !== '1') {
+  const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+  (async () => {
+    await wait(1); await S.signs(); await S.inmates();
+    const loop = [() => S.stamp('approved'), () => S.trampoline(), () => S.rosa('sprint'), () => S.gag('ufo'), () => S.cannon(), () => S.rosa('parachute'),
+      () => S.ko('mallet'), () => S.gag('gooseChase'), () => S.jail(), () => S.rosa('cannon'), () => S.gag('paddyWagon'), () => S.bail(),
+      () => S.rosa('bloom'), () => S.gag('trapdoor'), () => S.ko('anvil'), () => S.gag('pigeonLift'), () => S.jailbreak(), () => S.gag('rocket'),
+      () => S.gag('redCarpet'), () => S.gag('confettiCannon'), () => S.gag('gusFlees'), () => S.gag('cageDrop')];
+    for (let i = 0; ; i = (i + 1) % loop.length) {
+      if (manualClock) return;
+      try { await loop[i](); } catch (e) { errors.push(String(e?.stack || e)); }
+      await wait(1.2); fillQueue(); newVisitor();
+    }
+  })();
+}
+</script>
+</body>
+</html>

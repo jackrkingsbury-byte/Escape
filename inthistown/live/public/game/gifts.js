@@ -191,6 +191,7 @@ export class GiftDirector {
     this.cracks = [];            // crack decals on the gate front
     this.hostLive = 0;           // HOST test effects playing (keeps the HOST TEST chip up)
     this.guard = this.makeGuard();
+    this.snapshotLook();
     this.updateHelp();
   }
 
@@ -212,8 +213,12 @@ export class GiftDirector {
       merge: { key: 'thanks:' + gname.toUpperCase(), name: v.display.toUpperCase(), what, whatMany: many },
     };
     if (kind === 'gift') this.sfx.coin();
-    const base = { v, name: v.display, gift: gname, count, thanks, sim: !!m.sim || this.g.mode !== 'live' };
+    // Rose / Rosa / mention pops ARE their thank-you (hud.mention / hud.rosa): no extra banner for them
+    if (route.effects.every((e) => e === 'skipAhead' || e === 'skipLine' || e === 'mention')) thanks.shown = true;
+    thanks.hud = { name: v.display, avatarUrl: v.avatar || null, gift: gname, count, coins: route.total };
+    const base = { v, name: v.display, gift: gname, count, coins: route.total, avatarUrl: v.avatar || null, thanks, sim: !!m.sim || this.g.mode !== 'live' };
     for (const effect of route.effects) this.enqueue({ ...base, effect });
+    if (this.g.hud) this.g.hud.pulseGift(gname, Number(g.coins) || 0, count);
   }
 
   /** HOST test buttons on the control page (labelled HOST, never shown as a viewer gift) */
@@ -378,7 +383,13 @@ export class GiftDirector {
     const t = job && job.thanks;
     if (!t || t.shown) return;
     t.shown = true;
-    this.g.ui.banner(t.kind, t.big, t.small, { img: t.img, dur, owner: 'thanks', merge: t.merge });
+    const G = this.g;
+    if (G.hud && t.hud) {
+      try { G.hud.thanks(t.hud); } catch (e) { console.warn('[gifts] hud.thanks', e); }
+      G.narrator.say(`Thanks for the ${cleanForSpeech(t.hud.gift, 24)}, ${cleanForSpeech(t.hud.name, 24)}!`, { prio: 'thanks', merge: { key: cleanForSpeech(t.hud.gift, 24), name: cleanForSpeech(t.hud.name, 24) } });
+      return;
+    }
+    G.ui.banner(t.kind, t.big, t.small, { img: t.img, dur, owner: 'thanks', merge: t.merge });
   }
   /** the persistent "HOST TEST · <effect>" chip while any host test effect plays */
   hostChip(job, d) {
@@ -915,6 +926,13 @@ export class GiftDirector {
     await st.back();
   }
 
+  // ═══════════════════════════════════════ LEAN build: Rose / Rosa / party / jailbreak (game.js does the work) ═══
+  fx_mention(job) { return this.g.giftMention(job); }
+  fx_skipAhead(job) { return this.g.giftSkipAhead(job); }
+  fx_skipLine(job) { return this.g.giftSkipLine(job); }
+  fx_danceParty(job) { return this.g.giftDanceParty(job); }
+  fx_jailbreak(job) { return this.g.giftJailbreak(job); }
+
   // ═══════════════════════════════════════ MONEY RAIN ════════════════════════════════════════════════════════════
   async fx_moneyRain(job) {
     const G = this.g, v = job.v;
@@ -1074,8 +1092,8 @@ export class GiftDirector {
     await this.wait(0.7);
     // never "1 IN AT ONCE": with fewer than two let in, the gate itself is the headline
     const stampTxt = n >= 2 ? `${n} IN AT ONCE!` : 'GATE DESTROYED!';
-    const who = this.combo > 1 ? `${word} NUKE ×${this.combo}` : galaxy ? `${name} nuked the galaxy` : `nuked by ${name}`;
-    const big = this.screen.headline(stampTxt, job.host ? `${who} – host test` : `${who} – ${this.nukedTotal} nuked in tonight`, { cls: galaxy ? 'cosmic' : 'gold', top: 800 });
+    const who = this.combo > 1 ? `${word} NUKE ×${this.combo}` : galaxy ? `@${name} NUKED THE TOWN!` : `nuked by ${name}`;
+    const big = this.screen.headline(galaxy && !job.host ? `@${name.toUpperCase()} NUKED THE TOWN!` : stampTxt, job.host ? `${who} – host test` : `${who} – ${this.nukedTotal} nuked in tonight`, { cls: galaxy ? 'cosmic' : 'gold', top: 800 });
     G.sound.hussTriplet(); G.ui.hussWords(); this.sfx.cheer(2.4, 0.2);
     G.narrator.say(n >= 2 ? 'Everybody gets in!' : 'The gate is gone!');
     await this.wait(chain ? 1.4 : 2.2);
@@ -1083,10 +1101,16 @@ export class GiftDirector {
     // ── 5. variant extras ──
     if (variant === 'nukeParty') await this.partyHost(job, 10);
     if (variant === 'megaNuke') await this.raiseStatue(job, { giant: false });
-    if (variant === 'galaxyNuke') { await this.raiseStatue(job, { giant: true }); this.townSign(name, job.sim); await this.partyHost(job, 12, true); }
+    if (variant === 'galaxyNuke') {
+      const gal = this.g.cfg.gifts.galaxy || {};
+      if (gal.statue) await this.raiseStatue(job, { giant: true });
+      if (gal.townSign) this.townSign(name, job.sim);
+      if ((gal.partySeconds ?? 5) > 0) await this.partyHost(job, gal.partySeconds ?? 5, true);
+    }
     if (variant === 'nuke') await this.wait(chain ? 0.6 : 1.6);
     // guard gets up (his cap stays on the street until the gate is fixed)
     this.guard.pos.copy(GUARD_POS); this.guardIdle();
+    this.restoreLook();
     // ── 6. rebuild the gate, unless another nuke is waiting (combo) — once the blasted crowd has walked in ──
     if (!this.nukeNext()) {
       for (let i = 0; i < 50 && this.launched.some((a) => !a.dead && (a.path || a.motion)); i++) await this.wait(0.1);
@@ -1507,11 +1531,40 @@ export class GiftDirector {
     this.restoreCap();
     G.sound.thud(); this.sfx.tada(); this.cam.shake(0.2);
     const done = this.screen.headline('GATE FIXED!', 'the town is open again', { cls: 'gold', top: 760 });
+    this.restoreLook(); this.colourPop();
     b.act('cheer'); b.expr = 'grin'; this.unstick(hx);
     await this.wait(1.2);
     done.out();
     b.walkTo([V(-7.5, 0, -2.0)], { speed: 3.4, action: 'sprint' }).then(() => { if (this.builder === b) { G.ui.untag(b); b.dispose(); this.builder = null; } });
     this.wait(3).then(() => { if (this.builder === b) { G.ui.untag(b); b.dispose(); this.builder = null; } });
+  }
+
+  /**
+   * WHITE-SCREEN FIX: after a nuke every flash / whiteout / alarm must be gone and the scene's own look back
+   * (fog, background, exposure, tone mapping). The world's look is snapshotted once at start-up and put back here.
+   */
+  snapshotLook() {
+    const W = this.g.world, sc = this.scene, r = W.renderer || this.g.renderer;
+    this.look = { fog: sc.fog ? { color: sc.fog.color.clone(), near: sc.fog.near, far: sc.fog.far } : null, bg: sc.background,
+      exposure: r ? r.toneMappingExposure : null, toneMapping: r ? r.toneMapping : null };
+  }
+  restoreLook() {
+    this.screen.flashV = 0; this.screen.flashEl.style.opacity = '0'; this.screen.alarm(false);
+    const L = this.look; if (!L) return;
+    const sc = this.scene, r = this.g.world.renderer || this.g.renderer;
+    if (L.fog && sc.fog) { sc.fog.color.copy(L.fog.color); sc.fog.near = L.fog.near; sc.fog.far = L.fog.far; }
+    if (L.bg !== undefined) sc.background = L.bg;
+    if (r && L.exposure != null) { r.toneMappingExposure = L.exposure; r.toneMapping = L.toneMapping; }
+    this.cam.timeScale = 1;
+  }
+  /** the town comes back: a burst of colour (confetti cannons + glitter + fireworks) */
+  colourPop() {
+    const G = this.g;
+    const cols = ['#ff3d6e', '#ffd23f', '#3ee07a', '#3fb8ff', '#b46bff', '#ff8a3d'];
+    G.burst(V(-2.6, 5.6, GATE_Z + 0.8), 160, [0.35, 1, 0.4]); G.burst(V(2.6, 5.6, GATE_Z + 0.8), 160, [-0.35, 1, 0.4]);
+    G.burst(V(0, 7, GATE_Z), 200, [0, 1, 0.3]);
+    this.fx.glitterBurst(V(0, 4, GATE_Z + 0.5), 140, { speed: 9, life: 2, colors: cols });
+    if (G.town) try { G.town.celebrate(1.2); G.town.gateFanfare('party', 3); } catch { /* town optional */ }
   }
 
   // ═══════════════════════════════════════ help panel ════════════════════════════════════════════════════════════

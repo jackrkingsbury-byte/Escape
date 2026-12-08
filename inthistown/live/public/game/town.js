@@ -86,6 +86,7 @@ export function boardTexture(text, { bg = '#ffd23f', fg = '#2a160a', border = '#
   g.fillStyle = fg; g.fillText(text, w / 2, h * 0.56);
   return { tex: texOf(c), aspect: w / h };
 }
+const _sr = new THREE.Vector3(), _sc = new THREE.Vector3(), _sp = new THREE.Vector3(), _se = new THREE.Vector3();
 const SIGN_COLORS = ['#ffd23f', '#3ee0c8', '#ff7ad9', '#7ee05a', '#5ab8ff', '#ffa24a', '#c49bff'];
 function hashStr(s = '') { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -118,7 +119,7 @@ export class Town {
     this.scene = scene; this.world = world; this.cfg = cfg;
     const T = cfg.town || {};
     this.T = {
-      jail: { enabled: true, x: 3.4, z: -11.0, y: 1.35, cap: 6, label: 'TOWN JAIL', ...(T.jail || {}) },
+      jail: { enabled: true, x: 0, z: -11.6, y: 1.35, cap: 6, label: 'TOWN JAIL', ...(T.jail || {}) },
       signs: { mode: 'arrive', seconds: 6, max: 10, ...(T.signs || {}) },
       launcher: T.launcher || 'auto',
       desk: { enabled: true, ...(T.desk || {}) },
@@ -126,6 +127,7 @@ export class Town {
       kick: Number.isFinite(+T.kick) ? +T.kick : 1,
     };
     this.camera = opts.camera || null;
+    this.safeRight = Number.isFinite(+cfg.hud?.safeRight) ? +cfg.hud.safeRight : 140;   // px of the 1080 stage
     this.sound = opts.sound || null;
     this.sfx = opts.sound ? new GiftSfx(opts.sound) : null;
     this.ownFx = !opts.fx;
@@ -617,7 +619,7 @@ export class Town {
     this.play('clank'); this.jailParts.shake = 1.5;
     this.setJailDoor(1.4);
     if (this.fx) this.fx.glitterBurst(this.jailWorld(0, 2, 0.9), 50);
-    this.label('BAILED OUT!', this.jailWorld(0, 4.8, 0.8), { color: '#3dff6a', h: 0.6 });
+    this.label('BAILED OUT!', this.jailWorld(0, 2.5, 1.3), { color: '#3dff6a', h: 0.6 });
     a.expr = 'grin'; a.act('cheer');
     await this.wait(0.25);
     await Promise.race([a.walkTo([this.doorFront(0.3), this.doorFront(1.5)], { speed: 3, action: 'sprint' }), this.wait(2.5)]);
@@ -643,7 +645,7 @@ export class Town {
     this.jailParts.shake = 2; this.play('boom', 0.6); this.cameraKick(0.6);
     this.setJailDoor(1.4);
     if (this.fx) { this.fx.glitterBurst(this.jailWorld(0, 2.2, 1), 90, { speed: 7 }); this.fx.dust(this.doorFront(0.4), 12); }
-    this.label('JAILBREAK!', this.jailWorld(0, 5, 0.8), { color: '#ffd23f', h: 0.8, dur: 1.6 });
+    this.label('JAILBREAK!', this.jailWorld(0, 2.5, 1.3), { color: '#ffd23f', h: 0.8, dur: 1.6 });
     const list = [...this.inmates], freed = [];
     for (let i = 0; i < list.length; i++) {
       const rec = list[i]; this.release(rec, 'break');
@@ -672,14 +674,15 @@ export class Town {
     const { tex, aspect } = boardTexture(text, { bg, fg: '#2a160a', h: 140, maxW: 980 });
     const H = 0.46, W = H * aspect;
     const g = new THREE.Group();
-    const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
-    board.position.y = 0.55; g.add(board);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.94, 0.04), new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.8 }));
-    back.position.set(0, 0.55, -0.03); g.add(back);
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), back.material); stick.position.y = 0.05; g.add(stick);
+    // drawn on top of the scenery (like the name tags) so a sign never hides behind a gate tower
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthTest: false }));
+    board.position.y = 0.55; board.renderOrder = 32; g.add(board);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, H * 0.94, 0.04), new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.8, depthTest: false }));
+    back.position.set(0, 0.55, -0.03); back.renderOrder = 31; g.add(back);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), back.material); stick.position.y = 0.05; stick.renderOrder = 30; g.add(stick);
     g.scale.setScalar(0.001); this.scene.add(g);
     const always = opts.always ?? S.mode === 'always';
-    const rec = { actor, role, g, tex, show: 0, want: 1, until: always ? Infinity : this.time + (opts.seconds ?? S.seconds ?? 6), wiggle: 1 };
+    const rec = { actor, role, g, tex, W, show: 0, want: 1, until: always ? Infinity : this.time + (opts.seconds ?? S.seconds ?? 6), wiggle: 1 };
     this.signs.set(actor, rec);
     // cap: oldest visible signs fold away
     const vis = [...this.signs.values()].filter((r) => r.want > 0);
@@ -703,6 +706,17 @@ export class Town {
       r.g.position.set(a.pos.x, a.pos.y + a.lift + (2.0 * sc * (a.boost || 1)) + 0.1, a.pos.z);
       r.g.rotation.set(0, Math.atan2(cam.x - r.g.position.x, cam.z - r.g.position.z), Math.sin(this.time * 9) * 0.25 * r.wiggle);
       r.g.scale.setScalar(Math.max(0.001, k));
+      // keep the whole board on screen (left edge, and left of TikTok's right-hand buttons): slide it sideways
+      const C = this.camera;
+      if (C) {
+        const right = _sr.set(1, 0, 0).applyQuaternion(C.quaternion), hwW = r.W * 0.5 * Math.max(0.2, k);
+        const c = _sc.copy(r.g.position); c.y += 0.55 * k;
+        const pc = _sp.copy(c).project(C), pe = _se.copy(c).addScaledVector(right, hwW).project(C);
+        const perW = Math.abs(pe.x - pc.x) / hwW, hw = hwW * perW;
+        const hi = 1 - 2 * this.safeRight / 1080 - 0.02, lo = -0.98;
+        const nx = clamp(pc.x, lo + hw, Math.max(lo + hw, hi - hw));
+        if (perW > 1e-6 && Math.abs(nx - pc.x) > 1e-4) r.g.position.addScaledVector(right, (nx - pc.x) / perW);
+      }
     }
   }
 

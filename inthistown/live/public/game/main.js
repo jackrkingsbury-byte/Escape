@@ -49,6 +49,7 @@ async function boot() {
   const narrator = new Narrator(cfg, sound);
   const net = new Net((m) => game.handle(m), (up) => { if (!up) game.socketDown(); });
   const game = new Game({ world, ui, sound, narrator, cfg, camera, net });
+  game.renderer = renderer; game.gifts.snapshotLook();     // the nuke puts exactly this look back afterwards
   ui.setStatus({ mode: 'offline' });
 
   // optional bloom (off by default — the lantern/torch glows are sprites, so it still looks warm without it)
@@ -109,25 +110,44 @@ async function boot() {
   setTimeout(() => document.getElementById('loading').remove(), 700);
   const debug = q.get('debug') === '1';
   let last = performance.now(), t = 0, frames = 0, fpsT = 0;
+  // ── camera shots (config camera.*): wide town shot, or a close cinematic shot of the visitor + Gus at the desk.
+  // game.camFocus follows who is speaking: 'message' (the visitor's comment), 'gus' (his answer), 'avatar' (the verdict)
+  const CC = cfg.camera || {};
+  const SH = {
+    none: { pos: CAM_POS, look: CAM_LOOK },
+    gate: { pos: new THREE.Vector3(0.7, 6.2, 5.6), look: new THREE.Vector3(-0.8, 1.5, -3.8) },
+    message: { pos: new THREE.Vector3(0.6, 4.6, 3.4), look: new THREE.Vector3(-0.15, 1.55, -3.5) },
+    gus: { pos: new THREE.Vector3(-0.3, 4.5, 3.3), look: new THREE.Vector3(-1.45, 1.6, -3.8) },
+    avatar: { pos: new THREE.Vector3(0.4, 4.1, 2.7), look: new THREE.Vector3(0.0, 1.5, -3.4) },
+  };
+  const camPos = CAM_POS.clone(), camLook = CAM_LOOK.clone();
+  function shotFor() {
+    if (CC.cinematic === false) return game.current ? 'gate' : 'none';
+    const T = game.current;
+    if (!T || T.phase === 'walk' || game.gifts.running || game.partyOn || game.rosaBusy) return 'none';
+    const f = game.camFocus;
+    return SH[f] && f !== 'none' ? f : 'gate';
+  }
+  const stageErr = new Map();
+  const safe = (name, fn) => { try { fn(); } catch (e) { const n = (stageErr.get(name) || 0) + 1; stageErr.set(name, n); if (n <= 3) console.error(`[overlay] ${name} failed`, e); } };
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
-    pumpBuilds(game.current ? 8 : 12);
-    game.update(dt);
-    updateEmotes(dt, t);   // after the actors are posed this frame, before render
-    world.update(t, dt);
-    // gentle handheld drift + a small push-in while someone stands at the gate (or a party fills the square).
-    // (the push is small on purpose: any more and the gate top slides under the rule card / the visitor's feet into
-    // TikTok's chat area)
-    const atGate = game.current ? 1 : game.partyOn ? 0.8 : 0;
-    camera.userData.push = (camera.userData.push || 0) + (atGate - (camera.userData.push || 0)) * Math.min(1, dt * 1.5);
-    const push = camera.userData.push;
-    // full push = camera at about (0, 9.85, 8.95): the visitor at the gate reads ~8 % bigger, the gate top stays clear of the dock
-    camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.65, CAM_POS.z - push * 1.05);
-    camera.lookAt(CAM_LOOK.x, CAM_LOOK.y - push * 0.14, CAM_LOOK.z);
-    game.gifts.applyCamera(camera, CAM_LOOK, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
-    ui.avoidRects = game.performerRects();          // queue name tags stay off citizens performing an emote
-    ui.update(camera, game.moreInfo());
+    // every stage is guarded: one broken effect must never freeze the picture (the old "stays white" bug)
+    safe('builds', () => pumpBuilds(game.current ? 8 : 12));
+    safe('game', () => game.update(dt));
+    safe('emotes', () => updateEmotes(dt, t));   // after the actors are posed this frame, before render
+    safe('world', () => world.update(t, dt));
+    safe('camera', () => {
+      const sh = SH[shotFor()];
+      const k = 1 - Math.exp(-dt * (Number(CC.speed) || 2.4));
+      camPos.lerp(sh.pos, k); camLook.lerp(sh.look, k);
+      camera.position.set(camPos.x + Math.sin(t * 0.21) * 0.1, camPos.y + Math.sin(t * 0.17) * 0.05, camPos.z);
+      camera.lookAt(camLook);
+      game.gifts.applyCamera(camera, camLook, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
+      if (game.town) game.town.applyCamera(camera);  // stamp / launcher kicks
+    });
+    safe('tags', () => { ui.avoidRects = game.performerRects(); ui.update(camera, game.moreInfo()); });
     if (composer) composer.render(); else renderer.render(world.scene, camera);
     if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }
   }

@@ -9,10 +9,11 @@
     "start": "node server.js",
     "demo": "node server.js --demo",
     "tikfinity": "node server.js --tikfinity",
-    "test": "node --test test/server.test.mjs test/gift_router.test.mjs test/brain.test.mjs test/safety_rules.test.mjs test/claude_mock.test.mjs test/ai_server_e2e.test.mjs",
+    "test": "node --test test/server.test.mjs test/gift_router.test.mjs test/appeal.test.mjs test/ceremony_roles.test.mjs test/brain.test.mjs test/safety_rules.test.mjs test/claude_mock.test.mjs test/ai_server_e2e.test.mjs",
     "qa": "node test/qa_session.mjs",
     "test:ai": "node --test test/brain.test.mjs test/claude_mock.test.mjs",
-    "screens:ai": "node test/ai_screens.mjs"
+    "screens:ai": "node test/ai_screens.mjs",
+    "qa:nuke": "node test/nuke_brightness.mjs"
   },
   "engines": {
     "node": ">=20"

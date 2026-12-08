@@ -16,7 +16,7 @@ export const DEFAULTS = {
     turnMin: 12,              // seconds between two people being called to the gate (random in [min, max])
     turnMax: 18,
     firstCallDelay: 2.5,      // when the queue was empty, how soon the first person walks up
-    maxQueueShown: 10,        // characters drawn in the line (max 17) (the rest are counted on a sign)
+    maxQueueShown: 6,         // characters drawn in the line (max 17) (the rest are counted: "+N waiting")
     maxCitizensShown: 24,     // characters drawn in the town square
     rejoinCooldown: 20,       // seconds before a DENIED viewer may !join again
     // pacing of one turn (seconds): how long the rule card holds and the "checking…" drumroll beat
@@ -35,8 +35,19 @@ export const DEFAULTS = {
     partyMinCoins: 99,        // a real gift worth ≥ this = TOWN PARTY
     partySeconds: 10,
     maxStatues: 6,            // "NUKED BY <name>" statues kept in town (oldest replaced)
+    roseSteps: 1,             // places ONE Rose moves the sender up the line (a streak of 3 = 3 places)
+    danceSeconds: 6,          // the 100-coin DANCE PARTY
+    // Galaxy = NUKE THE TOWN: statue/townSign = leave a "NUKED BY" statue / sign behind · partySeconds = the party after
+    galaxy: { statue: false, townSign: false, partySeconds: 5 },
     // byName / tiers / escalate: see giftroutes.js DEFAULT_GIFT_ROUTES and config.json "gifts"
   },
+  // gate outcomes: jail (rude / angry comments go to the town jail; false = DENIED instead), koChance (share of the
+  // non-accepted who get a K.O. instead of the launcher), rosaAlwaysIn (a Rosa sender is always ACCEPTED)
+  verdicts: { jail: true, koChance: 0.15, rosaAlwaysIn: true },
+  // cinematic: the camera zooms on the comment while it types, then on the visitor for the verdict · speed: snappiness
+  camera: { cinematic: true, speed: 2.4 },
+  // world look: 'day' = bright sunny town (default) · 'dusk' = the older sunset look
+  world: { time: 'day' },
   likes: { perLantern: 30 },  // likes needed to light the next lantern (12 lanterns along the street)
   // emotes (emotes.js): citizens type !dance !robot !worm … · cooldown = seconds per viewer · idleChance = how often
   // ambient life in the square is an emote instead of a simple wave/clap (0..1) · entry/denied/vip = gate emotes on/off
@@ -48,6 +59,7 @@ export const DEFAULTS = {
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 110,            // longest comment read aloud (longer ones are cut)
     readComments: true,       // false = the narrator reads rules/verdicts but not viewers' comments
+    maxPending: 6,            // lines waiting to be spoken; over this the least important / oldest are dropped
   },
   sound: { volume: 0.9, huss: true, sfx: true },
   rules: null,                // null = every rule on · ['letterE','please',…] = only these · { emoji:false } = all but these
@@ -60,15 +72,16 @@ export const DEFAULTS = {
   // check decides, with a made-up town rule) | 'rules' (the honest rule check decides, Gus only comments) | 'mix' (alternate)
   judge: 'ai',
   // provider/model/limits live on the server (ai/index.js); the overlay only needs Gus's voice and the chat blurts
-  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, blurts: { enabled: true, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
+  // guest: Cousin Dez sometimes answers instead of Gus ("Ina dis town…"), ~1 visitor in `every`, never twice in a row
+  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, guest: { enabled: true, every: 8, voice: '', rate: 1.0, pitch: 1.2 }, blurts: { enabled: true, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
   aiStatus: null,             // filled by the server: { provider, claudeReady, judge }
   // HUD v2 (hud.js): pinned gift bar, counters, status line, comment prompt, Rose/Rosa pops. Positions are px of the
   // 1080×1920 stage; safeRight keeps everything left of TikTok's like/share buttons. giftBar null = the built-in
   // Rose/Rosa-first bar (hud.js DEFAULT_GIFT_BAR): [{ gift, icon, coins, label, sub, big, min, max }].
   // mentionCorner: 'top-left' (under the status line) | 'bottom-left' (just above TikTok's comments) | 'top-right'.
   hud: {
-    enabled: true, safeRight: 140, top: 184, countersTop: 300, cardTop: 362, statusTop: 708, dockTop: 1000,
-    mentionCorner: 'top-left', mentionTop: 784, mentionSeconds: 1.5, bannerTop: 820,
+    enabled: true, safeRight: 140, top: 184, countersTop: 300, cardTop: 362, statusTop: 728, dockTop: 1000,
+    mentionCorner: 'top-left', mentionTop: 806, mentionSeconds: 1.5, bannerTop: 820, pendingTop: 1000,
     rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
     promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
     giftBar: null,
@@ -76,7 +89,19 @@ export const DEFAULTS = {
   },
   // the gate card + captions (ceremony.js): card height, where the karaoke captions end (px from the top), their font
   // size, the message/avatar zoom moves, how long the passport stays big in the middle, rose petals on Rosa/VIP cards
-  ceremony: { cardHeight: 336, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true },
+  ceremony: { cardHeight: 356, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true },
+  // the 3D town extras (town.js): the jail at the back of the square, role signs over citizens, the launcher that
+  // throws denied people out ('auto' alternates spring/cannon), Gus's stamp desk, gate fanfare lights, camera kick
+  town: {
+    jail: { enabled: true, x: 0, z: -11.6, y: 1.35, cap: 6, label: 'TOWN JAIL' },
+    signs: { mode: 'arrive', seconds: 6, max: 10 },
+    launcher: 'auto',
+    desk: { enabled: true },
+    fanfare: { bulbs: true, flags: true, bunting: true },
+    kick: 1,
+  },
+  // spectacles.js: weird verdict gags (never the same one twice in a row) + the Rosa arrival variants
+  spectacles: { gags: true, gagChance: 0.35, rosaVariants: ['sprint', 'parachute', 'cannon', 'bloom'] },
 };
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -124,6 +149,16 @@ export function normalize(raw = {}) {
   if (Array.isArray(g.tiers)) out.gifts.tiers = g.tiers.filter((x) => isObj(x) && x.effect);
   if (g.escalate !== undefined || g.escalation !== undefined) out.gifts.escalate = (g.escalate ?? g.escalation) !== false;
   if (g.maxStatues !== undefined) out.gifts.maxStatues = num(g.maxStatues, undefined);
+  if (g.roseSteps !== undefined) out.gifts.roseSteps = Math.max(1, Math.min(10, Math.round(num(g.roseSteps, 1))));
+  if (g.danceSeconds !== undefined) out.gifts.danceSeconds = Math.max(2, Math.min(20, num(g.danceSeconds, 6)));
+  if (isObj(g.galaxy)) out.gifts.galaxy = { statue: g.galaxy.statue === true ? true : (g.galaxy.statue === false ? false : undefined),
+    townSign: g.galaxy.townSign === true ? true : (g.galaxy.townSign === false ? false : undefined), partySeconds: num(g.galaxy.partySeconds, undefined) };
+  if (isObj(r.verdicts)) out.verdicts = { jail: r.verdicts.jail === undefined ? undefined : r.verdicts.jail !== false,
+    koChance: r.verdicts.koChance === undefined ? undefined : Math.max(0, Math.min(1, num(r.verdicts.koChance, 0.15))),
+    rosaAlwaysIn: r.verdicts.rosaAlwaysIn === undefined ? undefined : r.verdicts.rosaAlwaysIn !== false };
+  if (r.camera === false) out.camera = { cinematic: false };
+  else if (isObj(r.camera)) out.camera = { cinematic: r.camera.cinematic === undefined ? undefined : r.camera.cinematic !== false, speed: r.camera.speed === undefined ? undefined : Math.max(0.5, Math.min(8, num(r.camera.speed, 2.4))) };
+  if (isObj(r.world)) out.world = { time: ['day', 'dusk'].includes(r.world.time) ? r.world.time : undefined };
   if (r.likes) out.likes = { perLantern: num(r.likes.perLantern ?? r.likes.likesPerLantern, undefined) };
   // tts: tts.enabled | tts: false | ttsEnabled, voice, volume
   if (r.tts === false || r.tts === true) out.tts = { enabled: r.tts };
@@ -145,12 +180,15 @@ export function normalize(raw = {}) {
   if (isObj(r.ai)) {
     const a = r.ai;
     out.ai = { provider: a.provider === 'claude' ? 'claude' : (a.provider ? 'builtin' : undefined), voice: typeof a.voice === 'string' ? a.voice : undefined, rate: num(a.rate, undefined), pitch: num(a.pitch, undefined) };
+    if (a.guest === false || a.guest === true) out.ai.guest = { enabled: a.guest };
+    else if (isObj(a.guest)) out.ai.guest = { enabled: a.guest.enabled, every: a.guest.every === undefined ? undefined : Math.max(2, Math.round(num(a.guest.every, 8))),
+      voice: typeof a.guest.voice === 'string' ? a.guest.voice : undefined, rate: num(a.guest.rate, undefined), pitch: num(a.guest.pitch, undefined) };
     if (a.blurts === false || a.blurts === true) out.ai.blurts = { enabled: a.blurts };
     else if (isObj(a.blurts)) out.ai.blurts = { enabled: a.blurts.enabled, minGap: num(a.blurts.minGap, undefined), perUser: num(a.blurts.perUser, undefined), speak: a.blurts.speak, minScore: num(a.blurts.minScore, undefined) };
   }
   if (isObj(r.hud)) {
     out.hud = { ...r.hud };
-    for (const k of ['safeRight', 'top', 'countersTop', 'cardTop', 'statusTop', 'dockTop', 'mentionTop', 'mentionSeconds', 'bannerTop', 'rosaSeconds', 'comingSeconds', 'pendingSeconds'])
+    for (const k of ['safeRight', 'top', 'countersTop', 'cardTop', 'statusTop', 'dockTop', 'mentionTop', 'mentionSeconds', 'bannerTop', 'pendingTop', 'rosaSeconds', 'comingSeconds', 'pendingSeconds'])
       if (r.hud[k] !== undefined) out.hud[k] = num(r.hud[k], undefined);
     if (r.hud.giftBar !== undefined) out.hud.giftBar = Array.isArray(r.hud.giftBar) ? r.hud.giftBar.filter((x) => isObj(x) && x.gift) : null;
     if (r.hud.goal === false) out.hud.goal = { enabled: false };
@@ -161,6 +199,20 @@ export function normalize(raw = {}) {
     out.ceremony = { ...r.ceremony };
     for (const k of ['cardHeight', 'captionBottom', 'captionSize', 'passportHold']) if (r.ceremony[k] !== undefined) out.ceremony[k] = num(r.ceremony[k], undefined);
     for (const k of Object.keys(out.ceremony)) if (k.startsWith('_')) delete out.ceremony[k];
+  }
+  if (isObj(r.town)) {
+    out.town = { ...r.town };
+    if (r.town.jail === false) out.town.jail = { enabled: false };
+    if (r.town.desk === false) out.town.desk = { enabled: false };
+    if (!['auto', 'spring', 'cannon', undefined].includes(out.town.launcher)) delete out.town.launcher;
+    if (r.town.kick !== undefined) out.town.kick = num(r.town.kick, 1);
+    for (const k of Object.keys(out.town)) if (k.startsWith('_')) delete out.town[k];
+  }
+  if (r.spectacles === false) out.spectacles = { gags: false };
+  else if (isObj(r.spectacles)) {
+    out.spectacles = { ...r.spectacles };
+    if (r.spectacles.rosaVariants !== undefined && !Array.isArray(r.spectacles.rosaVariants)) delete out.spectacles.rosaVariants;
+    for (const k of Object.keys(out.spectacles)) if (k.startsWith('_')) delete out.spectacles[k];
   }
   if (isObj(r.aiStatus)) out.aiStatus = { provider: String(r.aiStatus.provider || ''), judge: String(r.aiStatus.judge || ''), claudeReady: !!r.aiStatus.claudeReady };
   // strip undefined so deepMerge keeps defaults
