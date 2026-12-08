@@ -14,7 +14,7 @@
 // Chat blurts (config ai.blurts): while nobody is at the gate, Gus sometimes reacts to a standout chat comment in a
 // small bubble with the commenter's name (at most one every `minGap` s, one per viewer every `perUser` s).
 
-import { Narrator } from './audio.js';
+import { Narrator, speakOn } from './audio.js';
 import { react as brainReact, giftReaction, standout, MOODS, cannedLine, ruleOutcomeLine } from './brain.js';
 import { cleanForDisplay, cleanForSpeech, hasProfanity } from './text.js';
 import { gateComment } from './safety.js';
@@ -35,6 +35,8 @@ export class GusVoice extends Narrator {
     this.narrator = narrator;
     this.avoidVoices = avoid;          // other GusVoices (Dez avoids Gus)
     this.wantVoice = String(voice ?? ai.voice ?? '').toLowerCase();
+    // resolves once this voice has picked its server (Windows) voice — `ready` comes earlier, before that pick
+    this.picked = new Promise((r) => (this._picked = r));
     if (narrator && Array.isArray(narrator.others)) narrator.others.push(this);
     if (this.synth) {
       const pick = () => {
@@ -54,12 +56,15 @@ export class GusVoice extends Narrator {
     }
   }
   async init() {
+    try { await this._initVoice(); } finally { this._picked(); }
+  }
+  async _initVoice() {
     await super.init();
     // server (Windows) voices: a voice that differs from the announcer's (and Gus's, for Dez), unless ai.voice names one
     if (this.engine === 'windows') {
       try {
         await Promise.race([this.narrator?.ready, new Promise((r) => setTimeout(r, 4000))]);
-        for (const o of this.avoidVoices) await Promise.race([o?.ready, new Promise((r) => setTimeout(r, 4000))]);
+        for (const o of this.avoidVoices) await Promise.race([o?.picked || o?.ready, new Promise((r) => setTimeout(r, 6000))]);
         const names = (this.serverVoices && this.serverVoices.length ? this.serverVoices : (await (await fetch('/tts/voices', { cache: 'no-store' })).json()).voices || [])
           .map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean);
         const taken = [this.narrator?.voiceName?.() || '', ...this.avoidVoices.map((o) => o?.voiceName?.() || '')].filter(Boolean).map((x) => x.toLowerCase());

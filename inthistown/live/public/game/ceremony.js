@@ -290,7 +290,7 @@ function offsetIn(el, anc) {
  * step by step until every word fits the box. Returns true when even the smallest size overflows (the box then follows
  * the typing). Works on the live element (measured with the real font).
  */
-export const MSG_SIZES = [40, 36, 32, 29, 26, 24, 22];
+export const MSG_SIZES = [40, 36, 32, 29, 26, 24, 22, 20];   // 20 px: 4 lines in the box (~250 characters)
 export function fitMsg(el, text) {
   if (!el) return false;
   const prev = el.textContent;
