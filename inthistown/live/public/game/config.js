@@ -19,6 +19,16 @@ export const DEFAULTS = {
     maxQueueShown: 10,        // characters drawn in the line (max 17) (the rest are counted on a sign)
     maxCitizensShown: 24,     // characters drawn in the town square
     rejoinCooldown: 20,       // seconds before a DENIED viewer may !join again
+    // pacing of one turn (seconds): how long the rule card holds and the "checking…" drumroll beat
+    ruleHold: 1.8,
+    checkBeat: 0.8,
+    // RUSH mode when more than rushAt people wait: no minimum "thinking" beat, the comment types in ≤ rushTypeMax s,
+    // nothing waits for the voices to finish, and a turn is called every rushTurnMin..rushTurnMax s
+    rushAt: 6, rushTypeMax: 1.5, rushTurnMin: 9, rushTurnMax: 10,
+    // more than pairAt waiting: two visitors are judged per turn under the same rule (0 = never)
+    pairAt: 12,
+    // a comment-based rule ("say a food!") stays TONIGHT'S RULE for this many turns, so chat can play along
+    tonightTurns: 4,
   },
   gifts: {
     vipMinCoins: 1,           // a real gift worth ≥ this (coins × count) = VIP pass (jump the line + auto-accept)
@@ -41,11 +51,14 @@ export const DEFAULTS = {
   },
   sound: { volume: 0.9, huss: true, sfx: true },
   rules: null,                // null = every rule on · ['letterE','please',…] = only these · { emoji:false } = all but these
-  graphics: { maxPixelRatio: 1, renderScale: 1, shadows: true, bloom: false, antialias: true },
-  overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!' },
+  // preset: 'high' (default) | 'low' (weak PC / laptop: no shadows, 0.8 render scale, no antialias, fewer particles,
+  // fewer citizens drawn; see README "Performance") — explicit keys next to it still win
+  graphics: { preset: 'high', maxPixelRatio: 1, renderScale: 1, shadows: true, bloom: false, antialias: true },
+  // safeTop / safeBottom: the stage band (px of 1920) clear of TikTok's own UI; helpSeconds: help pill rotation
+  overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!', safeTop: 150, safeBottom: 1340, helpSeconds: 3.6 },
   // Gus the gatekeeper (gatekeeper.js). judge: 'auto' (= 'ai' when Claude is set up, else 'rules') | 'ai' (Gus's vibe
   // check decides, with a made-up town rule) | 'rules' (the honest rule check decides, Gus only comments) | 'mix' (alternate)
-  judge: 'auto',
+  judge: 'ai',
   // provider/model/limits live on the server (ai/index.js); the overlay only needs Gus's voice and the chat blurts
   ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, blurts: { enabled: true, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
   aiStatus: null,             // filled by the server: { provider, claudeReady, judge }
@@ -78,6 +91,9 @@ export function normalize(raw = {}) {
     turnMax: ['turnMax', 'turnMaxSeconds', 'gateIntervalMax', 'maxTurnSeconds', 'intervalMax'],
     firstCallDelay: ['firstCallDelay'], maxQueueShown: ['maxQueueShown', 'queueShown'],
     maxCitizensShown: ['maxCitizensShown', 'citizensShown'], rejoinCooldown: ['rejoinCooldown', 'rejoinCooldownSeconds'],
+    ruleHold: ['ruleHold', 'ruleCardSeconds'], checkBeat: ['checkBeat', 'checkSeconds'],
+    rushAt: ['rushAt', 'rushWaiting'], rushTypeMax: ['rushTypeMax'], rushTurnMin: ['rushTurnMin'], rushTurnMax: ['rushTurnMax'],
+    pairAt: ['pairAt', 'pairWaiting'], tonightTurns: ['tonightTurns', 'stickyRuleTurns'],
   })) for (const a of aliases) if (t[a] !== undefined) out.timings[k] = num(t[a], undefined);
   if (r.partySeconds !== undefined) (out.gifts ||= {}).partySeconds = num(r.partySeconds);
   // gifts: gifts.vipMinCoins/partyMinCoins | gifts.partyCoins | partyThreshold
@@ -129,6 +145,7 @@ function urlOverrides() {
   if (q.has('voice')) o.tts.voice = q.get('voice');
   if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|browser|windows
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
+  if (q.has('preset')) o.graphics.preset = q.get('preset') === 'low' ? 'low' : 'high';      // ?preset=low
   if (q.has('shadows')) o.graphics.shadows = q.get('shadows') !== '0';
   if (q.has('bloom')) o.graphics.bloom = q.get('bloom') === '1';
   if (q.has('aa')) o.graphics.antialias = q.get('aa') !== '0';
@@ -157,10 +174,25 @@ export async function loadConfig() {
   return applyConfig(raw || {});
 }
 
+/** graphics.preset "low": what it switches (explicit graphics keys in config.json / the URL still win) */
+export const LOW_PRESET = { shadows: false, renderScale: 0.8, maxPixelRatio: 0.75, antialias: false, bloom: false, fxScale: 0.5, maxCitizensShown: 14 };
+
 export function applyConfig(raw) {
-  let cfg = deepMerge(DEFAULTS, normalize(raw));
-  cfg = deepMerge(cfg, urlOverrides());
+  const norm = normalize(raw), url = urlOverrides();
+  let cfg = deepMerge(DEFAULTS, norm);
+  cfg = deepMerge(cfg, url);
+  if (cfg.graphics.preset === 'low') {
+    // the preset fills in every graphics key that was not set explicitly
+    const explicit = { ...(norm.graphics || {}), ...(url.graphics || {}) };
+    for (const [k, v] of Object.entries(LOW_PRESET)) if (k !== 'maxCitizensShown' && explicit[k] === undefined) cfg.graphics[k] = v;
+    if (norm.timings?.maxCitizensShown === undefined) cfg.timings.maxCitizensShown = LOW_PRESET.maxCitizensShown;
+  }
+  cfg.graphics.fxScale = Math.max(0.2, Math.min(1, num(cfg.graphics.fxScale, 1)));   // particle counts × this
   const T = cfg.timings;
   T.turnMin = Math.max(6, num(T.turnMin, 12)); T.turnMax = Math.max(T.turnMin, num(T.turnMax, 18));
+  T.rushTurnMin = Math.max(6, num(T.rushTurnMin, 9)); T.rushTurnMax = Math.max(T.rushTurnMin, num(T.rushTurnMax, 10));
+  T.ruleHold = Math.max(0.6, num(T.ruleHold, 1.8)); T.checkBeat = Math.max(0, num(T.checkBeat, 0.8));
+  T.rushAt = Math.max(1, num(T.rushAt, 6)); T.rushTypeMax = Math.max(0.5, num(T.rushTypeMax, 1.5));
+  T.pairAt = Math.max(0, num(T.pairAt, 12)); T.tonightTurns = Math.max(0, Math.round(num(T.tonightTurns, 4)));
   return cfg;
 }

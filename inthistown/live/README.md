@@ -1,11 +1,13 @@
 # In This Town… HUSS! HUSS! — LIVE overlay
 
 An interactive game for your TikTok LIVE. Viewers type **!join** and become a little toy-block character.
-Characters queue along a street at dusk, and every 12–18 seconds the next one walks up to the big town gate.
-Their latest comment pops up in a speech bubble and a narrator reads it out. The narrator then announces a
-random town rule ("In this town… only names with the letter E get in!"). The rule is **really checked** against
-that viewer's name and comments, and they're either **ACCEPTED** (gate opens, confetti, dance, HUSS!) or
-**DENIED** (catapulted out of town).
+Characters queue along a street at dusk, and every 12–18 seconds the next one walks up to the big town gate
+(faster when the line is long: see [pacing](#the-game-used-by-the-overlay)). Their latest comment types out in a
+speech bubble and a narrator reads it. **Gus the gatekeeper** reacts and decides, with a made-up town rule ("In this
+town, pineapple pizza people sleep outside"), and they're either **ACCEPTED** (gate opens, confetti, dance, HUSS!)
+or **DENIED** (catapulted out of town). Prefer an honest game? Set `"judge": "rules"`: a random town rule ("In this
+town… only names with the letter E get in!") is shown first as **TONIGHT'S RULE**, it is **really checked** against
+the viewer's name and comment, and Gus only comments on the outcome.
 
 * **Real gifts do funny things.** 🌹 A Rose = **YOU'RE ACCEPTED** (straight through the gate), 5 coins =
   **MONEY RAIN**, 10 coins = a **NUKE** that blows the gate off and lets *everyone* in. See
@@ -28,26 +30,47 @@ It **never asks for your TikTok password** and doesn't store any login.
 Only **real** gifts do this (in DEMO mode the simulator sends real gift names while the DEMO badge is on screen).
 First the gift's **name** is looked up (`gifts.byName` in config.json); any other gift is picked by the **total
 coins of the streak** (`gifts.tiers`). A big streak of a named gift also plays the bigger effect after it
-(`gifts.escalate`): **10 Roses = ACCEPT + NUKE**, **5 GGs = GG + MONEY RAIN**.
+(`gifts.escalate`): **10 Roses = ACCEPT + NUKE**, **5 Roses = ACCEPT + MONEY RAIN**, **5 GGs = GG + MONEY RAIN**,
+**2 Finger Hearts = MONEY RAIN + NUKE**. Inside the nuke family the bigger one replaces the smaller (3 Rosas in one
+streak = one NUKE PARTY). A gift's effect starts as soon as the streak ends (TikTok sends a streak as one gift
+when the viewer stops tapping).
+
+**Pin this in your LIVE chat** (copy-paste):
+
+> 🌹 Rose = you're ACCEPTED · GG / TikTok / Ice Cream / Heart Me = skip 3 places + a gag · 5 coins = MONEY RAIN 💸 · 10 coins = NUKE 💣 (everyone gets in!) · 30 = NUKE PARTY · 99+ = your own STATUE · Galaxy = it's YOUR town · citizens type !dance !robot !worm !huss
 
 | Gift (coins) | Effect | What happens |
 |---|---|---|
-| 🌹 **Rose** (1) | **ACCEPT** | Rose petals rain, the gifter zooms to the gate, the guard swoons with heart eyes, a gold ACCEPTED stamp slams down (HUSS! + confetti), they blow a kiss, emote and walk into town. Not in line yet? They're added. Already a citizen? A rose shower + the crowd cheers. Whoever was at the gate steps aside and keeps their place. |
-| **GG** (1) | **GG** | Giant bouncy GG letters, the citizens cheer, the gifter does a victory pose and moves up 3 places. |
-| **TikTok** (1) | **TIKTOK SPIN** | The gifter spins like a top 3 places forward, then wobbles with dizzy stars. |
+| 🌹 **Rose** (1) | **ACCEPT** | Rose petals rain and the gifter comes to the gate in one of four entrances, in turn: a **red carpet** rolls out of the doors, a **rose-in-the-teeth tango spin**, Gus the guard **bows and kisses their hand**, or a **heart lantern** floats up. A gold ACCEPTED stamp slams down (HUSS! + confetti), they blow a kiss, emote and walk into town. A chip counts them: "🌹 ROSE #7 TONIGHT · ANA ×3". Not in line yet? They're added. Already a citizen? They leap over the wall into a spotlight, crowned, and perform out front. Whoever was at the gate steps aside and keeps their place. |
+| **GG** (1) | **GG** | The gifter hops out front into a spotlight (1.3× size, name lit), giant bouncy GG letters pop up over them, the citizens cheer; they hop back 3 places further up. |
+| **TikTok** (1) | **TIKTOK SPIN** | Out front in a spotlight: the gifter spins like a top, wobbles with dizzy stars, then hops back 3 places forward. |
 | 🍦 **Ice Cream Cone** (1) | **ICE CREAM** | A cone drops on the guard's head: BRAIN FREEZE. The gifter laughs and moves up 3. |
-| 💗 **Heart Me** (1) | **HEARTS** | Hearts float out of the gifter, the people next to them blush, up 3 places. |
+| 💗 **Heart Me** (1) | **HEARTS** | Out front in a spotlight: hearts float out of the gifter, the people next to them in line blush; up 3 places. |
 | 🫰 **Finger Heart** (5), **Money Gun** (500) | **MONEY RAIN** | The gifter appears on top of the gate with a money cannon, cash rains on the whole town, everyone scrambles and dances (ka-ching!) and the gifter becomes the gold-suited **TOWN MILLIONAIRE**. (Money Gun's 500 coins also add a MEGA NUKE.) |
-| **Rosa**, **Friendship Necklace** (10) | **NUKE** 💣 | Siren, "NUKE INCOMING" and 3-2-1 with the gifter's name; a cartoon bomb whistles down onto the gate; white flash, shake, slow-mo; a mushroom cloud of confetti and glitter blows the doors off; **everyone in line is accepted** and launched over the wall, lands sooty, dusts off and emotes; then Builder Bob rebuilds the gate. Nukes in a row become DOUBLE / TRIPLE NUKE. |
-| 🍩 **Doughnut** (30), any gift 30–98 | **NUKE PARTY** | A nuke + a disco town party (a mirror ball drops over the gate and sweeps coloured lights across the square), the gifter crowned PARTY HOST. |
-| **Hand Heart(s)** (100), any gift 99–999 | **MEGA NUKE** | A nuke + a gold "NUKED BY <name>" statue that stays in town (up to `gifts.maxStatues`, oldest replaced). |
-| 🌌 **Galaxy** (1000), any gift 1000+ | **GALAXY NUKE** | A galaxy bomb, extra slow-mo, a giant cosmic statue of the gifter beside the gate, a 20-second disco party, and the town sign reads "<name>'s TOWN" (until the next Galaxy). |
+| **Rosa**, **Friendship Necklace** (10) | **NUKE** 💣 | Siren, "NUKE INCOMING" and 3-2-1 with the gifter's name; a cartoon bomb whistles down onto the gate; white flash, shake, slow-mo; a mushroom cloud of confetti and glitter blows the doors off, the gate cracks and the guard's cap flies off; **everyone in line is accepted** and launched over the wall, lands sooty, dusts off and emotes ("5 IN AT ONCE! – 23 nuked in tonight"). Fewer than 3 waiting? The blast also throws citizens off the wall and they float back down on parachutes ("GATE DESTROYED!"). Then Builder Bob rebuilds the gate. Nukes in a row become DOUBLE / TRIPLE NUKE ×3, each one bigger (cloud, flash, shake, more cracks). |
+| 🍩 **Doughnut** (30), any gift 30–98 | **NUKE PARTY** | A nuke + a disco town party (a mirror ball drops over the gate and sweeps coloured lights across the square): the gifter, crowned PARTY HOST at 1.3× in a spotlight, leads a dance line of 5–7 citizens out through the gate. |
+| **Hand Heart(s)** (100), any gift 99–999 | **MEGA NUKE** | A nuke + a gold "NUKED BY <name>" statue that stays in town (up to `gifts.maxStatues`, oldest replaced), announced with a big centred caption. |
+| 🌌 **Galaxy** (1000), any gift 1000+ | **GALAXY NUKE** | A galaxy bomb, extra slow-mo, a giant cosmic statue of the gifter beside the gate, a 12-second galaxy party with the gifter leading the dance line (a "GALAXY PARTY – host <name>" chip stays up), and the town sign reads "<name>'s TOWN" (until the next Galaxy). |
 | any other 1–4 coin gift | **BOOST** | A sparkle burst, up 3 places and a mini emote. |
 | any other 5–9 / 10–29 coin gift | **MONEY RAIN** / **NUKE** | as above |
 
 Big effects (accept, money rain, nukes) play one after another, never on top of each other; whoever is waiting
-shows as a small **UP NEXT: name 💣** chip. The small gags can overlap. Every gift gets a **THANK YOU** banner.
-The control page has **HOST** test buttons for every effect (they say "HOST · … TEST", never "thank you").
+shows as a small **UP NEXT: name 💣** chip. Two Roses in a row run as a quick conveyor; **3 or more Roses waiting
+merge into one MASS ACCEPT** (everyone lines up, one stamp, all in together). A nuke that arrives while a stamp is
+on screen waits for it. The person standing at the gate steps aside politely and keeps their place at the front;
+Gus stops talking mid-sentence. A gift that arrives while Builder Bob is fixing the doors waits for him, and nobody
+is called up to a broken gate. Up to 3 small gags play at once; when more than 12 are waiting (gift spam), the
+oldest are skipped, never silently: a chip says "3 SMALL GIFT EFFECTS SKIPPED (SPAM)" and the server-side console
+logs it. Every real gift gets a slim **THANK YOU** banner **when its effect starts** (so it never hangs over
+somebody else's effect); banners for the same gift merge their names ("THANK YOU ANA, BO +9 FOR THE ROSES!") instead
+of dropping anyone. A nuke's gifter gets in with the blast too, even if they never typed !join.
+The control page has **HOST** test buttons for every effect: they say "HOST · … TEST", never "thank you", a
+"HOST TEST · <effect>" chip stays up while it plays, and no line names a gift or says anyone is "buying" anything
+("Host's choice: straight in!", "The HOST makes it rain!").
+
+Editing it: change names or numbers in `gifts` in config.json and restart. An entry with a typo
+(`"Rose": "acept"`) is ignored (the server window and the overlay's console say so) and the default is used, so
+a typo can never make Roses do nothing. `"none"` switches a gift's effect off (the thank-you still shows).
 
 ### Emotes
 
@@ -57,8 +80,15 @@ Every character can do 29 hand-animated (procedural, original) emotes with squas
 - **Denied** viewers throw a tantrum, cry or wail "why me" and keep at it while they are bounced out.
 - **Citizens** do small idle emotes in the crowd now and then.
 - **Gifters** wear a **crown** from then on and do VIP emotes (Royal Wave, Boss Strut, Make It Rain) with a gold sparkle trail.
-- **Citizens can type an emote** in chat. Their character leaps over the wall to the front, the name tag lights
-  up pink, they perform, and leap back. One emote per viewer every 5 seconds; people who aren't citizens yet are ignored.
+- **Citizens can type an emote** in chat. Their character leaps over the wall to a performing spot beside the
+  gate, grows to 1.3× in a spotlight, the typed command ("!worm") pops over their head and the name tag lights up,
+  they perform (the worm turns side-on, so it reads as a worm), and leap back. The spots are on the right of the
+  gate, away from Gus, and are picked so that nobody in the line stands in front of the performer and the performer
+  never covers Gus: when the front of the line would hide them, a little red-topped **show stage** pops up under
+  them so they stand clear above the heads. The spot between Gus and the gate is only used while nobody is at the
+  gate. While a visitor is at the gate (their comment, Gus's reaction, the verdict) an emote waits for the gap
+  before the next visitor, so it never plays under the speech bubbles or the stamp. If every spot is taken (a burst of `!dance`), the next performer waits a moment for one to free up. One
+  emote per viewer every 5 seconds; people who aren't citizens yet are ignored.
 
 | Type | Emote |
 |---|---|
@@ -78,14 +108,29 @@ first twelve are DEMO mode, so the yellow DEMO badge is on every one of them.
 | ![The line fills up](docs/screens/02_queue_paused.png) | ![Walk-up with speech bubble](docs/screens/03_walkup_bubble.png) | ![The town rule](docs/screens/04_rule_card.png) |
 | The line fills up (likes light the lanterns) | Next up: their comment in a bubble | The town rule, checked for real |
 | ![Accepted](docs/screens/06_accepted_dance.png) | ![Denied](docs/screens/07_denied_catapult.png) | ![VIP gift](docs/screens/08_vip_gift_banner.png) |
-| ACCEPTED: stamp, HUSS!, dance | DENIED: catapulted out | A gift = VIP pass to the front |
+| ACCEPTED: stamp, HUSS!, dance | DENIED: catapulted out | A Rose: THANK YOU banner as the effect starts |
 | ![VIP accepted](docs/screens/09_vip_accepted.png) | ![New resident](docs/screens/10_new_resident.png) | ![Town party](docs/screens/11_town_party.png) |
-| VIPs are let straight in | A follow puts up a NEW RESIDENT sign | A big gift starts a TOWN PARTY |
+| …red carpet, straight in (the 🌹 chip counts tonight's Roses) | A follow puts up a NEW RESIDENT sign | A Galaxy starts the GALAXY PARTY |
 | ![Real LIVE](docs/screens/15_live_real_gift.png) | ![Control page](docs/screens/12_control_phone.png) | ![Control page while live](docs/screens/16_control_live_locked.png) |
-| Connected to a LIVE: no DEMO badge, only real viewers | The control page on a phone | While live, the demo buttons are locked |
+| Connected to a LIVE: no DEMO badge, only real gifts (the Rose count starts again at 0) | The control page on a phone | While live, the demo buttons are locked |
 
 Landscape (1920×1080 OBS scene): [13_landscape_1920x1080.png](docs/screens/13_landscape_1920x1080.png). The empty
 start screen is [01_demo_empty.png](docs/screens/01_demo_empty.png).
+
+**Gifts, emotes and Gus together** (from the QA run, `node test/qa_session.mjs`, DEMO mode, 540×960 JPEGs in
+[docs/screens/qa/](docs/screens/qa/)). Short clips: [NUKE](docs/screens/qa/video_nuke.mp4) and
+[MONEY RAIN](docs/screens/qa/video_moneyrain.mp4) (headless software rendering, sped up to real time).
+
+| | | | |
+|---|---|---|---|
+| ![Comment types out](docs/screens/qa/02_typewriter_comment.jpg) | ![Gus reacts](docs/screens/qa/05_gus_reacts.jpg) | ![Rose stamp](docs/screens/qa/12_rose_stamp.jpg) | ![Money rain](docs/screens/qa/20_moneyrain_millionaire.jpg) |
+| A comment types out | Gus reacts in his own bubble | 🌹 Rose: ACCEPTED | Finger Heart: MONEY RAIN |
+| ![Nuke incoming](docs/screens/qa/21_nuke_incoming.jpg) | ![Nuke cloud](docs/screens/qa/24_nuke_cloud.jpg) | ![Everyone in](docs/screens/qa/27_nuke_everyone_in.jpg) | ![Galaxy party](docs/screens/qa/39_galaxy_party_line.jpg) |
+| Rosa: NUKE INCOMING | the whole line flies in | everyone accepted, Bob rebuilds | Galaxy: the party host leads the dance line |
+| ![GG](docs/screens/qa/13_gg_letters.jpg) | ![Short-line nuke](docs/screens/qa/28_nuke_short_paratroopers.jpg) | ![Mass accept](docs/screens/qa/42_mass_accept.jpg) | ![Triple nuke](docs/screens/qa/44_triple_nuke.jpg) |
+| GG: the gifter performs out front in a spotlight | a nuke on a short line: GATE DESTROYED!, parachutes | 5 Roses at once: MASS ACCEPT | 3 Rosas: TRIPLE NUKE |
+| ![Emote](docs/screens/qa/09_emote_chicken.jpg) | ![Rose tango](docs/screens/qa/30_rose_x10_tango.jpg) | ![Host test](docs/screens/qa/49_host_test_banner.jpg) | ![Gift spam](docs/screens/qa/50_gift_spam_skipped.jpg) |
+| citizens type !chicken / !robot | Rose entrances vary (tango, OLÉ!) | HOST test buttons: HOST TEST chip, never "thank you" | 20 GGs at once: merged THANK YOU, skipped count |
 
 ---
 
@@ -302,6 +347,11 @@ The control page shows:
   open in OBS/LIVE Studio.
 * **Queue length**, citizens, lanterns, and who's at the gate.
 * Big buttons: **Accept**, **Deny**, **Skip**, **Pause/Resume**, **Town party**, **Clear town**.
+* **HOST effect tests** (fold-out): one button per gift effect (Accept, GG, TikTok spin, Ice cream, Hearts,
+  Boost, Money rain, NUKE, Nuke party, Mega nuke, Galaxy nuke). They work while you're live too (it's your
+  stream), but the overlay labels them **"HOST · NUKE TEST"** etc. and never shows a "THANK YOU … FOR THE …"
+  banner for them: that only ever appears for a real gift. Accept and money rain use the first person in line;
+  a host mega nuke's statue reads "HOST TEST".
 * Keyboard on a PC: **A** accept, **D** deny, **S** skip, **P** pause/resume.
 * A list of recent events, so you can see that real chat and gifts are arriving.
 
@@ -330,7 +380,7 @@ Between visits he sometimes **blurts** at an especially funny chat comment (you 
 |---|---|---|
 | Cost | **Free** | Pay-as-you-go on your Anthropic Console account (see cost below) |
 | Internet | Not needed | Needed |
-| How it works | Hundreds of hand-written lines in 30+ situations (greetings, questions, CAPS, emoji spam, gibberish, food takes, 6-7, flexing, begging, birthdays…). It uses the viewer's name and words, and never says the same line twice in a row. | Claude writes a fresh line for each comment. If Claude is slow (over 4 s), busy, out of credit or not signed in, the built-in brain answers instead, so the game **never waits**. |
+| How it works | About 460 hand-written lines in 45+ situations (greetings, questions, CAPS, emoji spam, gibberish, food takes, 6-7, HUSS, W/L/gg, pets, pigeons, conspiracy theories, flexing, bribes, begging, birthdays…). It uses the viewer's name and words, and never says the same line twice in a row. | Claude writes a fresh line for each comment. If Claude is slow (over 4 s), busy, out of credit or not signed in, the built-in brain answers instead, so the game **never waits**. |
 
 You don't need to do anything for the built-in brain: it's on out of the box.
 
@@ -342,13 +392,22 @@ You need a **Claude Console** account. This is separate from a claude.ai chat pl
 
 **Option 1 (easiest): sign in once with `ant auth login`.** No key to copy or keep safe.
 
-1. Install the Anthropic command line tool `ant` (see the Console's "Get started" page if you don't have it).
+1. Get the Anthropic command line tool `ant`. On Windows the easiest way is the Windows zip from
+   [github.com/anthropics/anthropic-cli/releases](https://github.com/anthropics/anthropic-cli/releases): unzip it
+   and put `ant.exe` in a folder that is on your `PATH` (or in the `live` folder and run it from there). If you
+   have Go installed: `go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest`.
 2. Open **Command Prompt** and type:
    ```
    ant auth login
    ```
    A browser window opens; sign in to your Claude Console account and confirm. Done: the overlay server finds this
-   sign-in by itself.
+   sign-in by itself (it is stored under `%APPDATA%\Anthropic`; `ant auth status` shows it).
+3. The sign-in runs out after some weeks. When the server says "NO credentials found yet" or Claude turns off
+   with a 401, just run `ant auth login` again.
+
+> If you also use **Claude Code** on the same PC: when Claude Code warns that its own `/login` is expiring or has
+> ended, run `/login` in Claude Code first. Otherwise Claude Code can quietly switch to this Console sign-in and
+> bill your conversations to the Console account.
 
 **Option 2: an API key in `live\.env`.** Use this if you can't use `ant`.
 
@@ -391,6 +450,10 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
   and **every reply** (from either engine) goes through the same profanity and safety filter; a reply that fails is
   swapped for a safe canned line. Gus never repeats slurs, never insults looks, and never reads out personal info
   (phone numbers, addresses and emails are hidden).
+* **The town censor.** A comment with swear words (also spelled around: "fvck", "f.u.c.k", "phuck"), hate,
+  prompt injection or self-harm is **never shown or read aloud**: the bubble says "comment hidden by the town
+  censor" and Gus reacts to the censorship instead. Handles and social names ("@name", "my insta kai_2009"),
+  phone numbers and e-mails are masked on screen and spoken as "hidden"; Gus never quotes them back.
 * If a comment sounds like someone is really not OK (self-harm), Gus drops the joke, says something kind and
   lets them in. Claude isn't asked at all for those.
 * If Claude declines a request, Gus says a canned line ("My mustache has no comment.") and the game goes on.
@@ -399,7 +462,7 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `judge` | `"auto"` | Who decides at the gate. `"rules"`: the honest town-rule check decides (as before); Gus only comments. `"ai"`: Gus's vibe check decides and the narrator reads Gus's made-up town rule ("In this town, pineapple pizza people sleep outside"). `"mix"`: alternate. `"auto"`: `"ai"` when Claude is on, otherwise `"rules"`. `?judge=ai` on the overlay link overrides it. |
+| `judge` | `"ai"` | Who decides at the gate. `"ai"` (default): Gus's vibe check decides and the narrator reads Gus's made-up town rule ("In this town, pineapple pizza people sleep outside"). `"rules"`: the honest town-rule check decides. The rule is picked **first** and shown as the rule card (a comment rule like "say a food!" stays up as **TONIGHT'S RULE** for a few turns so chat can play along), Gus never promises a verdict before the stamp, and afterwards he gives a one-line take on the outcome ("Rules are rules, pal."). `"mix"`: alternate. `"auto"`: `"ai"` when Claude is on, otherwise `"rules"`. `?judge=rules` on the overlay link overrides it. |
 | `ai.provider` | `"builtin"` | `"builtin"` (free, offline) or `"claude"`. |
 | `ai.model` | `"claude-opus-5-5"` | Claude model. `"claude-sonnet-5-5"` / `"claude-haiku-5-5"` are cheaper. |
 | `ai.timeoutMs` | `4000` | Longest wait for Claude before the built-in brain answers instead. |
@@ -452,15 +515,19 @@ refresh the overlay source after changing settings.
 | `joinMode` | `"any"` | `"any"`: any comment gets you in the queue. `"command"`: only comments with `!join` do. |
 | `joinCommand` | `"!join"` | The word viewers type to join. |
 | `timings.turnMin` / `turnMax` | `12` / `18` | Seconds between people being called to the gate (random in between, minimum 6). |
+| `timings.rushAt` | `6` | **RUSH mode** when more than this many wait: Gus doesn't wait for the voices, the comment types in at most `rushTypeMax` (1.5) s, short verdict lines, and a turn every `rushTurnMin`–`rushTurnMax` (9–10) s. A "RUSH" chip shows it. |
+| `timings.pairAt` | `12` | More than this many waiting: two visitors come up together and are judged by the same rule (`0` = never). |
+| `timings.ruleHold` / `checkBeat` | `1.8` / `0.8` | How long the rule card holds, and the "checking…" drum-roll beat before the stamp. |
+| `timings.tonightTurns` | `4` | A comment rule ("say a food!") stays up as TONIGHT'S RULE for this many turns. |
 | `timings.firstCallDelay` | `2.5` | When the queue was empty, how fast the first person walks up. |
-| `timings.maxQueueShown` | `8` | How many characters are drawn in the line (the rest are counted on a sign). |
+| `timings.maxQueueShown` | `10` | How many characters are drawn in the line (the rest are counted as "+N more in line"). |
 | `timings.maxCitizensShown` | `24` | How many accepted citizens are drawn inside the town. |
 | `timings.rejoinCooldown` | `20` | Seconds before a denied viewer may !join again. |
 | `gifts.byName` | Rose → accept, … | Which effect a gift does, by its name (case doesn't matter). Effects: `accept`, `gg`, `tiktokSpin`, `iceCream`, `hearts`, `boost`, `moneyRain`, `nuke`, `nukeParty`, `megaNuke`, `galaxyNuke`. Set a gift to `"none"` to ignore it. See [What each gift does](#what-each-gift-does). |
 | `gifts.tiers` | 1–4 boost … 1000+ galaxyNuke | For every other gift: the effect by the streak's total coins (`{"min":5,"max":9,"effect":"moneyRain"}`; `"max": null` = no upper limit). |
 | `gifts.escalate` | `true` | A big streak of a named gift also plays the bigger tier effect after it (10 Roses = accept + NUKE). |
 | `gifts.maxStatues` | `6` | How many "NUKED BY <name>" statues stay in town (the oldest is replaced). |
-| `gifts.partySeconds` | `10` | How long a party lasts (the town party button and NUKE PARTY; the Galaxy party lasts 20 s). |
+| `gifts.partySeconds` | `10` | How long a party lasts (the town party button and NUKE PARTY; the Galaxy party lasts 12 s). |
 | `gifts.vipMinCoins` / `partyMinCoins` | `1` / `99` | Older settings, no longer used by the gift effects (kept so old config files still load). |
 | `likes.perLantern` | `30` | Likes needed to light the next lantern. |
 | `emotes.enabled` | `true` | All character emotes on or off (`"emotes": false` turns them off). See [Emotes](#emotes). |
@@ -477,12 +544,16 @@ refresh the overlay source after changing settings.
 | `sound.huss` | `true` | Play the real HUSS sample on ACCEPTED. |
 | `sound.sfx` | `true` | Other sound effects (gate creak, boing, drum roll…). |
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
+| `graphics.preset` | `"high"` | `"low"` for a weak PC or laptop: no shadows, no antialias, render scale 0.8, half the particles and confetti (`fxScale` 0.5), at most 14 citizens drawn. Any `graphics` key you set yourself still wins. `?preset=low` on the overlay link does the same. See [Performance](#performance). |
+| `graphics.fxScale` | `1` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
 | `graphics.maxPixelRatio` | `1` | Sharpness limit. `1` is right for a 1080×1920 source. |
 | `graphics.renderScale` | `1` | Lower it (e.g. `0.75`) if the overlay stutters on a weaker PC. |
 | `graphics.shadows` | `true` | Soft shadows. Turn off for more speed. |
 | `graphics.bloom` | `false` | Extra lantern glow (post-processing). Looks nice, costs speed. |
 | `graphics.antialias` | `true` | Smooth edges. |
-| `overlay.showHelp` | `true` | The on-screen help: "type !join…", "gift = VIP pass" and so on. |
+| `overlay.showHelp` | `true` | The on-screen help: one rotating pill ("type !join…", "🌹 ROSE = ACCEPTED", "citizens: !dance !worm"…), only while nothing else is on screen. |
+| `overlay.helpSeconds` | `3.6` | Seconds each help line shows before the next. |
+| `overlay.safeTop` / `safeBottom` | `150` / `1340` | The band of the 1080×1920 stage (in px) kept clear of TikTok's own buttons, chat and gift bar: banners, chips and the help pill stay inside it. Change them if TikTok's layout covers something. |
 | `overlay.title` | `"IN THIS TOWN… HUSS! HUSS!"` | Title text on the gate. |
 | `demo.autoEvents` | `true` | `true`: DEMO mode makes up viewers, comments and gifts by itself. `false`: DEMO only shows what you send with the control page's demo buttons. |
 | `demo.*PerMinute` | various | How busy DEMO mode is (fake viewers, comments, gifts, likes and follows per minute). |
@@ -548,8 +619,38 @@ The server window must be open. Check the address is exactly `http://localhost:8
   set as a *Private* network in Windows settings.
 
 **The overlay stutters**
-In config.json set `"renderScale": 0.75` and `"shadows": false` under `graphics`. Close other heavy programs.
-Keep `maxPixelRatio` at `1`.
+In config.json set `"preset": "low"` under `graphics` (or add `?preset=low` to the overlay link). That turns off
+shadows and antialiasing, renders at 0.8 scale and spawns half the particles. Still slow? Also set
+`"renderScale": 0.7`. Close other heavy programs. Keep `maxPixelRatio` at `1`. See [Performance](#performance).
+
+### Performance
+
+The town is drawn with WebGL (three.js). On a normal gaming PC or a laptop with a recent graphics chip the
+default `"high"` preset should be smooth. If it isn't, use the `"low"` preset:
+
+| | `high` (default) | `low` |
+|---|---|---|
+| Shadows | on | off |
+| Antialiasing | on | off |
+| Render scale / max pixel ratio | 1 / 1 | 0.8 / 0.75 |
+| Particles and confetti (`fxScale`) | 1 | 0.5 (half) |
+| Citizens drawn in the square | 24 | 14 |
+
+Set it with `"graphics": { "preset": "low" }` in config.json, or add `?preset=low` to the overlay link. Any
+`graphics` key you write yourself (for example `"shadows": true`) still wins over the preset.
+
+What we measured (QA run step 7b, the same quiet town scene at 1080×1920): `high` 247 draw calls, 151k
+triangles, shadows on, frame median 233 ms; `low` 246 draw calls, shadows off, half the particles, frame median
+83 ms, so about 2.8× faster. The preset saves pixel work (render scale, shadow pass, antialiasing). It hardly
+changes the number of draw calls. Fewer citizens (14) and half the particles only cut draw calls when the square
+is full or an effect is playing. Busy moments measured: 50 viewers joining at once ≈ 700 draw calls, the heaviest
+gift scenes (spam, host tests over a full town) ≈ 830.
+
+**Honest note:** these numbers come from headless Chromium with the **software** renderer (SwiftShader), because
+the test machine has no graphics card. That is many times slower than any real GPU, so the frame times are only
+a worst case and say nothing exact about your PC. Draw calls and triangles don't depend on the GPU, so those
+numbers do carry over. Effects (nukes, the Galaxy party, money rain) are the heaviest moments; if those stutter
+on your PC and the rest doesn't, `"fxScale": 0.5` on its own already helps.
 
 **I see "DEMO" on my real stream!**
 That means the server is **not** connected to your LIVE. Look at the server window. Real LIVE mode never
@@ -699,6 +800,36 @@ npm test                       unit tests (node:test): demo events carry sim:tru
                                the demo flag were still set; going live stops the demo and clears the screen;
                                gift streaks are shown once; pages can't inject chat/gift events; ai_react
                                round trip and no secrets in the browser config
+                               + test/gift_router.test.mjs: every gift → effect (Rose, Rose×10 = accept +
+                               nuke, GG×5 = gg + money rain, TikTok, Ice Cream Cone, Heart Me, Finger Heart,
+                               Rosa, Friendship Necklace, Doughnut, Hand Hearts, Money Gun, Galaxy, unknown
+                               15-coin gift = nuke …), config overrides/typos, the help line, and, with the
+                               LIVE state faked server-side, that simulated gifts are refused and HOST test
+                               buttons only ever relay as HOST controls
+                               + test/safety_rules.test.mjs: the viewer-comment path (swears / injection /
+                               self-harm hidden behind "comment hidden by the town censor" and never spoken;
+                               handles, socials, phone numbers and e-mails masked and spoken as "hidden";
+                               sound-alike swears; Gus never quotes them), judge "rules" (no verdict promised
+                               before the stamp, Gus's outcome line), judge default "ai", the "low" preset
+                               + the AI tests below (brain, Claude mock, Claude through the real server)
+node test/qa_session.mjs [dir] the QA integration run: a whole scripted stream through the real server in
+                               headless Chromium at 1080x1920: judge rules → ai → mix, accepts + denies,
+                               chat emotes (cooldown, non-citizens), every gift tier with start latency,
+                               a Rose while Gus is talking, a NUKE during the typewriter, the AI not
+                               answering, 5 Roses in 3 s (MASS ACCEPT), 3 Rosas in 2 s (TRIPLE NUKE), a
+                               short-line nuke (GATE DESTROYED, parachutes), a short-line TRIPLE nuke (no
+                               parachute left, nobody stuck "on the wall"), a !worm sent while Gus reacts
+                               (waits for the gap between turns, clear spot, never over Gus), two Galaxies 1 s apart, a Galaxy
+                               during a host force-accept, 50 viewers at once, HOST buttons (HOST TEST chip,
+                               no "rose"/"buying" spoken), 20 GGs at once (skipped-gag count, merged THANK
+                               YOUs), LIVE honesty, DEMO badge, console errors, particle caps, frame times;
+                               a 1920x1080 spot check; preset high vs low (draw calls, frame time); records
+                               video_nuke.mp4 and video_moneyrain.mp4. Writes docs/screens/qa/. Takes ~35 min
+                               on SwiftShader. skip=video,land,low
+node --test test/ai_server_e2e.test.mjs
+                               Claude through the real server process against a local mock API (fake key):
+                               reply reaches the overlay, a hanging API falls back in ~4 s, and the key is
+                               never in the public config, status, websocket messages or the console
 npm run test:ai                (= node --test test/brain.test.mjs test/claude_mock.test.mjs)
                                built-in brain (classification, safety, no repeats, name/word weaving) and the
                                Claude engine against a local mock API via ANTHROPIC_BASE_URL (normal reply,

@@ -31,10 +31,17 @@ async function boot() {
   renderer.shadowMap.enabled = !!cfg.graphics.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const camera = new THREE.PerspectiveCamera(46, STAGE_W / STAGE_H, 0.3, 120);
-  const CAM_POS = new THREE.Vector3(0, 12.5, 12), CAM_LOOK = new THREE.Vector3(0, 1.0, -4.5);
+  // Framing (FIXER round 1): lower and closer than before, so the gate, Gus and the visitor fill roughly the 27%-62%
+  // band of the 9:16 frame (gate top ≈ 520 px, visitor's feet ≈ 1200 px) — the part of a phone screen that TikTok's
+  // own UI (top bar, chat, gift bar) leaves free. The front of the queue sits just below.
+  const CAM_POS = new THREE.Vector3(0, 10.5, 10), CAM_LOOK = new THREE.Vector3(0, 1.6, -4.2);
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   const world = buildWorld({ renderer, cfg });
+  // TikTok safe zone (config overlay.safeTop / safeBottom, px of the 1920 px stage): help, banners and chips stay inside
+  const st = document.documentElement.style;
+  st.setProperty('--safe-top', (Number(cfg.overlay.safeTop) || 150) + 'px');
+  st.setProperty('--safe-bottom', (Number(cfg.overlay.safeBottom) || 1340) + 'px');
   const ui = new UI(cfg);
   const sound = new Sound(cfg);
   setEmoteSound(sound);
@@ -109,12 +116,15 @@ async function boot() {
     game.update(dt);
     updateEmotes(dt, t);   // after the actors are posed this frame, before render
     world.update(t, dt);
-    // gentle handheld drift + a small push-in while someone stands at the gate
-    const atGate = game.current ? 1 : 0;
+    // gentle handheld drift + a small push-in while someone stands at the gate (or a party fills the square).
+    // (the push is small on purpose: any more and the gate top slides under the rule card / the visitor's feet into
+    // TikTok's chat area)
+    const atGate = game.current ? 1 : game.partyOn ? 0.8 : 0;
     camera.userData.push = (camera.userData.push || 0) + (atGate - (camera.userData.push || 0)) * Math.min(1, dt * 1.5);
     const push = camera.userData.push;
-    camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.5, CAM_POS.z - push * 0.8);
-    camera.lookAt(CAM_LOOK.x, CAM_LOOK.y + push * 0.1, CAM_LOOK.z);
+    // full push = camera at about (0, 9.85, 8.95): the visitor at the gate reads ~8 % bigger, the gate top stays clear of the dock
+    camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.65, CAM_POS.z - push * 1.05);
+    camera.lookAt(CAM_LOOK.x, CAM_LOOK.y - push * 0.14, CAM_LOOK.z);
     game.gifts.applyCamera(camera, CAM_LOOK, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
     ui.update(camera, game.moreInfo());
     if (composer) composer.render(); else renderer.render(world.scene, camera);

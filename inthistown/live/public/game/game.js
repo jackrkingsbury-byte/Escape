@@ -18,14 +18,24 @@ import { Actor } from './actors.js';
 import { viewerSpec } from './avatar.js';
 import { makeRulePicker } from './rules.js';
 import { cleanForDisplay, cleanForSpeech, cleanName, isJoinCommand } from './text.js';
+import { gateComment } from './safety.js';      // the viewer-comment path: censor / mask before it is shown or read
+import { makeSpotRing } from './vfx.js';
 import { GATE_Z, JUDGE, LANTERN_COUNT, QUEUE_SLOTS, TERRACE_H } from './world.js';
 import { GiftDirector } from './gifts.js';   // gift routing + every gift effect (config.json "gifts")
 import { playEmote, isEmoting, randomEmote, chatEmoteCommand, emoteInfo } from './emotes.js';   // procedural emotes
 import { Gatekeeper } from './gatekeeper.js';   // Gus the gatekeeper: reads comments, reacts, judges (config "ai" / "judge")
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const _rv = new THREE.Vector3();
+/** share of rect `a` covered by rect `b` (0..1) */
+function rectOverlap(a, b) {
+  const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+  if (ox <= 0 || oy <= 0) return 0;
+  return (ox * oy) / Math.max(1, (a.r - a.l) * (a.b - a.t));
+}
 const ENTRY = V(7.2, 0, 0.3);                        // where newcomers walk in from (the street, off-screen right)
 const INSIDE = V(0, 0, GATE_Z - 1.2);                // first step through the gate
+const PARTNER_SPOT = V(1.3, 0, JUDGE.z + 0.25);      // the second visitor of a pair turn stands here
 const rand = (a, b) => a + Math.random() * (b - a);
 const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -48,16 +58,24 @@ export class Game {
     this.ambientT = 3;
     // the queue line snakes from the gate down the street towards the camera
     this.slots = QUEUE_SLOTS.map((p) => p.clone());
-    // citizen spots in the square: rows behind the wall, nearest to the gate first
+    // citizen spots in the square (row 0 on the ground just inside the wall, rows 1-3 on the terraces). They are
+    // FILLED IN ORDER OF HOW WELL THEY SHOW on a phone: the side terraces that are in frame (|x| ~ 2.9..4.4, beside
+    // the gatehouse) come first, so even a LIVE with 3 citizens shows them; then the far sides; the rows right behind
+    // the gatehouse (hidden by the arch) last.
     this.citizenSlots = [];
-    // (row 0 on the ground just inside the wall, rows 1-3 on the terraces; spots hidden behind the gate are skipped)
-    for (let row = 0; row < 4; row++) for (let i = 0; i < 14; i++) {
-      const x = (i - 6.5) * 1.0 + (row % 2) * 0.5 + Math.sin(i * 7.3 + row) * 0.1;
-      if (row <= 1 && Math.abs(x) < 2.75) continue;
-      if (Math.abs(x) > 6.6) continue;
-      this.citizenSlots.push({ pos: V(x, row * TERRACE_H, GATE_Z - 1.45 - row * 1.0 + Math.cos(i * 3.1) * 0.08), used: null });
+    for (let row = 0; row < 4; row++) {
+      const z = GATE_Z - 1.45 - row * 1.0;
+      for (let x = -6.4 + (row % 2) * 0.4; x <= 6.45; x += 0.8) {
+        if (row <= 1 && Math.abs(x) < 2.75) continue;                // the gatehouse stands there
+        const ax = Math.abs(x), inFrame = ax <= 4.0 + row * 0.15;
+        const band = inFrame && ax >= 2.75 ? (row <= 1 ? 0 : 1) : ax >= 2.75 ? 2 : 3;
+        this.citizenSlots.push({ pos: V(x + Math.sin(x * 7.3 + row) * 0.06, row * TERRACE_H, z + Math.cos(x * 3.1) * 0.08), used: null, band, row });
+      }
     }
-    this.citizenSlots.sort((a, b) => (Math.abs(a.pos.x) * 0.5 - a.pos.y * 2.2) - (Math.abs(b.pos.x) * 0.5 - b.pos.y * 2.2));
+    this.citizenSlots.sort((a, b) => a.band - b.band || Math.abs(a.pos.x) - Math.abs(b.pos.x) || a.row - b.row);
+    this.spots = [];             // ground spotlights for performers (makeSpotRing)
+    this.strollers = []; this.strollT = 6;   // citizens wandering the empty square
+    this.tonight = null;         // TONIGHT'S RULE: { pick, left } - a chat-playable rule kept for a few turns
     // gift effects (accept / nuke / money rain / gags), see gifts.js
     this.gifts = new GiftDirector(this);
     // Gus, the guard (gifts.js owns his actor): typewriter comment → thinking… → his reply + mood → verdict
@@ -120,7 +138,8 @@ export class Game {
     if (isCmd || this.cfg.joinMode !== 'command') this.join(v);
     // live update of the bubble if the person at the gate keeps typing (only before the verdict)
     if (this.current && this.current.v === v && this.current.phase === 'speak' && !isCmd) {
-      this.ui.bubble(this.current.actor, v.display, cleanForDisplay(text, 90));
+      const gc = gateComment(text, { max: 90 });
+      this.ui.bubble(this.current.actor, v.display, gc.display, { censored: gc.hidden });
     }
     // nobody at the gate: Gus may blurt a reaction to a standout comment (config ai.blurts, rate-limited). Not for
     // people waiting in line: he reacts to their comment at the gate anyway, so it would be the same joke twice.
@@ -137,13 +156,16 @@ export class Game {
     // the gift router (config.json "gifts": byName → tiers by streak coins → escalation) picks the effect(s):
     // Rose = ACCEPTED, 5 coins = MONEY RAIN, 10 coins = NUKE, … (gifts.js shows the THANK YOU banner)
     this.gifts.onGift(m, v);
+    // the gifter's name tag shows (and wins the tag layout) for a few seconds, wherever they are
+    { const a = this.actors.get(v.id); if (a) this.ui.flashTag(a, 3.5, true); }
     // gifters wear the crown from now on: a VIP emote with crown + gold sparkle trail (if the gift effect left them free)
     if (this.emoteOn('vip') && !v._crownTry) {
       let tries = 0;
       const tryCrown = () => {
         const a = this.actors.get(v.id);
         if (!a || a.dead || v.state !== 'citizen') { v._crownTry = null; return; }
-        if (a.path || a.motion || v.onWall || isEmoting(a)) { v._crownTry = ++tries < 10 ? setTimeout(tryCrown, 1000) : null; return; }   // busy: retry
+        // busy (walking, performing, or a gift effect — a nuke / money rain — is playing): retry; a big effect can take ~40 s
+        if (a.path || a.motion || v.onWall || isEmoting(a) || this.gifts.running) { v._crownTry = ++tries < 45 ? setTimeout(tryCrown, 1000) : null; return; }
         v._crownTry = null;
         this.perform(v, a, randomEmote('vip'), true);                // in front of the wall, so the crown + sparkles show
       };
@@ -219,18 +241,18 @@ export class Game {
   override(kind) {
     const T = this.current;
     if (!T || T.decided || T.verdictShown) return;
-    T.override = kind; T.decided = true; this.narrator.stop(); T.wake();
+    T.override = kind; T.decided = true; this.narrator.stop(); this.gk.hush(); T.wake();
   }
   skip() {
     const T = this.current;
     if (!T || T.verdictShown) return;
-    T.cancelled = true; T.decided = true; this.narrator.stop(); T.wake();
+    T.cancelled = true; T.decided = true; this.narrator.stop(); this.gk.hush(); T.wake();
   }
   /** a gift effect needs the gate: the person standing there (no verdict yet) steps aside and keeps their place */
   stepAside() {
     const T = this.current;
     if (!T || T.verdictShown) return;
-    T.cancelled = true; T.decided = true; T.stepAside = true; this.narrator.stop(); T.wake();
+    T.cancelled = true; T.decided = true; T.stepAside = true; this.narrator.stop(); this.gk.hush(); T.wake();
     this.endTurn(T, 'skip');
   }
   clearAll() {
@@ -238,7 +260,10 @@ export class Game {
     this.gifts.clear();
     for (const v of this.viewers.values()) if (v.state !== 'none') v.state = 'none';
     for (const a of this.actors.values()) { this.ui.untag(a); a.dispose(); }
-    this.actors.clear(); this.queue = []; this.citizens = [];
+    this.actors.clear(); this.queue = []; this.citizens = []; this.strollers = [];
+    for (const h of [...this.spots]) h.off();
+    for (const h of [...(this.liveSpots || [])]) h.release();      // emote spots + their pop-up stages
+    this.ui.chip('rush', null);
     this.citizenSlots.forEach((s) => (s.used = null));
     this.ui.hideRule(); this.ui.hideBubble(); this.world.setDoor(0);
     this.updatePrompt(); this.updateStats(); this.broadcast(true);
@@ -286,44 +311,216 @@ export class Game {
     const info = emoteInfo(id);
     const crown = this.crowned(v);
     if (info?.vip && !crown) id = randomEmote('hype');            // VIP-only emotes are a gifter perk
-    this.perform(v, a, id, crown);
+    const cmd = '!' + (/^\s*!\s*([a-z0-9]+)/i.exec(text)?.[1] || id).toLowerCase();
+    this.perform(v, a, id, crown, { cmd });
     return true;
   }
   /**
-   * The crowd stands behind the wall / gate (mostly hidden), so a performer leaps over the wall into the free space
-   * in front of it beside the gate, faces the camera with the name tag lit, does the emote and leaps back afterwards.
+   * The crowd stands behind the wall / gate (mostly hidden), so a performer leaps over the wall into the open square
+   * in front of the gate, grows to 1.3x in a ground spotlight, faces the camera with the name tag lit (the typed
+   * command, e.g. "!worm", pops over their head for the first second), does the emote and leaps back afterwards.
+   * opts: emote options, plus cmd (the chat command to show).
    */
-  perform(v, a, id, crown, opts = {}) {
+  perform(v, a, id, crown, opts = {}, tries = 0) {
+    // Not now? Try again in half a second (if they got busy with something else meanwhile, the emote is dropped):
+    //  • a turn is on (speak → rule → think → react → verdict): the square is full of speech bubbles, Gus is the star
+    //    and then the rule card + stamp cover the gate, so chat emotes wait for the gap between turns — no turn, or
+    //    the next visitor only just walking up (max ~15 s, then they go ahead anyway, on the clearest spot);
+    //  • every performing spot is taken (a burst of !dance): wait for one to free up (max ~10 s) instead of piling
+    //    performers onto the same spot.
+    const T = this.current;
+    const gusTime = T && !T.cancelled && (T.phase || 'walk') !== 'walk';
+    if ((gusTime && tries < 30) || !this.freeEmoteSpot()) {
+      if (tries < 30) this.wait(0.5).then(() => { if (!a.dead && this.actors.has(v.id) && !a.path && !a.motion && !v.onWall && v.state === 'citizen') this.perform(v, a, id, crown, opts, tries + 1); });
+      return;
+    }
     const slot = this.citizenSlots.find((x) => x.used === v.id);
     const home = slot ? slot.pos.clone() : a.pos.clone();
-    const spot = this.emoteSpot(home.x);
+    const spot = this.emoteSpot(a, id);          // a spot nobody stands in front of and that never covers Gus
+    const { cmd = '', ...emoteOpts } = opts;
     v.onWall = true;
     this.ui.tagClass(a, (v.vip ? 'citizen vip' : 'citizen') + ' emote');
     this.sound.pop?.();
-    a.lookCam = true; a.faceYaw(0);
-    const jump = (from, to, dur, h) => a._motion(dur, (u) => { a.pos.lerpVectors(from, to, u); a.lift = Math.sin(Math.PI * u) * h; }, () => { a.lift = 0; a.pos.copy(to); });
-    jump(a.pos.clone(), spot.pos, 0.7, 2.6).then(() => {
-      if (a.dead) { spot.used = false; v.onWall = false; return; }
+    // the worm turns itself side-on inside the emote (emotes.js), so the performer just faces the camera like the
+    // others (turning them side-on here as well used to add up to a back-to-camera worm)
+    a.lookCam = id !== 'worm'; a.faceYaw(0);
+    const hopIn = this.hopTo(a, spot.pos, 0.7, 2.6), hopMo = a.lastMotion;
+    hopIn.then(() => {
+      if (a.dead || hopMo.interrupted) { spot.release(); v.onWall = false; return; }   // knocked off course: give up
       this.sound.thud?.();
-      playEmote(a, id, { ...opts, vip: crown, keepCrown: crown, onDone: () => {
-        if (a.dead || !this.actors.has(v.id)) { spot.used = false; v.onWall = false; return; }
-        this.ui.tagClass(a, v.vip ? 'citizen vip' : 'citizen');
+      a.setBoost(1.3);
+      const light = this.spotlight(spot.pos, crown ? '#ffe27a' : '#fff2b0');
+      if (cmd) this.gifts.screen.pop(a.headWorld(new THREE.Vector3(), 0.55), cmd, { size: 66, dur: 1.15, color: '#ffd23f', rot: -4 });
+      playEmote(a, id, { ...emoteOpts, vip: crown, keepCrown: crown, onDone: () => {
+        light.off(); a.setBoost(1);
+        if (a.dead || !this.actors.has(v.id)) { spot.release(); v.onWall = false; return; }
+        this.ui.tagClass(a, v.vip ? 'citizen vip' : 'citizen'); this.ui.flashTag(a, 1.2);
+        a.faceYaw(0); a.lookCam = true;
         const back = (this.citizenSlots.find((x) => x.used === v.id)?.pos || home).clone();
-        jump(a.pos.clone(), back, 0.7, 2.6).then(() => { spot.used = false; v.onWall = false; if (!a.dead && !a.path) { a.faceYaw(0); a.act(this.partyOn ? 'dance' : 'idle'); } });
+        this.hopTo(a, back, 0.7, 2.6).then(() => { spot.release(); v.onWall = false; if (!a.dead && !a.path && !a.motion) { a.faceYaw(0); a.act(this.partyOn ? 'dance' : 'idle'); } });
       } });
     });
   }
+  /** leap in an arc to `to` (over the town wall), landing exactly there */
+  hopTo(a, to, dur = 0.7, h = 2.6) {
+    const from = a.pos.clone(), dest = to.clone();
+    a.path = null;
+    return a._motion(dur, (u) => { a.pos.lerpVectors(from, dest, u); a.lift = Math.sin(Math.PI * u) * h; }, () => { a.lift = 0; a.pos.copy(dest); });
+  }
+  /** a ground spotlight at `pos` (ring + soft cone); returns { off() }. Pass follow = actor to keep it under them. */
+  spotlight(pos, color = '#fff2b0', follow = null) {
+    const ring = makeSpotRing({ color });
+    ring.root.position.set(pos.x, pos.y, pos.z);
+    this.scene.add(ring.root);
+    const h = { ring, follow, off: () => { if (h.gone) return; h.gone = true; ring.dispose(); this.spots = this.spots.filter((x) => x !== h); } };
+    this.spots.push(h);
+    return h;
+  }
 
-  /** a free performing spot in front of the town wall beside the gate (clear of the guard and the queue), performer's side first */
-  emoteSpot(x) {
+  /**
+   * Where a chat emote is performed (FIXER r2). The crowd stands behind the wall, so performers come out into the
+   * square — but the square is where the line, the visitor at the gate and Gus are, and a performer must neither be
+   * hidden behind the front row of the line nor cover Gus while he reacts. So:
+   *   • the candidate spots sit between the gate and the ropes, mostly on the RIGHT (away from Gus, who stands left);
+   *   • each spot can raise its performer on a pop-up show stage (0 / 0.55 / 1.0 / 1.6 m) so they clear the heads
+   *     AND name tags of the line's front row — the worm lies flat, so it needs the tallest one when the line is full;
+   *   • before choosing, the performer's projected screen rect (1.3x boost, wide for the worm) is tested against
+   *     the rects of Gus, everyone standing in the square / line (where they are and where they are walking to) and
+   *     the other performers; the first candidate (in priority order, lowest stage first) with no real overlap wins,
+   *     otherwise the one with the least overlap;
+   *   • while someone is at the gate (Gus talks to them) the left spot between Gus and the gate is not used at all.
+   * Returns { pos (where the feet go: on the stage top), stage, release() }.
+   */
+  /** is a performing spot free right now (see emoteSpot)? */
+  freeEmoteSpot() {
+    this.emoteSpot(null, '', true);
+    const gusBusy = !!(this.current && !this.current.verdictShown);
+    return this.emoteSpots.some((s) => !s.used && (s.side === 'R' || !gusBusy));
+  }
+  emoteSpot(a = null, id = '', initOnly = false) {
     if (!this.emoteSpots) {
-      this.emoteSpots = [];
-      for (const sd of [-1, 1]) for (let k = 0; k < 2; k++) this.emoteSpots.push({ pos: V(sd * (3.45 + k * 0.75), 0, GATE_Z + 0.8 + k * 0.1), used: false });
+      this.emoteSpots = [
+        { key: 'R1', x: 1.2, z: GATE_Z + 1.05, w: 1.5, side: 'R' },     // right of the gate, against the right tower
+        { key: 'R2', x: 2.6, z: GATE_Z + 1.1, w: 1.15, side: 'R' },     // further right, in front of the tower
+        { key: 'L1', x: -0.7, z: GATE_Z + 0.9, w: 1.2, side: 'L' },    // between Gus and the gate (only when nobody is at the gate)
+      ].map((s) => ({ ...s, used: false, rect: null }));
     }
-    const side = Math.abs(x) > 0.3 ? Math.sign(x) : (Math.random() < 0.5 ? -1 : 1);
-    const free = this.emoteSpots.filter((p) => !p.used).sort((p, q) => (Math.sign(p.pos.x) === side ? 0 : 10) + Math.abs(p.pos.x) - (Math.sign(q.pos.x) === side ? 0 : 10) - Math.abs(q.pos.x));
-    const spot = free[0] || this.emoteSpots[Math.floor(Math.random() * this.emoteSpots.length)];
-    spot.used = true; return spot;
+    if (initOnly) return null;
+    const T = this.current;
+    const gusBusy = !!(T && !T.verdictShown);          // someone is at the gate (speak / rule / think / react)
+    const order = gusBusy ? ['R1', 'R2'] : ['R1', 'L1', 'R2'];
+    const cands = [];
+    order.forEach((key, pi) => {
+      const s = this.emoteSpots.find((x) => x.key === key);
+      if (s.used) return;
+      for (const h of [0, 0.55, 1.0, 1.6]) cands.push({ s, h, pi });
+    });
+    // fallback when all are taken: share R1 (rare: three emotes inside a couple of seconds)
+    if (!cands.length) cands.push({ s: this.emoteSpots[0], h: 1.0, pi: 9 });
+    const occ = this.emoteOccluders(a);
+    const worm = id === 'worm';
+    let best = null;
+    for (const c of cands) {
+      // the part that must stay visible: a standing performer from the knees up (feet behind a name tag are fine),
+      // the worm all of it (it lies flat on the floor / stage top, so its whole body is in the bottom 0.9 m)
+      const r = worm ? this.screenRect(V(c.s.x, c.h, c.s.z), { h: 0.9, w: 0.8 })
+        : this.screenRect(V(c.s.x, c.h + 0.45, c.s.z), { h: 2.15 * 1.3 - 0.45, w: 0.5 });
+      if (!r) continue;
+      let hit = 0, by = '', onGus = false;
+      for (const o of occ) { const x = rectOverlap(r, o); if (x > 0 && o.who === 'Gus') onGus = true; if (x > hit) { hit = x; by = o.who || ''; } }
+      // part of the performer outside the 9:16 frame (a phone crops the edges) counts as hidden too
+      const inside = rectOverlap(r, { l: 30, t: 0, r: 1050, b: 1920 });
+      if (1 - inside > hit) { hit = 1 - inside; by = 'frame edge'; }
+      // never on top of Gus (hard rule), then clear of everything, then priority, then the lowest stage
+      const score = (onGus ? 1000 : 0) + (hit > 0.05 ? 10 + hit * 100 : 0) + c.pi * 0.5 + c.h;
+      if (!best || score < best.score) best = { ...c, rect: r, score, hit, by };
+    }
+    const s = best.s; s.used = true; s.rect = best.rect;
+    this.lastEmoteSpot = { key: s.key, stage: best.h, overlap: +best.hit.toFixed(3), by: best.by };   // read by the QA run
+    const stage = best.h > 0 ? this.showStage(V(s.x, 0, s.z), best.h, s.w) : null;
+    let released = false;
+    const handle = { pos: V(s.x, best.h, s.z), stage: best.h, key: s.key,
+      release: () => { if (released) return; released = true; s.used = false; s.rect = null; stage && stage.off(); this.liveSpots.delete(handle); } };
+    (this.liveSpots ||= new Set()).add(handle);
+    this.wait(20).then(handle.release);          // safety net: an emote that never reported back frees its spot anyway
+    return handle;
+  }
+  /** screen rects (CSS px of the stage) of everything a performer must not overlap: Gus, the square / line, other performers */
+  emoteOccluders(self) {
+    const out = [];
+    const add = (r, who) => { if (r) { r.who = who; out.push(r); } };
+    const g = this.gifts.guard;
+    if (g && !g.dead) add(this.screenRect(g.pos, { h: 2.3, w: 0.55, y: g.lift }), 'Gus');
+    const bob = this.gifts.builder;
+    if (bob && !bob.dead) add(this.screenRect(bob.pos, { h: 2.2, w: 0.5 }), 'Builder Bob');
+    for (const a of this.actors.values()) {
+      if (a === self || a.dead) continue;
+      if (a.pos.z < GATE_Z + 0.3 && !(a.slotTarget && a.slotTarget.z > GATE_Z + 0.3)) continue;   // citizens behind the wall
+      // body + the name tag that floats above the head (tags are drawn over the 3D scene)
+      const k = (a.scale || 1) * (a.boost || 1), h = 2.15 * k + 0.55, w = 0.45 * k;
+      const who = this.viewers.get(a.viewerId)?.name || 'someone';
+      add(this.screenRect(a.pos, { h, w, y: a.lift }), who);
+      if (a.path && a.path.length) add(this.screenRect(a.path[a.path.length - 1], { h, w }), who + ' (walking to)');
+      else if (a.slotTarget && a.slotTarget.distanceToSquared(a.pos) > 0.04) add(this.screenRect(a.slotTarget, { h, w }), who + ' (slot)');
+    }
+    for (const s of this.emoteSpots || []) if (s.used && s.rect) add({ ...s.rect }, 'performer ' + s.key);
+    out.push(...this.domOccluders());
+    return out;
+  }
+  /** stage-px rects of the overlay's DOM boxes that are showing right now (speech bubbles, Gus's bubble, cards, …) */
+  domOccluders() {
+    const out = [];
+    if (typeof document === 'undefined') return out;
+    const stage = document.getElementById('stage'); if (!stage) return out;
+    const st = stage.getBoundingClientRect(); if (!st.width) return out;
+    const k = 1080 / st.width;
+    for (const id of ['bubble', 'gk', 'paused', 'rule', 'prompt', 'sign', 'stamp']) {
+      const el = document.getElementById(id); if (!el) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.2 || el.classList.contains('hide')) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+      out.push({ who: '#' + id, l: (r.left - st.left) * k, t: (r.top - st.top) * k, r: (r.right - st.left) * k, b: (r.bottom - st.top) * k });
+    }
+    return out;
+  }
+  /** projected screen rect {l, t, r, b} of an upright box standing at `p` (h tall, ±w wide, raised by y) */
+  screenRect(p, { h = 2.1, w = 0.45, y = 0 } = {}) {
+    const cam = this.camera; if (!cam) return null;
+    cam.updateMatrixWorld();
+    const W = 1080, H = 1920, v = _rv;
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const dx of [-w, w]) for (const dy of [0, h]) {
+      v.set(p.x + dx, p.y + y + dy, p.z).project(cam);
+      const sx = (v.x + 1) / 2 * W, sy = (1 - v.y) / 2 * H;
+      l = Math.min(l, sx); r = Math.max(r, sx); t = Math.min(t, sy); b = Math.max(b, sy);
+    }
+    return { l, t, r, b };
+  }
+  /** a little pop-up show stage (wooden crate with a velvet top and a gold trim) the performer stands on */
+  showStage(at, h, w) {
+    const grp = new THREE.Group();
+    const wood = new THREE.MeshStandardMaterial({ color: '#8a5a33', roughness: 0.85 });
+    const vel = new THREE.MeshStandardMaterial({ color: '#b3122e', roughness: 0.6 });
+    const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.35, metalness: 0.5, emissive: '#6a4a00', emissiveIntensity: 0.25 });
+    const d = 0.8;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(w, h - 0.06, d), wood); box.position.y = (h - 0.06) / 2; grp.add(box);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.06, d + 0.08), vel); top.position.y = h - 0.03; grp.add(top);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.05, 0.04), gold); trim.position.set(0, h - 0.08, d / 2 + 0.05); grp.add(trim);
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, 0.035, 0.02), gold); plank.position.set(0, h * 0.45, d / 2 + 0.005); grp.add(plank);
+    box.castShadow = true; box.receiveShadow = true; top.receiveShadow = true;
+    grp.position.copy(at); grp.scale.y = 0.02;
+    this.scene.add(grp);
+    this.sound.pop?.();
+    this.gifts.tween(0.28, (u) => { grp.scale.y = 0.02 + 0.98 * (1 - Math.pow(1 - u, 3)) + 0.12 * Math.sin(Math.PI * u); });
+    let gone = false;
+    return {
+      off: () => {
+        if (gone) return; gone = true;
+        this.gifts.tween(0.25, (u) => { grp.scale.y = Math.max(0.02, 1 - u); }).then(() => {
+          grp.removeFromParent(); grp.traverse((o) => o.geometry && o.geometry.dispose()); wood.dispose(); vel.dispose(); gold.dispose();
+        });
+      },
+    };
   }
 
   makeVip(v) {
@@ -367,7 +564,10 @@ export class Game {
       let a = this.actors.get(v.id);
       if (i >= shown) { if (a) this.removeActor(v, { walkOff: true }); return; }
       if (!a) a = this.spawnActor(v, ENTRY.clone().add(V(Math.random() * 0.6, 0, 0)), Math.PI);
+      this.ui.tagRank(a, i);                         // the next three keep their tags when the line is crowded
       const slot = this.slots[i];
+      // a gifter doing a gag out front keeps the new place but is not walked back mid-gag (gifts.js hops them home)
+      if (v.onStage) { a.slotTarget = slot.clone(); return; }
       if (!a.slotTarget || a.slotTarget.distanceToSquared(slot) > 1e-4) {
         a.slotTarget = slot.clone();
         const towards = i === 0 ? JUDGE : this.slots[i - 1];
@@ -390,130 +590,180 @@ export class Game {
       (this.waits ||= []).push(job);
     });
   }
-  /** narrator line + minimum on-screen time (game clock), interruptible by host decisions */
-  async say(text, minSec, T = null) {
+  /** narrator line + minimum on-screen time (game clock), interruptible by host decisions.
+   *  waitVoice false (rush mode): only the minimum time is waited, the voice runs on in the background. */
+  async say(text, minSec, T = null, { waitVoice = true } = {}) {
     const p = this.narrator.say(text);
     const w = this.wait(minSec, T);
-    await Promise.race([Promise.all([p, w]), T ? T.decidedP : new Promise(() => {}), this.wait(minSec + 9, T)]);
+    await Promise.race([waitVoice ? Promise.all([p, w]) : w, T ? T.decidedP : new Promise(() => {}), this.wait(minSec + 9, T)]);
   }
+  /**
+   * The rule for a rules-judged turn. A rule viewers can still meet by typing ("say a food!") stays TONIGHT'S RULE
+   * for timings.tonightTurns turns, with a chip in the dock, so the chat can play along; other rules are one-offs.
+   */
+  ruleFor(ctx) {
+    const t = this.tonight;
+    if (t && t.left > 0) { t.left--; this.showTonight(); return t.pick; }
+    const pick = this.pickRule(ctx);
+    const n = this.cfg.timings.tonightTurns;
+    this.tonight = pick.hint && n > 1 ? { pick, left: n - 1 } : null;
+    this.showTonight();
+    return pick;
+  }
+  showTonight() { const t = this.tonight; this.ui.chip('rule', t ? `TONIGHT'S RULE: ${t.pick.hint}` : null); }
 
+  /**
+   * One visitor at the gate. Beats (seconds are config.json timings):
+   *   walk up → their comment types out (censored / masked by safety.js gateComment) → [rules judge: the rule card
+   *   comes FIRST, so Gus knows it] → Gus thinks + reacts → [ai judge: his verdict card comes in while his last words
+   *   are still typing] → "checking…" (checkBeat) → stamp → in through the gate or catapulted out.
+   * RUSH mode (more than rushAt waiting): no minimum thinking beat, the comment types in ≤ rushTypeMax s, nothing
+   * waits for voices, a turn every rushTurnMin..rushTurnMax s. More than pairAt waiting: the next person comes up
+   * too and is judged by the same rule (a pair turn).
+   */
   async runTurn() {
+    const tm = this.cfg.timings;
     const v = this.queue.shift();
     if (!v) return;
     const ruleCtx = () => ({ now: Date.now(), month: new Date().getMonth(), hostInitial: (this.room || '').replace(/^@/, '')[0]?.toUpperCase() || '' });
     let wake; const decidedP = new Promise((r) => (wake = r));
-    const T = { v, phase: 'walk', override: null, decided: false, cancelled: false, verdictShown: false, decidedP, wake: () => wake() };
+    const waiting = this.queue.length + 1;
+    const rush = waiting > tm.rushAt;
+    const T = { v, phase: 'walk', override: null, decided: false, cancelled: false, verdictShown: false, decidedP, wake: () => wake(), rush };
+    // a pair turn: the next (non-VIP) person in a long line comes up beside them, judged by the same rule
+    if (tm.pairAt > 0 && this.queue.length >= tm.pairAt && !v.vip && this.queue[0] && !this.queue[0].vip) {
+      T.partner = this.queue.shift(); T.partner.state = 'gate';
+    }
     this.current = T; v.state = 'gate';
-    this.nextCallAt = this.clock + rand(this.cfg.timings.turnMin, this.cfg.timings.turnMax);
+    this.nextCallAt = this.clock + (rush ? rand(tm.rushTurnMin, tm.rushTurnMax) : rand(tm.turnMin, tm.turnMax));
+    this.ui.chip('rush', rush ? `⚡ RUSH HOUR · ${waiting} waiting${T.partner ? ' · 2 at a time!' : ''}` : null, 'rush');
     this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
 
     let a = this.actors.get(v.id) || this.spawnActor(v, this.slots[0].clone(), Math.PI);
     T.actor = a; a.slotTarget = null;
     this.ui.tag(a, v.display, v.vip ? 'gate vip' : 'gate');
+    let pa = null;
+    if (T.partner) {
+      pa = this.actors.get(T.partner.id) || this.spawnActor(T.partner, this.slots[0].clone(), Math.PI);
+      T.partnerActor = pa; pa.slotTarget = null;
+      this.ui.tag(pa, T.partner.display, T.partner.vip ? 'gate vip' : 'gate');
+    }
     this.ui.hidePrompt();
-    this.narrator.say(pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
-    // what they'll be quoted as saying (their latest real comment, filtered) — worked out now so a server-side voice
-    // (tts.engine "windows") can fetch the line while they walk up
+    this.narrator.say(T.partner ? pickOne(['Next two!', 'Two at a time!', 'Step forward, both of you!']) : pickOne(['Next!', 'Next in line!', 'Step forward!', 'Who goes there?']));
+    // what they'll be quoted as saying: their latest real comment, through the town censor (safety.js gateComment):
+    // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
+    // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
     const last = [...v.comments].reverse().find((c) => !isJoinCommand(c.text, this.cfg.joinCommand)) ||
       [...v.comments].reverse().find((c) => c.text.replace(/^\s*!\s*join/i, '').trim());
     const said = last ? last.text.replace(/^\s*!\s*join\s*/i, '').trim() : '';
+    const gc = gateComment(said, { max: 90, maxSpeech: this.cfg.tts.maxChars });
     const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
-    const speech = said && this.cfg.tts.readComments ? cleanForSpeech(said, this.cfg.tts.maxChars) : '';
-    const sayLine = speech ? `${sayName} says: ${speech}` : `${sayName} wants to get in!`;
+    const speech = said && !gc.hidden && this.cfg.tts.readComments && !rush ? gc.speech : '';
+    const sayLine = gc.hidden ? `${sayName}'s comment got censored!` : speech ? `${sayName} says: ${speech}` : rush ? `${sayName}!` : `${sayName} wants to get in!`;
+    T.censored = gc.hidden;
     this.narrator.prepare(sayLine);
-    // Gus starts reading the comment now (server: built-in brain or Claude), so his reply is ready after the typewriter
+    // judge for this turn; with the rules judge the rule is drawn NOW and passed to Gus, so his reaction can never
+    // promise a verdict the rule then contradicts (brain.js swaps verdict-sounding lines when judge = rules)
     const judge = this.gk.nextJudge();
     T.judge = judge;
+    let pick = null;
+    if (!v.vip && judge === 'rules') { pick = this.ruleFor(ruleCtx()); T.pick = pick; this.narrator.prepare(`In this town… ${pick.text}`); }
     let gusP = null;
-    const askGus = () => (gusP ||= this.gk.request('gate', v, said, { judge }));
+    const askGus = () => (gusP ||= this.gk.request('gate', v, said, { judge, rule: pick ? pick.text : '' }));
     if (!v.vip) askGus();
-    await Promise.race([a.walkTo([JUDGE], { speed: 1.8, face: 0 }), this.wait(6)]);
+    // the partner gets a verdict of their own from Gus (ai judge) — the rule judge checks the same rule against them
+    const partnerP = T.partner && judge === 'ai' ? this.gk.request('gate', T.partner, '', { judge }) : null;
+    const walks = [a.walkTo([JUDGE], { speed: rush ? 2.3 : 1.8, face: 0 })];
+    if (pa) walks.push(pa.walkTo([PARTNER_SPOT], { speed: 2.3, face: -0.25 }));
+    await Promise.race([Promise.all(walks), this.wait(rush ? 4 : 6)]);
     if (T.cancelled) return this.endTurn(T, 'skip');
     a.pos.copy(JUDGE); a.path = null; a.faceYaw(0);
     a.lookCam = true; a.act('idle'); a.expr = 'smile';
+    if (pa) { pa.pos.copy(PARTNER_SPOT); pa.path = null; pa.faceYaw(-0.25); pa.lookCam = true; pa.act('idle'); pa.expr = 'smile'; }
 
     // ── 1. what did they say? ──
     T.phase = 'speak';
-    // the town rule is drawn now (shown after the comment) so its narrator line can be fetched ahead too
-    let pick = null;
-    if (!v.vip && T.override !== 'vip' && !T.decided) { pick = this.pickRule(ruleCtx()); this.narrator.prepare(`In this town… ${pick.text}`); }
     if (said) {
       a.act('wave', { intensity: 0.7 });
-      // the comment types out letter by letter (key clicks) while the narrator reads it
-      const typed = this.gk.typeComment(a, v.display, cleanForDisplay(said, 90));
-      await Promise.race([Promise.all([this.say(sayLine, 3.0, T), typed]), this.wait(12, T), T.decidedP]);
+      // the comment types out letter by letter (key clicks) while the narrator reads it; a censored one shows the
+      // censor's note in a grey bubble (and Gus gets to react to the censorship)
+      const typed = this.gk.typeComment(a, v.display, gc.display, { maxSec: rush ? tm.rushTypeMax : 0, censored: gc.hidden });
+      if (gc.hidden) this.sound.buzzer?.();
+      await Promise.race([Promise.all([this.say(sayLine, rush ? 0.8 : gc.hidden ? 1.6 : 2.4, T, { waitVoice: !rush }), typed]), this.wait(rush ? 3 : 12, T), T.decidedP]);
     } else {
       a.act('wave');
-      await this.say(sayLine, 2.2, T);
+      await this.say(sayLine, rush ? 0.8 : 1.8, T, { waitVoice: !rush });
     }
     a.act('idle');
     if (T.cancelled) return this.endTurn(T, 'skip');
 
     // ── 2. VIP pass (a real gift) → straight in ──
-    if (v.vip || T.override === 'vip') {
-      T.phase = 'verdict'; T.verdictShown = true;
-      this.ui.showRule(`${v.display} has a VIP PASS!`, '★ VIP ★');
-      this.ui.showWhy('vip', v.lastGift ? `Thank you for the ${v.lastGift}! 🎁` : 'Thank you for the gift! 🎁');
-      // gifts override the vibe check; Gus's gift line comes after the ACCEPTED stamp has cleared
-      if (v.lastGift) this.wait(1.8).then(() => { if (this.current === T) this.gk.giftLine(v, v.lastGift, 'vip'); });
-      await this.accepted(T, { vip: true, sayName });
-      return this.endTurn(T, 'accepted');
+    if (v.vip || T.override === 'vip') return this.vipIn(T, sayName);
+
+    // ── 3a. rules judge: the rule card comes in BEFORE Gus reacts (he was told the rule) ──
+    if (pick && !T.decided) {
+      T.phase = 'rule'; T.ruleText = `In this town… ${pick.text}`; this.broadcast(true);
+      this.ui.showRule(pick.text.replace(/^only /, 'ONLY '));
+      this.narrator.say(T.ruleText);
+      a.expr = 'determined';
     }
 
-    // ── 3a. Gus reacts: "thinking…" beat, then his reply (typed + his own voice) with a face/body reaction ──
+    // ── 3b. Gus reacts: "thinking…" beat, then his reply (typed + his own voice) with a face/body reaction ──
     let gus = null;
     if (!T.decided && !T.cancelled) {
       T.phase = 'think'; this.broadcast(true);
-      await this.gk.think(askGus(), T);
+      await this.gk.think(askGus(), T, rush ? 0 : pick ? 0.5 : 0.9);
       gus = await Promise.race([askGus(), Promise.resolve(null)]);
       if (gus && !T.decided && !T.cancelled) {
         T.phase = 'react'; T.gus = { mood: gus.mood, engine: gus.engine }; this.broadcast(true);
-        await this.gk.speak(gus, T);
+        // resolves when his line has TYPED (his voice may still be talking): the next card comes in under it
+        await this.gk.speak(gus, T, { waitVoice: false, beat: rush ? 0.2 : 0.45 });
       } else this.gk.done();
     }
     if (T.cancelled) return this.endTurn(T, 'skip');
     // judge "ai": Gus's verdict decides (with his made-up town rule); "rules" (or no verdict): the honest rule check
     const useGus = judge === 'ai' && gus && (gus.verdict === 'accept' || gus.verdict === 'deny');
+    if (!pick && !useGus && !T.decided) { pick = this.ruleFor(ruleCtx()); T.pick = pick; }   // Gus had no verdict: fall back to a rule
 
-    // ── 3. the town rule ──
+    // ── 3c. the card: Gus's reason (ai) / the rule (rules, already up) — held for timings.ruleHold ──
     if (T.decided) pick = null;      // the host already decided: no rule shown
     else if (useGus) {
       T.phase = 'rule';
       let reason = String(gus.reason || '').trim();
       if (!/^in this town/i.test(reason)) reason = gus.verdict === 'accept' ? 'In this town the gatekeeper likes your vibe.' : 'In this town the gatekeeper says no.';
       T.ruleText = reason; this.broadcast(true);
-      this.gk.done(); this.ui.hideBubble();
       const body = reason.replace(/^in this town[,.…\s]*/i, '');
       this.ui.showRule(body.charAt(0).toUpperCase() + body.slice(1), 'IN THIS TOWN…');
       a.expr = 'determined';
-      await this.say(reason, 3.0, T);
-    } else {
+      // his voice finishes first, then (not in rush) the narrator reads the card; the card holds at least ruleHold
+      const voiceDone = this.gk.lastSpoken || Promise.resolve();
+      const read = rush ? Promise.resolve() : voiceDone.then(() => (T.decided || T.cancelled ? null : this.narrator.say(reason)));
+      await Promise.race([Promise.all([read, this.wait(tm.ruleHold, T)]), this.wait(tm.ruleHold + 7, T), T.decidedP]);
       this.gk.done();
-      T.phase = 'rule';
-      pick = pick || this.pickRule(ruleCtx());
-      T.ruleText = `In this town… ${pick.text}`; this.broadcast(true);
-      this.ui.hideBubble();
-      this.ui.showRule(pick.text.replace(/^only /, 'ONLY '));
-      a.expr = 'determined';
-      await this.say(`In this town… ${pick.text}`, 3.2, T);
+    } else {
+      if (!T.ruleText) {        // fallback rule (Gus gave no verdict): show it now
+        T.phase = 'rule'; T.ruleText = `In this town… ${pick.text}`; this.broadcast(true);
+        this.ui.showRule(pick.text.replace(/^only /, 'ONLY '));
+        if (!rush) this.narrator.say(T.ruleText);
+      }
+      await Promise.race([this.wait(tm.ruleHold * (rush ? 0.6 : 0.8), T), T.decidedP]);
+      this.gk.done();
     }
+    this.ui.hideBubble();
     if (T.cancelled) return this.endTurn(T, 'skip');
     if (!T.decided) {
       T.phase = 'check';
       a.expr = 'sweat';
-      this.sound.drumroll(1.3);
-      this.ui.showWhy('', useGus ? 'Gus is deciding…' : 'checking…');
-      await this.wait(1.4, T);
+      const beat = rush ? Math.min(0.5, tm.checkBeat) : tm.checkBeat;
+      if (beat > 0) {
+        this.sound.drumroll(beat + 0.1);
+        this.ui.showWhy('', useGus ? 'Gus is deciding…' : 'checking…');
+        await this.wait(beat, T);
+      }
     }
     if (T.cancelled) return this.endTurn(T, 'skip');
     // late VIP (gift arrived during the turn)
-    if (T.override === 'vip') {
-      T.verdictShown = true;
-      this.ui.showRule(`${v.display} has a VIP PASS!`, '★ VIP ★');
-      this.ui.showWhy('vip', v.lastGift ? `Thank you for the ${v.lastGift}! 🎁` : 'Thank you for the gift! 🎁');
-      await this.accepted(T, { vip: true, sayName });
-      return this.endTurn(T, 'accepted');
-    }
+    if (T.override === 'vip') return this.vipIn(T, sayName);
 
     // ── 4. verdict: the REAL check (or the host's override) ──
     T.verdictShown = true; T.phase = 'verdict';
@@ -521,7 +771,7 @@ export class Game {
     if (T.override === 'accept' || T.override === 'deny') {
       pass = T.override === 'accept';
       why = pass ? 'The host says YES! ✔' : 'The host says NO! ✘';
-      if (!pick) this.ui.showRule('the HOST decides!');
+      if (!pick && !useGus) this.ui.showRule('the HOST decides!');
     } else if (useGus) {
       pass = gus.verdict === 'accept';
       why = pass ? 'GUS SAYS YES ✔' : 'GUS SAYS NO ✘';
@@ -530,20 +780,53 @@ export class Game {
       pass = !!res.pass; why = res.why;
     }
     this.ui.showWhy(pass ? 'ok' : 'no', why);
-    if (pass) { await this.accepted(T, { sayName }); return this.endTurn(T, 'accepted'); }
-    await this.denied(T, { sayName });
-    return this.endTurn(T, 'denied');
+    // rules judge: Gus agrees with the stamp in one line ("Rules are rules, pal.")
+    if (pick && !T.override) this.wait(0.6).then(() => { if (this.current === T) this.gk.outcomeLine(v, pass); });
+    // the partner of a pair turn: same rule (rules) or their own Gus verdict (ai); the host's call covers both
+    let partnerDone = null;
+    if (T.partner && pa) {
+      let ppass;
+      if (T.override === 'accept' || T.override === 'deny') ppass = T.override === 'accept';
+      else if (pick) ppass = !!pick.check(T.partner, ruleCtx()).pass;
+      else { const pr = await Promise.race([partnerP, this.wait(0.2).then(() => null)]); ppass = pr ? pr.verdict === 'accept' : pass; }
+      partnerDone = this.partnerVerdict(T, ppass);
+    }
+    if (pass) await this.accepted(T, { sayName });
+    else await this.denied(T, { sayName });
+    if (partnerDone) await Promise.race([partnerDone, this.wait(4)]);
+    return this.endTurn(T, pass ? 'accepted' : 'denied');
+  }
+
+  /** VIP pass (a real gift): straight in, no rule */
+  async vipIn(T, sayName) {
+    const { v } = T;
+    T.phase = 'verdict'; T.verdictShown = true;
+    this.gk.done();
+    this.ui.showRule(`${v.display} has a VIP PASS!`, '★ VIP ★');
+    this.ui.showWhy('vip', v.lastGift ? `Thank you for the ${v.lastGift}! 🎁` : 'Thank you for the gift! 🎁');
+    // gifts override the vibe check; Gus's gift line comes after the ACCEPTED stamp has cleared
+    if (v.lastGift) this.wait(1.8).then(() => { if (this.current === T) this.gk.giftLine(v, v.lastGift, 'vip'); });
+    const partnerDone = T.partner ? this.partnerVerdict(T, true) : null;   // a VIP's partner tags along (lucky!)
+    await this.accepted(T, { vip: true, sayName });
+    if (partnerDone) await Promise.race([partnerDone, this.wait(4)]);
+    return this.endTurn(T, 'accepted');
   }
 
   async accepted(T, { vip = false, sayName }) {
     const { v, actor: a } = T;
+    const rush = !!T.rush, fx = this.cfg.graphics.fxScale ?? 1;
     this.ui.hideBubble();
     this.ui.stamp(vip ? 'vip' : 'ok', vip ? 'VIP!' : 'ACCEPTED');
-    this.wait(2.8).then(() => this.ui.stampOut());
+    this.wait(rush ? 2.0 : 2.8).then(() => this.ui.stampOut());
     this.sound.stamp(); this.sound.ding();
     this.world.setDoor(1); this.sound.creak();
-    this.burst(V(0, 4.9, GATE_Z + 1.0), vip ? 260 : 170);
-    if (vip) { this.burst(V(-2.2, 5.8, GATE_Z + 0.6), 120, [0.4, 1, 0.3]); this.burst(V(2.2, 5.8, GATE_Z + 0.6), 120, [-0.4, 1, 0.3]); }
+    // confetti RAINS from above the arch (twice the old count), plus side cannons for VIPs
+    const n = Math.round((vip ? 520 : 340) * fx);
+    this.burst(V(-1.3, 6.6, GATE_Z + 0.7), n / 2, [0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.6 });
+    this.burst(V(1.3, 6.6, GATE_Z + 0.7), n / 2, [-0.25, 0.35, 0.5], { speed: 3.2, spread: 1.4, life: 3.6 });
+    if (vip) { this.burst(V(-2.2, 5.8, GATE_Z + 0.6), 120 * fx, [0.4, 1, 0.3]); this.burst(V(2.2, 5.8, GATE_Z + 0.6), 120 * fx, [-0.4, 1, 0.3]); }
+    // Gus is happy for them: a salute / thumbs-up (unless a gift effect is using him)
+    this.gk.cheer();
     // entry emote: a random hype emote (VIPs get a VIP one with crown + sparkle trail); walking off blends it out
     const crown = vip || this.crowned(v);
     const entry = this.emoteOn('entry') ? (crown ? randomEmote('vip') : randomEmote('hype')) : null;
@@ -552,44 +835,68 @@ export class Game {
     this.crowd('cheer', 3);
     await this.wait(0.55);
     this.sound.hussTriplet(); this.ui.hussWords(); a.expr = 'huss';
-    this.narrator.say(vip ? `VIP! Welcome to town, ${sayName}!` : `Accepted! Welcome to town, ${sayName}!`);
-    await this.wait(1.1);
+    this.narrator.say(rush ? (vip ? 'VIP!' : 'Accepted!') : vip ? `VIP! Welcome to town, ${sayName}!` : `Accepted! Welcome to town, ${sayName}!`);
+    await this.wait(rush ? 0.7 : 1.1);
     if (!entry) { a.twirl(0.8); a.expr = 'laugh'; }
-    await this.wait(1.4);
+    await this.wait(rush ? 0.6 : 1.4);
     // walk through the gate into the square
+    this.ui.hideRule();
+    await this.walkIn(v, a);
+    setTimeout(() => this.world.setDoor(0), 700);
+    this.sound.thud();
+  }
+  /** through the gate to a citizen spot (main visitor or a pair turn's partner) */
+  async walkIn(v, a) {
     a.lookCam = false; a.expr = 'smile';
     const slot = this.allocCitizenSlot(v);
-    this.ui.hideRule();
     await Promise.race([a.walkTo([V(0, 0, GATE_Z + 0.3), INSIDE], { speed: 1.9 }), this.wait(5)]);
     v.state = 'citizen'; this.citizens.push(v);
     this.ui.tagClass(a, v.vip ? 'citizen vip' : 'citizen');
+    this.ui.flashTag(a, 3);                     // their tag shows for a moment as they join the crowd
     this.trimCitizens();
     a.walkTo([slot.pos], { speed: 1.6, face: 0 }).then((ok) => { if (ok) a.act(this.partyOn ? 'dance' : 'idle'); });
-    setTimeout(() => this.world.setDoor(0), 700);
-    this.sound.thud();
   }
 
   async denied(T, { sayName }) {
     const { v, actor: a } = T;
+    const rush = !!T.rush;
     this.ui.hideBubble();
     this.ui.stamp('no', 'DENIED');
-    this.wait(2.4).then(() => this.ui.stampOut());
+    this.wait(rush ? 1.8 : 2.4).then(() => this.ui.stampOut());
     this.sound.stamp(); this.sound.buzzer();
     // denied: a sad / angry emote that keeps going while they are bounced out of town (mobile = survives the catapult)
     const sad = this.emoteOn('denied') ? randomEmote('sad') : null;
     if (sad) playEmote(a, sad, { loops: 3, mobile: true, intensity: 1 });
     else { a.expr = 'shocked'; a.act('surprised'); }
     this.crowd('pointLaugh', 2.5);
-    this.narrator.say(pickOne([`Denied! Bye bye, ${sayName}!`, `Denied! Off you go, ${sayName}!`, `Not today, ${sayName}!`]));
-    await this.wait(sad ? 1.5 : 1.1);
+    this.narrator.say(rush ? 'Denied!' : pickOne([`Denied! Bye bye, ${sayName}!`, `Denied! Off you go, ${sayName}!`, `Not today, ${sayName}!`]));
+    await this.wait(rush ? 0.9 : sad ? 1.5 : 1.1);
+    this.ui.hideRule();
+    await this.bounceOut(v, a);
+  }
+  async bounceOut(v, a) {
     a.expr = 'terrified'; a.lookCam = false;
     this.sound.boing(); this.sound.whoosh();
     const side = Math.random() < 0.5 ? -1 : 1;
-    this.ui.hideRule();
     await a.catapult(V(side * 10, 0, 3 + Math.random() * 3), { height: 6.5, dur: 1.55 });
     this.sound.thud();
     v.state = 'denied'; v.deniedAt = Date.now();
     this.removeActor(v);
+  }
+  /** a pair turn's second visitor: ✔ IN / ✘ OUT over their head, then the same walk-in / catapult, no extra stamp */
+  async partnerVerdict(T, pass) {
+    const p = T.partner, pa = T.partnerActor;
+    if (!p || !pa || pa.dead) return;
+    this.gifts.screen.pop(pa.headWorld(new THREE.Vector3(), 0.6), pass ? '✔ IN!' : '✘ OUT!', { color: pass ? '#5bf06a' : '#ff5a4a', size: 80, dur: 1.6, rot: pass ? -6 : 6 });
+    if (pass) {
+      playEmote(pa, this.crowned(p) ? randomEmote('vip') : randomEmote('hype'), { vip: this.crowned(p), keepCrown: this.crowned(p), sfx: false });
+      await this.wait(1.6);
+      await this.walkIn(p, pa);
+    } else {
+      playEmote(pa, randomEmote('sad'), { loops: 3, mobile: true, intensity: 1, sfx: false });
+      await this.wait(1.2);
+      await this.bounceOut(p, pa);
+    }
   }
 
   endTurn(T, how) {
@@ -610,6 +917,14 @@ export class Game {
       const a = this.actors.get(v.id);
       if (a) { a.lookCam = false; a.expr = 'sad'; this.removeActor(v, { walkOff: true }); }
     }
+    // a pair turn's partner who was never judged (host skip / gift step-aside) goes back to the front of the line
+    if (T.partner && T.partner.state === 'gate') {
+      const p = T.partner; p.state = 'queue'; this.queue.unshift(p);
+      const pa = this.actors.get(p.id); if (pa) { pa.slotTarget = null; this.ui.tag(pa, p.display, p.vip ? 'vip' : ''); }
+      this.layoutQueue();
+    }
+    if (this.tonight && this.tonight.left <= 0 && T.pick === this.tonight.pick) { this.tonight = null; this.showTonight(); }
+    if (this.queue.length + 1 <= this.cfg.timings.rushAt) this.ui.chip('rush', null);
     this.current = null; this.lastTurnEnd = this.clock;
     if (this.queue[0] && this.queue[0].vip) this.nextCallAt = Math.min(this.nextCallAt, this.clock + 1.5);
     this.nextCallAt = Math.max(this.nextCallAt, this.clock + 1.2);
@@ -654,9 +969,10 @@ export class Game {
   }
 
   // ── confetti (src/props.js makeConfetti, driven by the game clock) ──
-  burst(origin, count = 160, dir = [0, 1, 0.35]) {
-    const c = makeConfetti({ count, t0: this.clock, origin: origin.toArray(), dir, speed: 7, spread: 0.9, size: 3.2, life: 3.2, seed: Math.floor(Math.random() * 1e6) });
-    this.scene.add(c.root); this.confetti.push({ c, end: this.clock + 4.5 });
+  burst(origin, count = 160, dir = [0, 1, 0.35], { speed = 7, spread = 0.9, life = 3.2 } = {}) {
+    count *= this.cfg.graphics?.fxScale || 1;            // the "low" graphics preset throws less confetti
+    const c = makeConfetti({ count: Math.max(8, Math.round(count)), t0: this.clock, origin: origin.toArray(), dir, speed, spread, size: 3.2, life, seed: Math.floor(Math.random() * 1e6) });
+    this.scene.add(c.root); this.confetti.push({ c, end: this.clock + life + 1.3 });
   }
 
   // ═══════════════════════════════════════ per frame ═════════════════════════════════════════════════════════════
@@ -672,7 +988,8 @@ export class Game {
       this.waits = keep;
     }
     // call the next person
-    if (!this.current && !this.paused && this.queue.length && this.clock >= this.nextCallAt && this.clock - this.lastTurnEnd >= 1.0 && !this.gifts.holdsGate()) {
+    if (!this.current && !this.paused && this.queue.length && this.clock >= this.nextCallAt && this.clock - this.lastTurnEnd >= 1.0 && !this.gifts.holdsGate()
+      && !this.queue.slice(0, 2).some((q) => q.onStage)) {            // the next one is doing a gift gag out front: wait for them
       this.runTurn().catch((e) => { console.error('[overlay] turn failed', e); this.current = null; });
     }
     // party
@@ -687,6 +1004,10 @@ export class Game {
         this.queue.forEach((v) => { const a = this.actors.get(v.id); if (a && !a.path) { a.act('idle'); a.expr = 'smile'; } });
       }
     }
+    // ground spotlights (pulse; some follow their performer)
+    for (const h of this.spots) { if (h.follow && !h.follow.dead) h.ring.root.position.set(h.follow.pos.x, 0, h.follow.pos.z); h.ring.update(this.clock); }
+    // citizens stroll out into the empty square when nobody is in line
+    this.updateStrollers(dt);
     // ambient life in the square: someone waves / claps now and then
     this.ambientT -= dt;
     if (this.ambientT <= 0 && !this.partyOn) {
@@ -698,6 +1019,11 @@ export class Game {
           // idle emote (quiet: no sfx, slightly toned down); VIP citizens keep their crown
           playEmote(a, randomEmote(Math.random() < 0.5 ? 'happy' : 'silly'), { sfx: false, intensity: 0.85, vip: this.crowned(cv), keepCrown: this.crowned(cv) });
         } else { a.act(pickOne(['wave', 'clap', 'cheer', 'shrug'])); setTimeout(() => { if (a.action !== 'dance' && a.action !== 'dance2') a.act('idle'); }, 1800); }
+      }
+      // idle motion: a couple of others look around / bob, so a small crowd never stands frozen
+      for (const b of c.filter((x) => x !== a && x.action === 'idle' && !x.motion && !isEmoting(x)).sort(() => Math.random() - 0.5).slice(0, 2)) {
+        if (Math.random() < 0.6) b.faceYaw(rand(-0.55, 0.55)); else b.hop(0.12, 0.3);
+        setTimeout(() => { if (!b.dead && !b.path) b.faceYaw(0); }, 2600);
       }
     }
     if (this.pendingShares.length && this.clock - this.lastShareBanner > 8) this.flushShares();
@@ -715,10 +1041,49 @@ export class Game {
   }
   /** where the "+N more" sign goes */
   moreInfo() {
-    const shown = this.cfg.timings.maxQueueShown, extra = this.queue.length - shown;
-    if (extra <= 0) return null;
-    return { count: extra, at: this.slots[shown - 1].clone().add(V(0, 2.9, 0)) };
+    // (also returned with count 0: ui.js adds the queue tags its de-overlap pass had to hide)
+    const shown = Math.min(this.cfg.timings.maxQueueShown, this.queue.length, this.slots.length);
+    if (!shown) return null;
+    return { count: Math.max(0, this.queue.length - shown), at: this.slots[shown - 1].clone().add(V(0, 2.9, 0)) };
   }
+
+  // ── strollers: with an empty line, 2-3 citizens hop over the wall and wander the square (called back when a
+  //    turn starts, a gift effect needs the square or a party begins) ──
+  updateStrollers(dt) {
+    const calm = !this.current && !this.queue.length && !this.paused && !this.gifts.running && !this.gifts.holdsGate() && !this.partyOn;
+    for (const s of [...this.strollers]) {
+      if (s.a.dead || !this.actors.has(s.c.id)) { this.strollers = this.strollers.filter((x) => x !== s); s.c.onWall = false; continue; }
+      if (s.returning) continue;
+      if (!calm || this.clock >= s.until) { this.strollBack(s); continue; }
+      if (s.out && !s.a.path && !s.a.motion && this.clock >= s.next) {
+        s.next = this.clock + rand(2.2, 4);
+        if (Math.random() < 0.6) s.a.walkTo([V(rand(-2.3, 2.3), 0, rand(-3.4, -1.9))], { speed: 0.75 }).then((ok) => { if (ok && !s.returning) { s.a.act('idle'); s.a.faceYaw(rand(-0.4, 0.4)); } });
+        else { s.a.act(pickOne(['wave', 'cheer', 'clap', 'shrug'])); s.a.faceYaw(0); }
+      }
+    }
+    this.strollT -= dt;
+    if (!calm || this.strollT > 0 || this.strollers.length >= 3) return;
+    this.strollT = rand(2.5, 5);
+    const free = this.citizens.filter((c) => { const a = this.actors.get(c.id); return a && a.ready && !a.dead && !a.path && !a.motion && !c.onWall && !isEmoting(a); });
+    if (!free.length) return;
+    const c = pickOne(free), a = this.actors.get(c.id);
+    const s = { c, a, until: this.clock + rand(9, 14), next: this.clock + 1.2, out: false, returning: false };
+    this.strollers.push(s); c.onWall = true;
+    this.ui.flashTag(a, 2.6);
+    a.lookCam = true;
+    this.hopTo(a, V(rand(-2.2, 2.2), 0, rand(-3.3, -2.0)), 0.75, 2.4).then(() => { s.out = true; if (!s.returning) { a.act('wave'); a.faceYaw(0); } });
+  }
+  strollBack(s) {
+    s.returning = true;
+    const { c, a } = s;
+    const home = (this.citizenSlots.find((x) => x.used === c.id)?.pos || a.pos).clone();
+    a.stop();
+    this.hopTo(a, home, 0.7, 2.6).then(() => {
+      c.onWall = false; this.strollers = this.strollers.filter((x) => x !== s);
+      if (!a.dead) { a.faceYaw(0); a.act(this.partyOn ? 'dance' : 'idle'); }
+    });
+  }
+
 
   updatePrompt() {
     if (this.current) return;

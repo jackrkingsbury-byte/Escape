@@ -20,11 +20,14 @@ export const JUDGE = new THREE.Vector3(0, 0, -3.4);   // where the person stands
 export const GATE_HALF = 1.3;                   // half the door opening width
 export const LANTERN_COUNT = 12;
 export const TERRACE_H = 0.45;
-// the waiting line: a serpentine between velvet ropes (row A next to the gate, then B, then C), slots 1.05-1.2 m apart
+// the waiting line: a serpentine between velvet ropes (row A next to the gate, then B, then C). Phone-readability rules
+// (FIXER round 1): every slot stays within |x| <= 2.95 so a name tag never runs off the 9:16 frame, slots in a row are
+// 1.45 m apart so two 12-letter tags fit side by side, and row C is staggered half a slot against row B. The rows sit
+// close to the gate so the front of the line stays above TikTok's chat area (bottom third of the phone screen).
 export const QUEUE_SLOTS = [
-  [1.45, -2.2], [2.55, -2.2], [3.65, -2.2],
-  [3.65, -0.95], [2.45, -0.95], [1.25, -0.95], [0.05, -0.95], [-1.15, -0.95], [-2.35, -0.95], [-3.55, -0.95],
-  [-3.55, 0.3], [-2.35, 0.3], [-1.15, 0.3], [0.05, 0.3], [1.25, 0.3], [2.45, 0.3], [3.65, 0.3],
+  [1.5, -2.35], [2.95, -2.35],                                        // A: right of the gate path
+  [2.9, -1.3], [1.45, -1.3], [0, -1.3], [-1.45, -1.3], [-2.9, -1.3],  // B: right → left
+  [-2.175, -0.25], [-0.725, -0.25], [0.725, -0.25], [2.175, -0.25],  // C: left → right, staggered
 ].map(([x, z]) => new THREE.Vector3(x, 0, z));                  // step height of the citizens' terraces
 
 // ───────────────────────────────────────── small geometry helpers ─────────────────────────────────────────────────
@@ -287,10 +290,10 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
     B.add(M.metal, new THREE.SphereGeometry(0.07, 8, 6), { pos: [s * x, POLE_TOP + 0.04, POLE_Z], color: '#d9b45a' });
   }
   // ── velvet-rope barriers for the serpentine line (brass posts + red ropes)
-  const ropeRuns = [[0.75, 4.35, -1.58], [-4.25, 2.95, -0.33]];      // [x0, x1, z]
+  const ropeRuns = [[0.7, 2.3, -1.82], [-2.3, 3.4, -0.78]];      // [x0, x1, z] (open ends = the serpentine's turns)
   const ropeMat = new THREE.MeshStandardMaterial({ color: '#b3122e', roughness: 0.55 });
   for (const [x0, x1, z] of ropeRuns) {
-    const n = Math.round((x1 - x0) / 1.2);
+    const n = Math.max(1, Math.round((x1 - x0) / 1.2));
     let prev = null;
     for (let i = 0; i <= n; i++) {
       const x = x0 + (x1 - x0) * i / n;
@@ -311,8 +314,9 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const wireMat = new THREE.MeshBasicMaterial({ color: '#2a1e18' });
   const lanternSpots = [];
   // two wires per side on the span next to the gate (the outer span is off-screen in the 9:16 frame): 6 lanterns a side,
-  // all 12 visible. The lower wire hangs a little looser and its lanterns sit between the upper ones.
-  const wires = [{ y: POLE_TOP - 0.05, sag: 0.3, us: [0.17, 0.5, 0.83], row: 0 }, { y: POLE_TOP - 1.05, sag: 0.22, us: [0.2, 0.5, 0.8], row: 1 }];
+  // all 12 visible. The lower wire hangs a little looser and its lanterns sit between the upper ones. They bunch towards
+  // the gate (|x| <= 3.75) because the outer end of the span (x 4.35) is cut off by the 9:16 frame edge.
+  const wires = [{ y: POLE_TOP - 0.05, sag: 0.3, us: [0.07, 0.31, 0.55], row: 0 }, { y: POLE_TOP - 1.05, sag: 0.22, us: [0.19, 0.43, 0.62], row: 1 }];
   for (const s of [-1, 1]) for (const W of wires) {
     const a = new THREE.Vector3(s * poles[0], W.y, POLE_Z), b = new THREE.Vector3(s * poles[1], W.y, POLE_Z);
     const pts = []; for (let i = 0; i <= 16; i++) { const u = i / 16, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * W.sag; pts.push(p); }

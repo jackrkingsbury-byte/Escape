@@ -15,9 +15,9 @@
 // small bubble with the commenter's name (at most one every `minGap` s, one per viewer every `perUser` s).
 
 import { Narrator } from './audio.js';
-import { react as brainReact, giftReaction, standout, MOODS, cannedLine } from './brain.js';
+import { react as brainReact, giftReaction, standout, MOODS, cannedLine, ruleOutcomeLine } from './brain.js';
 import { cleanForDisplay, cleanForSpeech, hasProfanity } from './text.js';
-import { safeComment } from './safety.js';
+import { gateComment } from './safety.js';
 
 const MOOD_POP = {
   shocked: ['😱', '#ffd23f'], laughing: ['🤣', '#ffe06a'], disgusted: ['🤢', '#9be36b'], suspicious: ['🤨', '#d9c7ff'],
@@ -116,8 +116,8 @@ export class Gatekeeper {
 
   // ─────────────────────────────── the gate beats ───────────────────────────────
   /** the viewer's comment types out in the big bubble (with key clicks) while the narrator reads it */
-  typeComment(actor, who, text) {
-    return this.ui.typeBubble(actor, who, text, { onKey: (ch) => this.keyClick(ch) });
+  typeComment(actor, who, text, { maxSec = 0, censored = false } = {}) {
+    return this.ui.typeBubble(actor, who, text, { onKey: (ch) => this.keyClick(ch), maxSec, censored });
   }
   keyClick(ch) {
     const s = this.g.sound;
@@ -134,15 +134,46 @@ export class Gatekeeper {
     await Promise.race([Promise.all([reactionP, G.wait(minSec, T)]), G.wait(6, T), T ? T.decidedP : new Promise(() => {})]);
   }
 
-  /** Gus says his line: it types out in his bubble, his voice speaks it, his face + body react */
-  async speak(res, T) {
+  /**
+   * Gus says his line: it types out in his bubble, his voice speaks it, his face + body react.
+   * waitVoice true: resolves when typed AND spoken (min 2 s). waitVoice false: resolves when the line has typed
+   * (+ `beat` s), so the next card can come in while his last words are still being said; `lastSpoken` is the
+   * promise of his voice finishing (game.js lets the narrator start only after it).
+   */
+  async speak(res, T, { waitVoice = true, beat = 0.45 } = {}) {
     const a = this.guard, G = this.g;
-    if (!res || !res.reaction) { this.ui.hideGk(); return; }
+    if (!res || !res.reaction) { this.ui.hideGk(); this.lastSpoken = Promise.resolve(); return; }
     const typed = this.ui.gkType(a, res.reaction, { mood: res.mood, onKey: (ch) => this.keyClick(ch) });
     this.playMood(res.mood, res.doubleTake);
     const line = cleanForSpeech(res.reaction, 170);
     const spoken = this.voice ? this.voice.say(line) : G.wait(Narrator.estimate(line));
-    await Promise.race([Promise.all([typed, spoken, G.wait(2.0, T)]), G.wait(Narrator.estimate(line) + 5, T), T ? T.decidedP : new Promise(() => {})]);
+    // never wait on a voice forever (a stuck synth): the estimate + 4 s at most
+    this.lastSpoken = Promise.race([spoken, new Promise((r) => setTimeout(r, (Narrator.estimate(line) + 4) * 1000))]);
+    const stop = T ? T.decidedP : new Promise(() => {});
+    if (waitVoice) await Promise.race([Promise.all([typed, spoken, G.wait(2.0, T)]), G.wait(Narrator.estimate(line) + 5, T), stop]);
+    else await Promise.race([typed.then(() => G.wait(beat, T)), G.wait(8, T), stop]);
+  }
+
+  /** judge "rules": after the stamp, Gus agrees with the town rule in one line ("Rules are rules, pal.") */
+  outcomeLine(v, pass) {
+    const r = ruleOutcomeLine({ pass, name: v?.display || '' });
+    this.ui.gkType(this.guard, r.reaction, { mood: r.mood, onKey: (ch) => this.keyClick(ch) });
+    if (this.voice) this.voice.say(cleanForSpeech(r.reaction, 120));
+    this.g.wait(3.4).then(() => { if (this.ui.gkText === r.reaction) this.ui.hideGk(); });
+  }
+  /** ACCEPTED: Gus is happy for them: a salute or a victory thumbs-up, grinning (skipped while a gift effect uses him) */
+  cheer() {
+    const a = this.guard, gifts = this.g.gifts;
+    if (!a || a.dead || gifts.running) return;
+    const tok = ++this.moodTok;
+    try { this.emoteH?.stop?.(); } catch { /* ignore */ }
+    a.lookCam = true; a.expr = 'grin';
+    this.emoteH = gifts.emote(a, Math.random() < 0.5 ? 'salute' : 'victory', { loops: 1, sfx: false });
+    this.g.wait(2.6).then(() => {
+      if (tok !== this.moodTok || gifts.running) return;
+      try { this.emoteH?.stop?.(); } catch { /* ignore */ }
+      this.emoteH = null; gifts.guardIdle();
+    });
   }
 
   /** a quick gift reaction in Gus's bubble (gifts override the vibe check: a Rose means ACCEPTED, no matter what) */
@@ -156,6 +187,8 @@ export class Gatekeeper {
   }
 
   done() { this.ui.hideGk(); this.ui.unsideBubble(); }
+  /** hush: the host decided / skipped, or a gift effect took the gate — Gus stops mid-sentence and his bubble goes */
+  hush() { try { this.voice && this.voice.stop(); } catch { /* sound off */ } this.done(); }
 
   // ─────────────────────────────── face + body ───────────────────────────────
   playMood(mood, doubleTake = false) {
@@ -221,7 +254,8 @@ export class Gatekeeper {
     const G = this.g, a = this.guard;
     this.blurting = true;
     try {
-      const quote = `${v.display}: ${safeComment(text, 60)}`;
+      // hidden by the censor (swears / bait / self-harm) or masked (personal info, handles): never shown verbatim
+      const quote = `${v.display}: ${gateComment(text, { max: 60 }).display}`;
       this.ui.gkThink(a, quote);
       const res = await this.request('blurt', v, text, { judge: 'rules' });
       if (G.current || G.gifts.holdsGate()) { this.ui.hideGk(); return; }      // someone stepped up meanwhile
@@ -229,7 +263,8 @@ export class Gatekeeper {
       this.playMood(res.mood, false);
       if (this.blurtCfg.speak && this.voice) this.voice.say(cleanForSpeech(res.reaction, 140));
       await G.wait(Math.max(3.4, Narrator.estimate(res.reaction) + 1.2));
-      if (!G.current || G.current.phase === 'walk') this.ui.hideGk();
+      // only take down OUR bubble (a gift may have put Gus's "A ROSE?!" line up meanwhile)
+      if ((!G.current || G.current.phase === 'walk') && this.ui.gkText === res.reaction) this.ui.hideGk();
     } finally { this.blurting = false; }
   }
 }

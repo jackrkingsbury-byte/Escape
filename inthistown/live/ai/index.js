@@ -20,7 +20,7 @@ import { createClaudeEngine, DEFAULT_MODEL, MalformedReply, Anthropic } from './
 
 // USD per million tokens (estimates for the console; the Anthropic Console shows the real bill)
 const PRICES = [
-  ['claude-opus-5-5', { in: 4, out: 20, write: 5, read: 0.4 }],
+  ['claude-opus-5-5', { in: 4, out: 20, write: 5, read: 0.2 }],
   ['claude-sonnet-5-5', { in: 2, out: 10, write: 2.5, read: 0.1 }],
   ['claude-haiku-5-5', { in: 0.1, out: 0.5, write: 0.125, read: 0.01 }],
   ['claude-opus', { in: 5, out: 25, write: 6.25, read: 0.5 }],
@@ -182,7 +182,12 @@ export class ReactionService {
     else result = await this._claude(req, judge, flags);
 
     // final safety net for BOTH engines
-    if (!checkOutput(result.reaction, { comment: req.text, flags }).ok) result = { ...result, reaction: cannedLine(), filtered: true };
+    if (!checkOutput(result.reaction, { comment: req.text, flags }).ok) {
+      // a Claude reply that fails the check is swapped for the built-in brain's answer to the same comment (it has
+      // dedicated lines for bait/injection, with a deny); a built-in line that somehow fails gets a canned line
+      const b = result.engine === 'claude' ? this._builtin(req, judge, 'Claude reply failed the safety check') : null;
+      result = b && checkOutput(b.reaction, { comment: req.text, flags }).ok ? { ...b, filtered: true } : { ...result, reaction: cannedLine(), filtered: true };
+    }
     if (result.reason && !checkOutput(result.reason, { comment: req.text, flags }).ok) result = { ...result, reason: cannedReason(result.verdict), filtered: true };
     if (!MOODS.includes(result.mood)) result.mood = 'suspicious';
     if (req.kind === 'blurt') result = { ...result, verdict: 'none', reason: '' };

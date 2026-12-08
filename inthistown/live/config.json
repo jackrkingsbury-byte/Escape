@@ -21,7 +21,15 @@
     "firstCallDelay": 2.5,
     "maxQueueShown": 8,
     "maxCitizensShown": 24,
-    "rejoinCooldown": 20
+    "rejoinCooldown": 20,
+    "ruleHold": 1.8,
+    "checkBeat": 0.8,
+    "rushAt": 6,
+    "rushTypeMax": 1.5,
+    "rushTurnMin": 9,
+    "rushTurnMax": 10,
+    "pairAt": 12,
+    "tonightTurns": 4
   },
 
   "gifts": {
@@ -108,6 +116,7 @@
   },
 
   "graphics": {
+    "preset": "high",
     "maxPixelRatio": 1,
     "renderScale": 1,
     "shadows": true,
@@ -117,10 +126,13 @@
 
   "overlay": {
     "showHelp": true,
-    "title": "IN THIS TOWN… HUSS! HUSS!"
+    "title": "IN THIS TOWN… HUSS! HUSS!",
+    "safeTop": 150,
+    "safeBottom": 1340,
+    "helpSeconds": 3.6
   },
 
-  "judge": "auto",
+  "judge": "ai",
 
   "ai": {
     "_readme": "Gus the gatekeeper (README 'AI reactions'). provider: \"builtin\" = free offline brain, \"claude\" = Anthropic API (sign in once with `ant auth login`, or put ANTHROPIC_API_KEY in live/.env, NEVER in this file). judge (above): auto | ai | rules | mix. Cheaper models: claude-sonnet-5-5 or claude-haiku-5-5.",

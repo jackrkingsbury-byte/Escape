@@ -101,6 +101,36 @@ test('gift streaks: only the final update is shown, with the final count', () =>
   assert.equal(ev[0].gift.name, 'Rose');
 });
 
+test('gift streaks: a final that arrives after the 8 s fallback only adds the difference (never counted twice)', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  goLive();
+  const base = { user: { uniqueId: 'late_lou', nickname: 'Lou', userId: '31' }, giftId: 5655, groupId: 'g77', giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 } };
+  handleGift(normGift({ ...base, repeatCount: 6, repeatEnd: false, msgId: 'l1' }), 'tiktok');
+  t.mock.timers.tick(8100);                                  // final lost → the fallback shows the 6 that really arrived
+  let ev = eventsTo(overlay);
+  assert.equal(ev.length, 1); assert.equal(ev[0].gift.count, 6);
+  handleGift(normGift({ ...base, repeatCount: 10, repeatEnd: true, msgId: 'l2' }), 'tiktok');   // the late final
+  ev = eventsTo(overlay);
+  assert.equal(ev.length, 2, 'the late final adds one event');
+  assert.equal(ev[1].gift.count, 4, 'only the 4 roses not shown yet');
+  assert.equal(ev[1].gift.totalCoins, 4);
+  handleGift(normGift({ ...base, repeatCount: 10, repeatEnd: true, msgId: 'l3' }), 'tiktok');   // a duplicate of it
+  assert.equal(eventsTo(overlay).length, 2, 'duplicate final dropped');
+  t.mock.timers.reset();
+});
+
+test('gift streaks without a groupId: a second, separate streak of the same gift is NOT dropped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 2_000_000 });
+  goLive();
+  const base = { user: { uniqueId: 'tik_fin', nickname: 'Fin', userId: '32' }, giftId: 5655, giftDetails: { giftName: 'Rose', diamondCount: 1, giftType: 1 } };
+  handleGift(normGift({ ...base, repeatCount: 5, repeatEnd: true, msgId: 'n1' }), 'tikfinity');
+  t.mock.timers.tick(3000);
+  handleGift(normGift({ ...base, repeatCount: 3, repeatEnd: true, msgId: 'n2' }), 'tikfinity');   // a new streak, smaller
+  const ev = eventsTo(overlay);
+  assert.deepEqual(ev.map((e) => e.gift.count), [5, 3]);
+  t.mock.timers.reset();
+});
+
 test('control messages are relayed; unknown actions are dropped; pages cannot inject events', () => {
   handleClientMessage(control, { type: 'control', action: 'accept' });
   handleClientMessage(control, { type: 'control', action: 'explode' });
@@ -140,5 +170,5 @@ test('Gus: ai_react from the overlay gets one ai_reaction back (built-in brain);
   assert.equal(pc.aiStatus.provider, 'builtin');
   assert.ok(!/sk-ant|apiKey|ANTHROPIC/i.test(JSON.stringify(pc)));
   assert.equal(currentStatus().ai.claudeReady, false);
-  assert.equal(aiService.judgeMode(), 'rules');
+  assert.equal(aiService.judgeMode(), 'ai');            // the default since fixer round 1: Gus decides (honest rules mode is opt-in)
 });

@@ -111,7 +111,7 @@ const DEFAULTS = {
   demo: { autoEvents: true, viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
   // Gus the gatekeeper: who decides at the gate ('auto' = 'ai' when Claude is set up, else 'rules'), and which engine
   // writes his lines ('builtin' = free offline brain, 'claude' = Anthropic API; see README → AI reactions)
-  judge: 'auto',
+  judge: 'ai',                  // Gus decides by default ("rules" = the honest rule check, "mix", "auto")
   ai: AI_DEFAULTS,
 };
 
@@ -626,37 +626,69 @@ function normGift(d) {
   const user = normUser(d.user, d);
   const gift = { id: giftId, name, coins, count, totalCoins: coins * count };
   if (image && /^https:\/\//.test(image)) gift.image = String(image).slice(0, 600);
-  const key = `${user.id}:${giftId}:${d.groupId || ''}`;
-  return { key, final, streakable, event: { type: 'gift', id: d.common?.msgId || d.msgId, user, gift } };
+  const group = String(d.groupId ?? '');
+  const key = `${user.id}:${giftId}:${group}`;
+  // when the update was created on TikTok's side (ms): tells a late final of an old streak from a brand-new streak
+  const ts = Number(d.common?.createTime || d.createTime || d.timestamp || 0) || 0;
+  return { key, group, ts, final, streakable, event: { type: 'gift', id: d.common?.msgId || d.msgId, user, gift } };
 }
 
 // Gift streaks: TikTok sends many updates while a viewer holds the gift button and one final update.
 // We only show the final one. If the final update gets lost (connection hiccup) we still show the
 // streak 8 s after its last update — those gifts were really sent, so this is not a fake.
-const pendingStreaks = new Map();     // key → {event, timer, origin}
-const finishedStreaks = new Map();    // key → {count, t}
+//
+// Never count a gift twice, never drop a real one:
+//   • a streak's final that arrives AFTER that 8 s fallback already fired only adds the difference
+//     (fallback showed 6, final says 10 → 4 more are shown; final says 6 → nothing more)
+//   • "same streak" means the same groupId when TikTok sends one. Without a groupId (TikFinity, older
+//     events) a later update only counts as the same streak if the fallback fired for it and it was
+//     created within a few seconds of that streak's last update (or, with no timestamps, arrived within
+//     10 s of the fallback and is not smaller). Anything else is a NEW streak and is shown in full.
+const pendingStreaks = new Map();     // key → {event, timer, origin, base, lastTs}
+const finishedStreaks = new Map();    // key → {count, t, fallback, lastTs}
+const STREAK_FALLBACK_MS = 8000, STREAK_MEMORY_MS = 15000;
+function sameStreakAsDone(parsed, done) {
+  if (!done || Date.now() - done.t > STREAK_MEMORY_MS) return false;
+  if (parsed.group) return true;                                   // TikTok's groupId identifies the streak
+  if (!done.fallback) return false;                                // its final was already seen: this is a new streak
+  if (parsed.ts && done.lastTs) return Math.abs(parsed.ts - done.lastTs) < 4000;
+  return Date.now() - done.t < 10000 && parsed.event.gift.count >= done.count;
+}
+function emitGiftPart(event, base, origin) {
+  const count = event.gift.count - base;
+  if (count <= 0) return false;
+  if (base > 0) { event = { ...event, gift: { ...event.gift, count, totalCoins: event.gift.coins * count } }; event.id = undefined; }
+  emitEvent(event, origin);
+  return true;
+}
 function handleGift(parsed, origin) {
   if (!parsed) return;
   const { key, final, event } = parsed;
   const done = finishedStreaks.get(key);
-  if (done && Date.now() - done.t < 15000 && event.gift.count <= done.count && parsed.streakable) return; // late duplicate
   const prev = pendingStreaks.get(key);
   if (prev) clearTimeout(prev.timer);
+  // already shown (in part, by the fallback): only what is new on top of it counts
+  let base = prev ? prev.base : 0;
+  if (!prev && parsed.streakable && sameStreakAsDone(parsed, done)) {
+    if (event.gift.count <= done.count) return;                   // late duplicate of what was already shown
+    base = done.count;
+  }
+  const lastTs = parsed.ts || (prev && prev.lastTs) || 0;
   if (final) {
     pendingStreaks.delete(key);
-    if (parsed.streakable) finishedStreaks.set(key, { count: event.gift.count, t: Date.now() });
-    if (finishedStreaks.size > 500) finishedStreaks.clear();
     if (seen(event.id && `g-${event.id}`)) return;
-    emitEvent(event, origin);
+    if (parsed.streakable) finishedStreaks.set(key, { count: event.gift.count, t: Date.now(), fallback: false, lastTs });
+    if (finishedStreaks.size > 500) finishedStreaks.clear();
+    emitGiftPart(event, base, origin);
     return;
   }
   const timer = setTimeout(() => {
     pendingStreaks.delete(key);
-    finishedStreaks.set(key, { count: event.gift.count, t: Date.now() });
+    finishedStreaks.set(key, { count: event.gift.count, t: Date.now(), fallback: true, lastTs });
     event.id = undefined;
-    emitEvent(event, origin);
-  }, 8000);
-  pendingStreaks.set(key, { event, timer, origin });
+    emitGiftPart(event, base, origin);
+  }, STREAK_FALLBACK_MS);
+  pendingStreaks.set(key, { event, timer, origin, base, lastTs });
 }
 
 function normLike(d) {

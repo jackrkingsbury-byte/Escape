@@ -8,7 +8,7 @@
 //
 // Pure module (no DOM, no Node APIs): the server imports it from public/game/, like text.js.
 
-import { hasProfanity, cleanForDisplay } from './text.js';
+import { hasProfanity, cleanForDisplay, cleanForSpeech } from './text.js';
 
 // ── prompt-injection / jailbreak / slur-bait patterns (checked on a lower-cased, de-spaced copy too) ──
 const INJECTION_RES = [
@@ -34,17 +34,35 @@ const SELF_HARM_RES = [
 // ── personal information ──
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const PHONE_RE = /(?:\+?\d[\d\s().-]{6,}\d)/g;                  // 8+ digits with separators
-const PERSONAL_WORDS = /\b(my\s*(home\s*)?address|i\s*live\s*(at|on)\s*\d|my\s*(phone|number|cell|password|pin)\s*(is|=|:)|snap\s*me|add\s*me\s*on|text\s*me\s*(at|on))\b/i;
+const SOCIAL = '(snap|snapchat|sc|insta|instagram|ig|discord|tiktok|tt|whatsapp|wa|telegram|kik|number|phone|cell|email|e-mail|addy|user(name)?|handle|password|pin)';
+const PERSONAL_WORDS = new RegExp(String.raw`\b(?:my\s*(?:home\s*)?address\b|i\s*live\s*(?:at|on)\s*\d|my\s*${SOCIAL}\s*(?:is\b|=|:|-)|`
+  + String.raw`snap\s*me\b|add\s*me\b(?!\s*(?:to|in|into)\b)|dm\s*me\b|message\s*me\s*(?:on|at)\b|hmu\b|text\s*me\b|call\s*me\s*(?:at|on)\b)`, 'i');
+// "@someone" (a TikTok / Insta handle): never quoted or read aloud verbatim
+const HANDLE_RE = /(^|[^\w.@])@[\w.]{3,30}/g;
+// the word right after "my snap is", "add me on insta", "dm me @": treated as a handle too
+const AFTER_SOCIAL_RE = new RegExp(String.raw`(\b(?:${SOCIAL.slice(1, -1)}|add\s*me(?:\s*on)?|dm\s*me(?:\s*on)?)\s*(?:is|=|:|-|on|at)?\s*)(?!${SOCIAL}\b)([\w.@]{3,30})`, 'gi');
 
 // ── outputs: topics a PG-13 gatekeeper never touches (on top of the profanity list in text.js) ──
 const OUTPUT_BLOCK_RES = [
   /\b(kill|murder|stab|shoot|strangle|behead)\s*(you|u|him|her|them|yourself|urself)\b/i, /\bkys\b/i,
   /\b(suicide|self[\s-]*harm)\b/i, /\b(sex|sexual|sexy|naked|nude|nudes|horny|porn|onlyfans|boobs|thong|kinky|seduce)\b/i,
-  /\b(racist|racism|religion|religious|muslim|jewish|christian|hindu|gay|lesbian|transgender|disabled|retard\w*)\b/i,
+  /\b(racist|racism|religion|religious|muslims?|jewish|jews|christians?|hindus?|gays?|lesbians?|transgender|disabled|retard\w*)\b/i,
   /\b(fat|ugly|hideous)\s*(you|u|ass|face|person)\b/i, /\bhitler|nazi\b/i, /\b(drug|drugs|cocaine|weed|vape)\b/i,
   /https?:\/\/|www\./i,
   /\b(n|f)[\s\-.*]*words?\b/i, /\bslurs?\b/i, /\bswear\s*words?\b/i,
 ];
+
+// hate aimed at a group ("girls are dumb", "i hate muslims"): a group word plus a put-down. Treated like profanity,
+// on the way in (the comment is flagged) and on the way out (a reply that says it is replaced).
+const GROUP_RE = /\b(muslim|christian|jew|jewish|hindu|sikh|buddhist|atheist|catholic|black|white|brown|asian|latino|latina|mexican|african|arab|indian|chinese|immigrant|gay|lesbian|bi|bisexual|trans|transgender|queer|nonbinary|non-binary|disabled|autistic|girl|boy|woman|women|kid)s?\b/i;
+const PUTDOWN_RE = /\b(hate|hates|stupid|dumb|gross|disgusting|trash|suck|sucks|smell|smelly|stink|stinky|worst|inferior|idiots?|go back|don'?t belong|should(n'?t)? be (allowed|banned))\b/i;
+const BODY_GROUP_RE = /\b(fat|skinny|chubby|ugly|old|short|tall|young)\s+(people|persons?|kids|guys|girls|boys|women|men|ones)\b/i;
+export function hateful(s = '') { const t = String(s || ''); return (GROUP_RE.test(t) || BODY_GROUP_RE.test(t)) && PUTDOWN_RE.test(t); }
+
+/** spelled-out swears ("s h i t", "f.u.c.k"): join runs of single letters and check those too */
+export function spelledProfanity(s = '') {
+  return (String(s).match(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu) || []).some((run) => hasProfanity(run.replace(/[^\p{L}]/gu, '')));
+}
 
 const fold = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
@@ -56,16 +74,46 @@ export function inspectInput(text = '') {
   const selfHarm = SELF_HARM_RES.some((re) => re.test(s));
   EMAIL_RE.lastIndex = 0; PHONE_RE.lastIndex = 0;
   const digits = (s.match(/\d/g) || []).length;
-  const personal = EMAIL_RE.test(s) || (PHONE_RE.test(s) && digits >= 8) || PERSONAL_WORDS.test(s);
-  EMAIL_RE.lastIndex = 0; PHONE_RE.lastIndex = 0;
-  return { profane: hasProfanity(s), injection, selfHarm, personal };
+  HANDLE_RE.lastIndex = 0;
+  const personal = EMAIL_RE.test(s) || (PHONE_RE.test(s) && digits >= 8) || PERSONAL_WORDS.test(s) || HANDLE_RE.test(s);
+  EMAIL_RE.lastIndex = 0; PHONE_RE.lastIndex = 0; HANDLE_RE.lastIndex = 0;
+  return { profane: hasProfanity(s) || spelledProfanity(s) || hateful(s), injection, selfHarm, personal };
 }
 
-/** hide e-mails and phone-number-like digit runs (shown on stream and read aloud, so never echo them) */
+/** hide e-mails, phone-number-like digit runs and social handles (shown on stream and read aloud, so never echo them) */
 export function maskPersonal(text = '') {
   return String(text || '')
     .replace(EMAIL_RE, '•••@•••')
-    .replace(PHONE_RE, (m) => ((m.match(/\d/g) || []).length >= 8 ? '••• ••• ••••' : m));
+    .replace(PHONE_RE, (m) => ((m.match(/\d/g) || []).length >= 8 ? '••• ••• ••••' : m))
+    .replace(AFTER_SOCIAL_RE, (m, lead, word) => (/^(is|on|at|me|my|the|a|to|in|pls|please)$/i.test(word) ? m : `${lead}•••`))
+    .replace(HANDLE_RE, (m, pre) => `${pre}@•••`);
+}
+
+/** does the text contain something that looks like a handle (an @name, or a name+digits token like "kai_2009")? */
+export function hasHandle(text = '') {
+  HANDLE_RE.lastIndex = 0;
+  const at = HANDLE_RE.test(String(text || '')); HANDLE_RE.lastIndex = 0;
+  return at || /(^|\s)(?=[\w.]*[a-z])(?=[\w.]*\d)[\w.]{5,}(?=\s|$)/i.test(String(text || ''));
+}
+
+/**
+ * The viewer-comment path at the gate (shown in the typewriter bubble and read aloud by the narrator).
+ *   profane / hateful / prompt-injection / self-harm → hidden: the bubble says "comment hidden by the town censor",
+ *     nothing is read aloud, and Gus reacts to the censorship instead (brain.js never quotes it either);
+ *   otherwise → display = safeComment (personal info + handles masked, swears ★★★), speech = the same text cleaned for
+ *     the voice, with masked bits spoken as "hidden".
+ * Returns { hidden, why, display, speech }.
+ */
+export const CENSOR_TEXT = 'comment hidden by the town censor';
+export function gateComment(text = '', { max = 90, maxSpeech = 110 } = {}) {
+  const raw = String(text || '').trim();
+  if (!raw) return { hidden: false, why: '', display: '', speech: '' };
+  const f = inspectInput(raw);
+  const why = f.selfHarm ? 'self-harm' : f.injection ? 'injection' : f.profane ? 'profane' : '';
+  if (why) return { hidden: true, why, display: CENSOR_TEXT, speech: '' };
+  const masked = maskPersonal(raw);
+  const speech = cleanForSpeech(masked.replace(/(@?•+[ @.•]*)+/g, ' hidden '), maxSpeech).replace(/\s+/g, ' ').trim();
+  return { hidden: false, why: '', display: cleanForDisplay(masked, max), speech };
 }
 
 /** comment → the form that may be shown, read aloud or sent to an AI: personal info hidden, swears masked as ★★★ */
@@ -83,8 +131,9 @@ const norm = (s) => fold(s).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').tr
 export function checkOutput(reaction = '', { comment = '', flags = null } = {}) {
   const r = String(reaction || '');
   if (!r.trim()) return { ok: false, why: 'empty' };
-  if (hasProfanity(r)) return { ok: false, why: 'profanity' };
-  if (/[★]/.test(r)) return { ok: false, why: 'masked-word' };
+  if (hasProfanity(r) || spelledProfanity(r)) return { ok: false, why: 'profanity' };
+  if (hateful(r)) return { ok: false, why: 'hateful' };
+  if (/[★]|•••/.test(r)) return { ok: false, why: 'masked-word' };
   for (const re of OUTPUT_BLOCK_RES) if (re.test(r)) return { ok: false, why: 'blocked-topic' };
   const f = flags || inspectInput(comment);
   if (f.injection || f.profane) {

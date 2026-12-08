@@ -40,7 +40,7 @@ const PORT = 8799;
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({
   tiktokUsername: '', port: PORT, lanAccess: false, judge: 'ai', demo: { autoEvents: false },
-  timings: { turnMin: 400, turnMax: 400, firstCallDelay: 400, maxQueueShown: 8 },
+  timings: { turnMin: 400, turnMax: 400, firstCallDelay: 400, maxQueueShown: 8, rushAt: 50 },   // no RUSH mode: it skips the thinking beat we want to shoot
   ai: { provider: 'builtin', blurts: { enabled: true, minGap: 3, perUser: 5, minScore: 1, speak: false } },
 }));
 const srv = spawn(process.execPath, ['server.js', '--config', cfgFile, '--demo'], { cwd: LIVE, stdio: ['ignore', 'pipe', 'pipe'] });

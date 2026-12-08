@@ -177,9 +177,13 @@ class Pool {
 export class Particles {
   constructor(scene, camera) {
     this.camera = camera; this.pools = {};
+    this.scale = 1;              // config graphics.fxScale: the "low" preset keeps ~half of all particles
     for (const k of Object.keys(KINDS)) this.pools[k] = new Pool(scene, k);
   }
-  spawn(kind, o) { return this.pools[kind].spawn(o); }
+  spawn(kind, o) {
+    if (this.scale < 1 && Math.random() > this.scale) return null;      // thinned out on weak machines
+    return this.pools[kind].spawn(o);
+  }
   update(dt) { const q = this.camera.quaternion; for (const p of Object.values(this.pools)) p.update(dt, q); }
   clear() { for (const p of Object.values(this.pools)) p.clear(); }
   count() { let n = 0; for (const p of Object.values(this.pools)) n += p.list.length; return n; }
@@ -435,6 +439,30 @@ export function makeStatue(spec, label, { scale = 1.3, cosmic = false, pose = 'c
 }
 
 /** big bouncy "GG" letters (a camera-facing sprite pair) */
+/**
+ * A ground spotlight for a performer: a glowing ring on the cobbles + a soft additive light cone from above.
+ * Returns { root, update(t), dispose() }. Placed by game.js / gifts.js at the performer's feet.
+ */
+export function makeSpotRing({ color = '#fff2b0', radius = 0.95, coneH = 6.5 } = {}) {
+  const root = new THREE.Group();
+  const col = new THREE.Color(color);
+  const ringMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.82, radius, 48), ringMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
+  const poolMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(radius * 0.82, 40), poolMat);
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.025; root.add(pool);
+  const coneMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.18, radius * 0.95, coneH, 32, 1, true), coneMat);
+  cone.position.y = coneH / 2; root.add(cone);
+  root.renderOrder = 5;
+  return {
+    root,
+    update(t) { const k = 0.85 + Math.sin(t * 6) * 0.15; ringMat.opacity = 0.85 * k; ring.scale.setScalar(1 + Math.sin(t * 3) * 0.04); },
+    dispose() { root.removeFromParent(); for (const m of [ring, pool, cone]) { m.geometry.dispose(); m.material.dispose(); } },
+  };
+}
+
 export function makeGG() {
   const g = new THREE.Group(); g.name = 'GG';
   const cols = ['#ffd23f', '#3ee0c8'];
@@ -456,14 +484,15 @@ const CSS = `
 .gfxHead { position:absolute; left:50%; z-index:45; text-align:center; white-space:nowrap; transform:translate(-50%,-50%) scale(0); font:150px/0.95 var(--title); color:#ff2a2a;
   -webkit-text-stroke:16px #fff3d6; paint-order:stroke fill; text-shadow:0 10px 0 rgba(0,0,0,.45); letter-spacing:3px; }
 .gfxHead small { display:block; font:900 54px/1.1 var(--body); color:#fff; -webkit-text-stroke:9px #2a160a; margin-top:10px; letter-spacing:1px; }
-.gfxHead.in { animation: gfxHeadIn .45s cubic-bezier(.2,1.8,.4,1) forwards; }
-.gfxHead.blink { animation: gfxHeadIn .45s cubic-bezier(.2,1.8,.4,1) forwards, gfxBlink .32s steps(2) .45s infinite; }
-.gfxHead.out { transition: transform .3s ease-in, opacity .3s; transform:translate(-50%,-50%) scale(1.4) !important; opacity:0; }
+.gfxHead.in { animation: gfxHeadIn .42s ease-out forwards; }
+.gfxHead.blink { animation: gfxHeadIn .42s ease-out forwards, gfxBlink .32s steps(2) .45s infinite; }
+.gfxHead.out { transition: transform .3s ease-in, opacity .3s; transform:translate(-50%,-50%) scale(var(--s1,1.4)) !important; opacity:0; }
 .gfxHead.gold { color:#ffd23f; -webkit-text-stroke-color:#2a160a; }
 .gfxHead.green { color:#5bf06a; -webkit-text-stroke-color:#103a14; }
 .gfxHead.pink { color:#ff4fa3; -webkit-text-stroke-color:#fff3d6; }
 .gfxHead.cosmic { color:#ffe7ff; -webkit-text-stroke-color:#4a1aa8; text-shadow:0 0 30px #b98cff, 0 10px 0 rgba(0,0,0,.45); }
-@keyframes gfxHeadIn { from { transform:translate(-50%,-50%) scale(3) rotate(-8deg); opacity:0 } to { transform:translate(-50%,-50%) scale(1) rotate(-3deg); opacity:1 } }
+@keyframes gfxHeadIn { 0% { transform:translate(-50%,-50%) scale(var(--s0,1.7)) rotate(-8deg); opacity:0 } 55% { transform:translate(-50%,-50%) scale(1.05) rotate(-3deg); opacity:1 }
+  100% { transform:translate(-50%,-50%) scale(1) rotate(-3deg); opacity:1 } }
 @keyframes gfxBlink { 50% { color:#ffd23f } }
 .gfxCount { position:absolute; left:50%; top:1010px; z-index:45; transform:translate(-50%,-50%) scale(0); font:420px/1 var(--title); color:#fff; -webkit-text-stroke:22px #c40f1f; paint-order:stroke fill;
   text-shadow:0 14px 0 rgba(0,0,0,.4); animation: gfxCount .62s cubic-bezier(.2,1.6,.4,1) forwards; }
@@ -478,6 +507,8 @@ const CSS = `
 #gfxNext div b { color:#ffd23f; }
 #gfxNext div.nuke { border-color:#ff4545; } #gfxNext div.nuke b { color:#ff7a7a; }
 @keyframes gfxChip { from { transform:scale(0) } to { transform:scale(1) } }
+#dock #gfxNext { position:static; flex-direction:row; flex-wrap:wrap; justify-content:center; }
+#dock #gfxNext:empty { display:none; }
 .banner.nuke { background: repeating-linear-gradient(-45deg, #ffd23f 0 30px, #1d1b22 30px 60px); color:#fff; }
 .banner.nuke .big, .banner.nuke .small { -webkit-text-stroke: 9px #1d1b22; paint-order: stroke fill; }
 .banner.nuke .small { -webkit-text-stroke-width: 7px; }
@@ -486,7 +517,7 @@ const CSS = `
 .banner.galaxy { background: linear-gradient(90deg, #1b0b4a, #5a1fa8, #0d1f6b); color:#ffe7ff; box-shadow: 0 0 40px #b98cff, 0 12px 0 rgba(0,0,0,.35); }
 .banner.galaxy .big { -webkit-text-stroke: 9px #2a0a6a; paint-order: stroke fill; }
 .banner.host { background: linear-gradient(#cfd6e6, #8e9ab5); color:#1d2233; width: 860px; }
-.banner.host .big::before { content: "HOST · "; color:#c0392b; }
+.banner.host .big { color:#7a1f16; }   /* the text itself says "HOST · … TEST" (gifts.js hostTest) */
 .tag.crown::after { content: " 👑"; }
 .tag.party-host::before { content: "🎉 PARTY HOST "; }
 .tag.millionaire::before { content: "💰 "; }
@@ -507,11 +538,24 @@ export class ScreenFx {
   /** giant headline (NUKE INCOMING…). Returns a handle with .out() */
   headline(text, small = '', { cls = '', top = 640, blink = false } = {}) {
     const d = document.createElement('div'); d.className = `gfxHead ${cls} ${blink ? 'blink' : 'in'}`; d.style.top = top + 'px';
-    // auto-fit: the title font is ~0.66 em per letter; keep the line inside ~1000 px of the 1080 px stage
-    d.style.fontSize = Math.round(Math.min(150, 1000 / (Math.max(1, [...String(text)].length) * 0.66))) + 'px';
+    // fit: first guess from the letter count (~0.66 em per letter), then MEASURE the laid-out width (both lines,
+    // stroke included) and shrink until the widest line fits 1000 px of the 1080 px stage. The fly-in (gfxHeadIn,
+    // from 1.7x) and fly-out (to 1.4x) zooms are capped per headline (--s0 / --s1) so a wide one never clips either.
+    let fs = Math.round(Math.min(150, 1000 / (Math.max(1, [...String(text)].length) * 0.66)));
+    d.style.fontSize = fs + 'px';
     d.textContent = text;
-    if (small) { const s = document.createElement('small'); s.textContent = small; d.appendChild(s); }
+    let sm = null;
+    if (small) { sm = document.createElement('small'); sm.textContent = small; d.appendChild(sm); }
     this.root.appendChild(d);
+    for (let i = 0; i < 3; i++) {
+      const w = Math.max(d.scrollWidth, d.offsetWidth) + 16;          // + the 16 px text stroke
+      if (w <= 1000) break;
+      fs = Math.floor(fs * 1000 / w); d.style.fontSize = fs + 'px';
+    }
+    if (sm) { const w = sm.scrollWidth + 18; if (w > 1000) sm.style.fontSize = Math.floor(54 * 1000 / w) + 'px'; }
+    const room = 1060 / Math.max(1, d.scrollWidth + 16, sm ? sm.scrollWidth + 18 : 0);   // largest zoom that still fits
+    d.style.setProperty('--s0', Math.max(1.05, Math.min(1.7, room)).toFixed(2));
+    d.style.setProperty('--s1', Math.max(1.05, Math.min(1.4, room)).toFixed(2));
     let gone = false;
     return { el: d, out: () => { if (gone) return; gone = true; d.classList.add('out'); setTimeout(() => d.remove(), 350); } };
   }
@@ -546,7 +590,10 @@ export class ScreenFx {
     this.pops = this.pops.filter((p) => {
       if (now > p.until) { p.el.remove(); return false; }
       _p.copy(p.world).project(camera);
-      p.el.style.left = ((_p.x + 1) / 2 * 1080).toFixed(1) + 'px'; p.el.style.top = ((1 - _p.y) / 2 * 1920 + p.dy).toFixed(1) + 'px';
+      // keep the whole word on screen: its box stays inside x 60..1020 (a gag at the edge used to cut it in half)
+      if (!p.hw) p.hw = Math.min(480, (p.el.offsetWidth || 200) * 0.62);   // scale peaks at 1.25 → ~0.62 of the width
+      const x = Math.max(60 + p.hw, Math.min(1020 - p.hw, (_p.x + 1) / 2 * 1080));
+      p.el.style.left = x.toFixed(1) + 'px'; p.el.style.top = ((1 - _p.y) / 2 * 1920 + p.dy).toFixed(1) + 'px';
       return true;
     });
   }

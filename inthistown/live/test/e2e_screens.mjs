@@ -202,15 +202,16 @@ check(true, `control page SKIP moved on from ${skipped}`);
 const waiting = await G(P, () => window.__overlay.game.queue.map((v) => v.name));
 const vipUser = waiting.includes('emma_rose') ? 'emma_rose' : waiting[waiting.length - 1];
 await until(P, () => !window.__overlay.game.current || window.__overlay.game.current.phase === 'walk' || window.__overlay.game.current.phase === 'speak');
-drv.sim('gift', { user: vipUser, gift: { name: 'Rose', coins: 1, count: 5 } });
-await until(P, () => document.querySelector('.banner.gift'));
-await sleep(900);
+// a Rose = ACCEPTED: the THANK YOU banner comes up when the effect starts, the gifter is let straight in
+drv.sim('gift', { user: vipUser, gift: { name: 'Rose', coins: 1, count: 1 } });
+await until(P, () => [...document.querySelectorAll('#banners .banner')].some((b) => /THANK YOU/.test(b.textContent)));
+await sleep(200);     // the banner is on a real-time timer and SwiftShader frames are slow: shoot it right away
 await snap(P, '08_vip_gift_banner');
-check(await G(P, (u) => window.__overlay.game.queue[0]?.name === u || window.__overlay.game.current?.v.name === u, vipUser), 'VIP jumped to the front of the line');
-await until(P, (u) => window.__overlay.game.current?.v.name === u && window.__overlay.game.current.verdictShown, vipUser);
-await sleep(1300);
+await until(P, () => stampShown() && /ACCEPTED/.test(document.getElementById('stamp').textContent));
+await sleep(500);
 await snap(P, '09_vip_accepted');
-check(/vip/.test(await G(P, () => document.querySelector('#rule .why').className)), 'VIP was auto-accepted');
+await until(P, (u) => [...window.__overlay.game.viewers.values()].find((v) => v.name === u)?.state === 'citizen', vipUser);
+check(true, 'the Rose gifter was let straight in (ACCEPTED, now a citizen)');
 
 // follow → NEW RESIDENT sign
 drv.sim('follow', { user: 'ollie' });
@@ -295,9 +296,12 @@ tfSend('chat', { uniqueId: 'nina.k', nickname: 'Nina', userId: '102', comment: '
 tfSend('chat', { uniqueId: 'nina.k', nickname: 'Nina', userId: '102', comment: 'hello from Spain 👋', msgId: 'r2' });   // duplicate
 for (const n of [1, 3]) tfSend('gift', { uniqueId: 'nina.k', nickname: 'Nina', userId: '102', giftId: 5655, giftName: 'Rose', diamondCount: 1, giftType: 1, repeatCount: n, repeatEnd: false, groupId: 'x', msgId: `g${n}` });
 tfSend('gift', { uniqueId: 'nina.k', nickname: 'Nina', userId: '102', giftId: 5655, giftName: 'Rose', diamondCount: 1, giftType: 1, repeatCount: 4, repeatEnd: true, groupId: 'x', msgId: 'g4' });
-await until(P2, () => document.querySelector('.banner.gift'));
+await until(P2, () => [...document.querySelectorAll('#banners .banner')].some((b) => /THANK YOU NINA/i.test(b.textContent)));
 await sleep(900);
 await snap(P2, '15_live_real_gift', { demo: false });
+// the "tonight" counters restarted when the LIVE began: bob's demo Rose does not count (4 real Roses = #4)
+const roseChip = await G(P2, () => [...document.querySelectorAll('#chips > *')].map((c) => c.textContent).find((t) => /TONIGHT/.test(t)) || '');
+check(/#4 TONIGHT/.test(roseChip), `LIVE: the rose counter only counts real gifts (${roseChip})`);
 const live = await G(P2, () => ({ viewers: [...window.__overlay.game.viewers.values()].map((v) => `${v.name}:${v.comments.length}:${v.sim}`), gifts: window.__overlay.game.viewers.get('102')?.gifts }));
 check(live.viewers.length === 2 && live.viewers.every((s) => s.endsWith(':false')), `LIVE: only real viewers on screen (${live.viewers.join(', ')})`);
 check(live.gifts?.length === 1 && live.gifts[0].count === 4, 'LIVE: a gift streak shows once, with its final count (4× Rose)');

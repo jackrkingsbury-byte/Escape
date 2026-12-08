@@ -12,6 +12,8 @@ const BAD = [
   'nude', 'nudes', 'horny', 'cum', 'jizz', 'dildo', 'rape', 'rapist', 'nazi', 'hitler', 'kys', 'retard', 'retarded',
   'nigger', 'nigga', 'niga', 'nibba', 'faggot', 'fag', 'dyke', 'tranny', 'spic', 'chink', 'kike', 'paki', 'coon', 'gook',
   'wetback', 'beaner', 'raghead', 'towelhead', 'simp', 'stfu', 'wtf', 'milf', 'onlyfans', 'pedo', 'pedophile',
+  // common dodges of the list above ("biatch", "fcuk", "sht"); v→u / ph→f spellings are folded in isBadWord()
+  'biatch', 'biotch', 'beatch', 'fcuk', 'fuq', 'fuc', 'sht', 'shyt', 'azz', 'a55', 'btch', 'cnt', 'phuk',
 ];
 // prefixes that are bad wherever they start a word ("fuckkkk", "shitpost", "niggas")
 const BAD_PREFIX = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fagg', 'motherf', 'dickh', 'pussy', 'whore', 'slut', 'rapis', 'pedo'];
@@ -30,13 +32,23 @@ function foldKeep(w) {   // same but keeps doubles ("ass" must stay "ass")
   for (const ch of w.toLowerCase()) s += LEET[ch] ?? ch;
   return s.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z]/g, '');
 }
+/** sound-alike spellings people use to dodge filters: "fvck" (v→u), "phuck" (ph→f), "kunt" (k→c at the start) */
+const soundAlikes = (s) => [s.replace(/v/g, 'u'), s.replace(/ph/g, 'f'), s.replace(/ph/g, 'f').replace(/v/g, 'u'), s.replace(/^k/, 'c')];
+function badFolded(a, b) {
+  if (BAD_SET.has(a) || BAD_SET.has(b)) return true;
+  // drop a trailing plural / -ing / -er
+  for (const s of [a, b]) for (const suf of ['s', 'es', 'ing', 'in', 'er', 'ers', 'ed', 'y', 'z']) if (s.endsWith(suf) && BAD_SET.has(s.slice(0, -suf.length))) return true;
+  return BAD_PREFIX.some((p) => a.startsWith(p) || b.startsWith(p));
+}
 export function isBadWord(w) {
   const a = foldKeep(w), b = fold(w);
   if (!a) return false;
-  if (BAD_SET.has(a) || BAD_SET.has(b)) return true;
-  // drop a trailing plural / -ing / -er
-  for (const s of [a, b]) for (const suf of ['s', 'es', 'ing', 'in', 'er', 'ers', 'ed', 'y']) if (s.endsWith(suf) && BAD_SET.has(s.slice(0, -suf.length))) return true;
-  return BAD_PREFIX.some((p) => a.startsWith(p) || b.startsWith(p));
+  if (badFolded(a, b)) return true;
+  // sound-alike variants: only when the word actually contains one of the swapped letters (cheap, and avoids
+  // false hits like "kind" → "cind"); the result must still match the list exactly or by prefix
+  if (!/[vk]|ph/.test(a)) return false;
+  const va = soundAlikes(a), vb = soundAlikes(b);
+  return va.some((x, i) => x !== a && badFolded(x, vb[i]));
 }
 
 /** Does any word in the text match the bad list? */

@@ -18,8 +18,11 @@
   :root {
     --gold: #ffd23f; --cream: #fff3d6; --ink: #2a160a; --pink: #ff4fa3; --teal: #3ee0c8; --ok: #33d16a; --no: #ff4545;
     --title: "ITT Luckiest", "Luckiest Guy", Impact, sans-serif; --body: "ITT Nunito", "Nunito", "Arial Black", sans-serif;
-    /* vertical layout of the 9:16 stage (px of 1920). TikTok's own UI covers ~0-140 (top) and ~1350-1920 (chat) */
-    --badge-top: 150px; --card-top: 286px; --help-top: 1478px; --banner-top: 1290px;
+    /* vertical layout of the 9:16 stage (px of 1920). TikTok's own UI covers ~0-140 (top) and ~1350-1920 (chat):
+       config.json overlay.safeTop / overlay.safeBottom set --safe-top / --safe-bottom (main.js). Everything we draw
+       stays between them; the dock (chips, banner strip, UP NEXT, help pill) hangs under the board (ui.js). */
+    --safe-top: 150px; --safe-bottom: 1340px;
+    --badge-top: var(--safe-top); --card-top: 286px;
   }
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   body { font-family: var(--body); -webkit-font-smoothing: antialiased; user-select: none; }
@@ -43,7 +46,7 @@
     font: 900 26px var(--body); display: none; align-items: center; gap: 10px; }
   #chip i { width: 16px; height: 16px; border-radius: 50%; background: #ff3b5c; box-shadow: 0 0 12px #ff3b5c; }
   body.live #chip { display: flex; }
-  #err { position: absolute; top: 1426px; left: 40px; right: 40px; font: 900 22px var(--body); color: #ffd0d0; text-align: center; text-shadow: 0 2px 4px #000; display: none; }
+  #err { position: absolute; top: calc(var(--safe-bottom) - 70px); left: 40px; right: 40px; font: 900 22px var(--body); color: #ffd0d0; text-align: center; text-shadow: 0 2px 4px #000; display: none; }
 
   /* ── the rule card / prompt (wooden board) ── */
   .board { position: absolute; left: 50%; top: var(--card-top); width: 960px; transform: translateX(-50%); box-sizing: border-box; text-align: center;
@@ -61,13 +64,16 @@
   #prompt { padding: 18px 30px 20px; }
 
   /* ── stamp over the gate ── */
-  #stamp { position: absolute; left: 50%; top: 790px; transform: translate(-50%, -50%) rotate(-10deg) scale(0); opacity: 0; z-index: 30;
-    font: 150px/1 var(--title); padding: 20px 40px 6px; border: 14px solid currentColor; border-radius: 30px; background: rgba(255,255,255,.12);
-    text-shadow: 0 6px 0 rgba(0,0,0,.35); letter-spacing: 4px; white-space: nowrap; }
-  #stamp.ok { color: var(--ok); } #stamp.no { color: var(--no); } #stamp.vip { color: var(--gold); }
+  /* opaque ink-stamp: solid fill, coloured frame, thick white outline and a dark drop shadow, so it reads on any
+     background (the old see-through stamp vanished against the stone gate). Top edge at 640 px, over the arch. */
+  #stamp { position: absolute; left: 50%; top: 640px; transform: translate(-50%, 0) rotate(-8deg) scale(0); transform-origin: 50% 50%; opacity: 0; z-index: 30;
+    font: 140px/1 var(--title); padding: 22px 46px 8px; border: 14px solid currentColor; border-radius: 30px; background: #fffaf0;
+    box-shadow: 0 0 0 10px #fff, 0 0 0 15px rgba(20,10,5,.55), 0 22px 0 6px rgba(0,0,0,.45), 0 0 60px rgba(0,0,0,.45);
+    letter-spacing: 4px; white-space: nowrap; }
+  #stamp.ok { color: #18a24a; background: #effff2; } #stamp.no { color: #e02424; background: #fff1ef; } #stamp.vip { color: #c88a00; background: #fff8d8; }
   #stamp.show { animation: stampIn .45s cubic-bezier(.2,1.8,.4,1) forwards; }
-  #stamp.out { transition: opacity .4s, transform .4s; opacity: 0 !important; transform: translate(-50%, -50%) rotate(-10deg) scale(1.3) !important; }
-  @keyframes stampIn { 0% { transform: translate(-50%,-50%) rotate(-24deg) scale(3); opacity: 0; } 60% { opacity: 1; } 100% { transform: translate(-50%,-50%) rotate(-10deg) scale(1); opacity: 1; } }
+  #stamp.out { transition: opacity .4s, transform .4s; opacity: 0 !important; transform: translate(-50%, 0) rotate(-8deg) scale(1.3) !important; }
+  @keyframes stampIn { 0% { transform: translate(-50%,0) rotate(-22deg) scale(3); opacity: 0; } 60% { opacity: 1; } 100% { transform: translate(-50%,0) rotate(-8deg) scale(1); opacity: 1; } }
   .huss { position: absolute; font: 112px/1 var(--title); color: #fff; -webkit-text-stroke: 12px #d81b60; paint-order: stroke fill; z-index: 31;
     transform: translate(-50%,-50%) scale(0); animation: hussPop .9s cubic-bezier(.2,1.8,.4,1) forwards; text-shadow: 0 8px 0 rgba(0,0,0,.3); white-space: nowrap; }
   @keyframes hussPop { 0% { transform: translate(-50%,-50%) scale(0) rotate(var(--r)); } 25% { transform: translate(-50%,-50%) scale(1.25) rotate(var(--r)); }
@@ -80,6 +86,10 @@
   #bubble.show { transform: translate(-50%, -100%) scale(1); }
   #bubble::after { content: ""; position: absolute; left: 50%; bottom: -30px; margin-left: -18px; border: 18px solid transparent; border-top: 22px solid #fff; filter: drop-shadow(0 6px 0 var(--ink)); }
   #bubble .who { display: block; font-size: 28px; color: #8a5cff; margin-bottom: 4px; }
+  /* a comment the town censor hid (swears / bait / self-harm): grey, italic, never the real words */
+  #bubble.censored { background: #e9e6ef; color: #6b6378; font-style: italic; font-size: 38px; }
+  #bubble.censored::after { border-top-color: #e9e6ef; }
+  #bubble.censored .say::before { content: "🚫 "; font-style: normal; }
   #bubble.show.side { transform: translate(-50%, -100%) scale(.72); }
   #bubble .caret, #gk .caret { display: inline-block; margin-left: 2px; color: #8a5cff; animation: caret .5s steps(1) infinite; }
   @keyframes caret { 50% { opacity: 0; } }
@@ -103,12 +113,12 @@
   #gk.m-disgusted { background: #ebf8dc; } #gk.m-disgusted::after { border-top-color: #ebf8dc; }
   #gk.m-shocked { animation: gkshake .35s 2; }
   @keyframes gkshake { 25% { margin-left: -8px; } 75% { margin-left: 8px; } }
-  .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); padding: 4px 14px 6px; border-radius: 18px; white-space: nowrap;
+  .tag { position: absolute; left: 0; top: 0; padding: 4px 14px 6px; border-radius: 18px; white-space: nowrap;
     background: rgba(22,14,30,.78); color: #fff; font: 900 30px/1.1 var(--body); border: 3px solid rgba(255,255,255,.25); will-change: transform; }
   .tag.vip { background: linear-gradient(#ffe57a, #e3a91b); color: var(--ink); border-color: #fff6c8; }
   .tag.vip::before { content: "★ VIP "; }
   .tag.gate { font-size: 38px; padding: 6px 20px 8px; border-color: var(--gold); }
-  .tag.citizen { font-size: 23px; opacity: .85; padding: 2px 10px 4px; }
+  .tag.citizen { font-size: 26px; opacity: .92; padding: 3px 12px 5px; }
   .tag.hidden { display: none; }
   /* a citizen doing a chat emote (!dance …): the tag lights up while they perform (transform is set per frame by ui.js) */
   .tag.citizen.emote { opacity: 1; font-size: 30px; padding: 4px 14px 6px; background: #ff3d8b; color: #fff; border-color: #fff;
@@ -117,20 +127,38 @@
   @keyframes tagGlow { from { box-shadow: 0 0 0 3px rgba(255,210,63,.9), 0 0 14px rgba(255,61,139,.7); } to { box-shadow: 0 0 0 6px rgba(255,210,63,.9), 0 0 30px rgba(255,61,139,.95); } }
 
   /* ── banners (gifts / party / new resident) ── */
-  #banners { position: absolute; left: 0; right: 0; top: var(--banner-top); height: 0; z-index: 40; }
-  .banner { position: absolute; left: 50%; top: 0; width: 1000px; transform: translate(-50%, -50%) scale(0); text-align: center; box-sizing: border-box;
-    padding: 20px 30px 22px; border-radius: 30px; border: 7px solid var(--ink); box-shadow: 0 12px 0 rgba(0,0,0,.35);
-    animation: bannerIn .5s cubic-bezier(.2,1.7,.4,1) forwards; }
-  .banner.leave { animation: bannerOut .35s ease-in forwards; }
-  @keyframes bannerIn { to { transform: translate(-50%, -50%) scale(1); } }
-  @keyframes bannerOut { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(0); opacity: 0; } }
+  /* ── the dock: hangs right under the visible board (ui.js layoutDock), above the gate, inside the safe zone ── */
+  #dock { position: absolute; left: 50%; top: 440px; width: 1040px; transform: translateX(-50%); z-index: 40;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  #chips:empty { display: none; }
+  .chip { padding: 6px 20px 8px; border-radius: 26px; font: 900 30px/1.1 var(--body); white-space: nowrap; border: 4px solid var(--ink);
+    box-shadow: 0 6px 0 rgba(0,0,0,.3); animation: chipIn .35s cubic-bezier(.2,1.7,.4,1); max-width: 1000px; overflow: hidden; text-overflow: ellipsis; }
+  .chip.host { background: linear-gradient(#e8ecf5, #a9b3c9); color: #7a1f16; }
+  .chip.party { background: linear-gradient(90deg, #2a0f6a, #7a2fd0, #1d3a9a); color: #ffe7ff; border-color: #ffd23f; animation: chipIn .35s cubic-bezier(.2,1.7,.4,1), chipGlow 1s ease-in-out infinite alternate; }
+  .chip.rule { background: linear-gradient(#8a5530, #6b3f22); color: var(--gold); border-color: #3a2212; }
+  .chip.rush { background: #ff4545; color: #fff; }
+  .chip.cosmic { background: linear-gradient(90deg, #12063a, #5a1fa8, #0d1f6b); color: #ffe7ff; border-color: #b98cff; animation: chipIn .35s cubic-bezier(.2,1.7,.4,1), chipGlow 1s ease-in-out infinite alternate; }
+  .chip.rose { background: linear-gradient(#ff5c8a, #c40f30); color: #fff; animation: chipIn .35s cubic-bezier(.2,1.7,.4,1); }
+  .chip.skip { background: #2a2a33; color: #ffd23f; font-size: 24px; }
+  @keyframes chipIn { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes chipGlow { from { box-shadow: 0 6px 0 rgba(0,0,0,.3), 0 0 10px #b98cff; } to { box-shadow: 0 6px 0 rgba(0,0,0,.3), 0 0 34px #e0b8ff; } }
+  /* gift / party banners: ONE slim strip (~110 px) at a time, so a 1-coin gag stays visible underneath */
+  #banners { position: relative; width: 1000px; display: flex; justify-content: center; }
+  #banners:empty { display: none; }
+  .banner { width: 980px; transform: scale(0); text-align: center; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;
+    min-height: 96px; max-height: 118px; padding: 8px 24px 10px; border-radius: 26px; border: 6px solid var(--ink); box-shadow: 0 10px 0 rgba(0,0,0,.35); overflow: hidden;
+    animation: bannerIn .45s cubic-bezier(.2,1.7,.4,1) forwards; }
+  .banner.leave { animation: bannerOut .3s ease-in forwards; }
+  @keyframes bannerIn { to { transform: scale(1); } }
+  @keyframes bannerOut { from { transform: scale(1); } to { transform: scale(0); opacity: 0; } }
   .banner.gift { background: linear-gradient(#ffe680, #f0b318); color: var(--ink); }
   .banner.party { background: linear-gradient(90deg, #ff4fa3, #8a5cff, #3ee0c8, #ffd23f, #ff7a2f); color: #fff; }
-  .banner.share { background: linear-gradient(#7fe3ff, #3f9bd6); color: #fff; width: 820px; padding: 12px 20px 14px; }
-  .banner .big { font: 70px/1.02 var(--title); letter-spacing: 1px; }
-  .banner .small { font: 900 34px/1.15 var(--body); margin-top: 6px; }
+  .banner.share { background: linear-gradient(#7fe3ff, #3f9bd6); color: #fff; width: 820px; }
+  .banner .big { font: 52px/1.02 var(--title); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .banner .small { font: 900 28px/1.1 var(--body); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .banner.party .big, .banner.share .big { -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; }
-  .banner img { height: 84px; vertical-align: middle; margin: -14px 10px 0 0; }
+  .banner img { height: 56px; vertical-align: middle; margin: -10px 10px 0 0; }
 
   #sign { position: absolute; right: 26px; top: 770px; width: 380px; transform-origin: 50% -120px; transform: translateY(-900px) rotate(0deg); z-index: 35;
     text-align: center; padding: 20px 18px 22px; border-radius: 20px; box-sizing: border-box;
@@ -144,20 +172,22 @@
   @keyframes signIn { to { transform: translateY(0) rotate(0deg); } }
   @keyframes swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
-  /* ── help + stats ── */
-  #hud { position: absolute; top: var(--help-top); left: 50%; transform: translateX(-50%); width: 1040px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  #help { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  #help span { padding: 6px 18px 8px; border-radius: 24px; background: rgba(22,14,30,.74); color: #fff; font: 900 29px/1.1 var(--body); border: 3px solid rgba(255,210,63,.55); white-space: nowrap; }
+  /* ── help + stats: one rotating help pill (ui.js rotateHelp) with the stats beside it, in the dock ── */
+  #hud { display: flex; align-items: center; justify-content: center; gap: 10px; transition: opacity .25s; }
+  #hud.quiet { opacity: 0; }
+  #help { display: flex; justify-content: center; }
+  #help span { display: none; padding: 6px 20px 8px; border-radius: 24px; background: rgba(22,14,30,.8); color: #fff; font: 900 30px/1.1 var(--body); border: 3px solid rgba(255,210,63,.65); white-space: nowrap; }
+  #help span.on { display: block; animation: chipIn .3s cubic-bezier(.2,1.7,.4,1); }
   #help span b { color: var(--gold); }
-  /* the gift line (filled from config.json by gifts.js) is long: let it wrap onto two lines, centred */
-  #help span[data-help="gifts"] { white-space: normal; text-align: center; max-width: 1040px; font-size: 24px; }
-  #stats { display: flex; gap: 12px; white-space: nowrap; }
-  #stats span { padding: 5px 16px 7px; border-radius: 20px; background: rgba(22,14,30,.6); color: var(--cream); font: 900 26px var(--body); }
-  #queueMore { position: absolute; display: none; padding: 6px 16px 8px; border-radius: 18px; background: var(--gold); color: var(--ink);
-    font: 900 28px var(--body); transform: translate(-50%, -50%); border: 4px solid var(--ink); white-space: nowrap; }
+  #stats { display: flex; gap: 8px; white-space: nowrap; }
+  #stats span { padding: 5px 14px 7px; border-radius: 20px; background: rgba(22,14,30,.66); color: var(--cream); font: 900 24px var(--body); }
+  #queueMore { position: absolute; left: 0; top: 0; display: none; padding: 6px 16px 8px; border-radius: 18px; background: var(--gold); color: var(--ink);
+    font: 900 28px var(--body); border: 4px solid var(--ink); white-space: nowrap; z-index: 3; }
   #paused { position: absolute; left: 50%; top: 900px; transform: translate(-50%,-50%) rotate(-4deg); display: none; padding: 10px 30px; border-radius: 20px;
     background: rgba(20,12,30,.85); color: #fff; font: 64px/1.05 var(--title); border: 6px solid var(--gold); }
   body.paused #paused { display: block; }
+  /* a gift effect playing (Rose stamp, GG letters, nuke…) takes over: hide the pause stamp so the two don't stack */
+  body.paused.gfx-on #paused { display: none; }
   #sound { position: absolute; right: 20px; bottom: 20px; padding: 10px 18px; border-radius: 16px; background: rgba(0,0,0,.7); color: #fff; font: 900 22px var(--body); display: none; pointer-events: auto; cursor: pointer; }
   #fps { position: absolute; left: 8px; bottom: 8px; color: #0f0; font: 18px monospace; background: rgba(0,0,0,.5); padding: 2px 6px; display: none; }
   #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--cream); font: 64px var(--title); background: #2e2a63; z-index: 100; transition: opacity .6s; }
@@ -180,17 +210,23 @@
     <div id="prompt" class="board hide"><div class="txt"></div><div class="sub"></div></div>
     <div id="rule" class="board hide"><div class="hdr">IN THIS TOWN…</div><div class="txt"></div><div class="why"></div></div>
     <div id="stamp"></div>
-    <div id="hud">
-    <div id="help">
-      <span>Type <b>!join</b> to try to get in</span>
-      <span data-help="emotes">Citizens: <b>!dance</b> <b>!robot</b> <b>!worm</b> <b>!huss</b> <b>!flex</b></span>
-      <span data-help="gifts"><b>🌹 ROSE = YOU'RE ACCEPTED</b> · <b>5 COINS = MONEY RAIN</b> · <b>10 COINS = NUKE 💣</b></span>
-      <span>❤️ Likes light the lanterns</span>
-      <span>➕ Follow = <b>new resident</b> sign</span>
+    <div id="dock">
+      <div id="chips"></div>
+      <div id="banners"></div>
+      <!-- UP NEXT gift chips (vfx.js #gfxNext) are moved in here by ui.js -->
+      <div id="hud">
+        <div id="help">
+          <span>Type <b>!join</b> to try to get in</span>
+          <span data-help="emotes">Citizens: <b>!dance</b> <b>!robot</b> <b>!worm</b> <b>!huss</b> <b>!flex</b></span>
+          <span data-help="gifts"><b>🌹 ROSE = YOU'RE ACCEPTED</b></span>
+          <span data-help="gifts"><b>5 COINS = MONEY RAIN</b></span>
+          <span data-help="gifts"><b>10 COINS = NUKE 💣</b></span>
+          <span>❤️ Likes light the lanterns</span>
+          <span>➕ Follow = <b>new resident</b> sign</span>
+        </div>
+        <div id="stats"><span id="stPop">🏘️ 0</span><span id="stWait">⏳ 0</span><span id="stLan">🏮 0/12</span></div>
+      </div>
     </div>
-    <div id="stats"><span id="stPop">🏘️ 0 citizens</span><span id="stWait">⏳ 0 waiting</span><span id="stLan">🏮 0/12</span></div>
-    </div>
-    <div id="banners"></div>
     <div id="sign"><div class="hdr">NEW RESIDENT</div><div class="name"></div></div>
     <div id="paused">⏸ GATE PAUSED</div>
     <div id="demo"><b>DEMO</b><small id="demoSub">TEST MODE · simulated viewers &amp; gifts · not a real LIVE</small></div>

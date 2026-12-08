@@ -64,6 +64,19 @@ export function nameMap(byName = {}) {
   return m;
 }
 
+/**
+ * The built-in defaults, then every VALID entry of config.json "byName" on top. An entry with a typo
+ * ("Rose": "acept") is ignored with a console warning instead of silently turning Roses into a tier gift.
+ */
+export function routeMap(byName = {}) {
+  const m = nameMap(DEFAULT_GIFT_ROUTES.byName);
+  for (const [k, v] of nameMap(byName)) m.set(k, v);
+  for (const [k, v] of Object.entries(byName || {})) {
+    if (!nameMap({ [k]: v }).size && typeof console !== 'undefined') console.warn(`[gifts] config.json gifts.byName "${k}": "${v}" is not an effect — using the default for it`);
+  }
+  return m;
+}
+
 function lookupName(map, name) {
   const n = normGiftName(name);
   if (!n) return null;
@@ -94,7 +107,7 @@ export function tierFor(tiers, total) {
  * @returns {effects: string[], named: string|null, tier: string|null, total: number}
  */
 export function routeGift(cfg = {}, gift = {}) {
-  const map = cfg.__map || nameMap({ ...DEFAULT_GIFT_ROUTES.byName, ...(cfg.byName || {}) });
+  const map = cfg.__map || routeMap(cfg.byName);
   const tiers = Array.isArray(cfg.tiers) && cfg.tiers.length ? cfg.tiers : DEFAULT_GIFT_ROUTES.tiers;
   const count = Math.max(1, Math.floor(Number(gift.count) || 1));
   const each = Math.max(0, Number(gift.coins) || 0);
@@ -117,7 +130,7 @@ export function routeGift(cfg = {}, gift = {}) {
 
 /** the short help line for the overlay, built from the live config (so it never lies about what a gift does) */
 export function helpLine(cfg = {}) {
-  const map = nameMap({ ...DEFAULT_GIFT_ROUTES.byName, ...(cfg.byName || {}) });
+  const map = routeMap(cfg.byName);
   const tiers = Array.isArray(cfg.tiers) && cfg.tiers.length ? cfg.tiers : DEFAULT_GIFT_ROUTES.tiers;
   const byName = { ...DEFAULT_GIFT_ROUTES.byName, ...(cfg.byName || {}) };
   const nameFor = (eff) => Object.keys(byName).find((k) => map.get(normGiftName(k)) === eff);

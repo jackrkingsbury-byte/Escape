@@ -36,6 +36,9 @@ export class Actor {
     this.ch = null; this.ready = false; this.dead = false;
     this.scale = spec.scale || 1;
     this.lift = 0; this.spin = new THREE.Euler();
+    // performer boost: emotes / gags / the party host play at 1.3× size so they read on a phone (eased; the
+    // character's root is unscaled, spec.scale lives on the inner body, and emotes squash the body, so this is free)
+    this.boost = 1; this.boostTarget = 1;
     buildQueue.push(() => {
       if (this.dead) return;
       this.ch = makeCharacter(spec);
@@ -62,7 +65,9 @@ export class Actor {
   /** walk through world points (Vector3[]), then optionally turn to `face` (yaw radians). Resolves on arrival. */
   walkTo(points, { speed = 1.5, face = null, action = 'walk' } = {}) {
     if (!Array.isArray(points)) points = [points];
-    this.motion = null;
+    // a running one-off motion (hop, glide, catapult…) is cut short: settle it (resolve its promise, so whoever waits
+    // on it — e.g. a nuke paratrooper's "land, then hop home" — carries on) and put the actor back on the ground
+    this.cancelMotion(true);
     if (this.onArrive) this.onArrive(false);
     return new Promise((resolve) => {
       this.path = points.map((p) => p.clone()); this.speed = speed; this.walkAction = action;
@@ -99,16 +104,32 @@ export class Actor {
     const y0 = this.yaw;
     return this._motion(dur, (u) => { this.yaw = this.targetYaw = y0 + TAU * (1 - Math.pow(1 - u, 2)); this.lift = Math.sin(Math.PI * u) * 0.3; }, () => { this.yaw = this.targetYaw = y0; this.lift = 0; });
   }
+  /**
+   * Stop the current one-off motion (if any) WITHOUT running its end step, and resolve its promise so nothing that
+   * waits on it hangs (FIXER r2: a replaced motion used to leave its .then() dangling forever — a paratrooper's
+   * parachute stayed in the sky and the citizen kept onWall=true). `ground`: also drop lift / tumble back to 0.
+   * A caller can tell it was interrupted: the motion object has `.interrupted = true` (see `lastMotion`).
+   */
+  cancelMotion(ground = false) {
+    const m = this.motion;
+    if (m) { this.motion = null; m.interrupted = true; m.resolve(); }
+    if (ground) { this.lift = 0; this.spin.set(0, 0, 0); }
+    return !!m;
+  }
   _motion(dur, step, end) {
+    this.cancelMotion(false);                          // the new motion takes over (the old one's promise still resolves)
     return new Promise((resolve) => {
       let el = 0;
-      this.motion = { update: (dt) => { el += dt; const u = clamp(el / dur, 0, 1); step(u); if (u >= 1) { end && end(); return true; } return false; }, resolve };
+      const m = { interrupted: false, update: (dt) => { el += dt; const u = clamp(el / dur, 0, 1); step(u); if (u >= 1) { end && end(); return true; } return false; }, resolve };
+      this.motion = this.lastMotion = m;
     });
   }
 
+  /** grow to `k`× (1 = normal size), eased over ~0.3 s */
+  setBoost(k = 1) { this.boostTarget = k; }
   /** world position of the top of the head (+ margin) — for tags & bubbles */
   headWorld(out = new THREE.Vector3(), margin = 0.25) {
-    return out.set(this.pos.x, this.pos.y + this.lift + (2.0 + margin) * this.scale, this.pos.z);
+    return out.set(this.pos.x, this.pos.y + this.lift + (2.0 + margin) * this.scale * this.boost, this.pos.z);
   }
 
   update(dt, camPos) {
@@ -126,8 +147,13 @@ export class Actor {
     // smooth turning (shortest way round)
     let dy = ((this.targetYaw - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
     this.yaw += dy * Math.min(1, dt * 8);
+    if (this.boost !== this.boostTarget) {
+      this.boost += (this.boostTarget - this.boost) * Math.min(1, dt * 9);
+      if (Math.abs(this.boost - this.boostTarget) < 0.002) this.boost = this.boostTarget;
+    }
     if (!this.ch) return;
     const R = this.ch.root;
+    if (R.scale.x !== this.boost) R.scale.setScalar(this.boost);
     R.position.set(this.pos.x, this.pos.y + this.lift, this.pos.z);
     R.rotation.set(this.spin.x, this.yaw + this.spin.y, this.spin.z, 'YXZ');
     const walking = !!this.path;
@@ -139,6 +165,8 @@ export class Actor {
   }
   dispose() {
     this.dead = true;
+    // settle anything still waiting on this actor (their .then()s check a.dead and bail out)
+    this.cancelMotion(false); this.path = null; if (this.onArrive) this.onArrive(false);
     if (this.ch) this.ch.dispose();
     this.ch = null;
   }
