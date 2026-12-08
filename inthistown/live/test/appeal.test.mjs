@@ -204,7 +204,15 @@ test('the guest cousin: original name, "Ina dis town", clean, about 1 in 8, neve
   const pick = makeGuestPicker({ every: 8 }, lcg);
   let hits = 0, prev = false;
   for (let i = 0; i < 4000; i++) { const h = pick(); if (h) { hits++; assert.ok(!prev, 'twice in a row'); } prev = h; }
-  assert.ok(hits > 4000 / 14 && hits < 4000 / 5, `${hits} guest turns in 4000`);
+  assert.ok(hits > 4000 / 9 && hits < 4000 / 7, `${hits} guest turns in 4000 (every 8 → ~500)`);
+  // never two in a row, and never a clump: at most 2 guests in any 8 consecutive turns
+  const seq = []; const p2 = makeGuestPicker({ every: 8 }, Math.random);
+  for (let i = 0; i < 2000; i++) seq.push(p2());
+  for (let i = 0; i + 8 <= seq.length; i++) assert.ok(seq.slice(i, i + 8).filter(Boolean).length <= 2, 'clumped guests');
+  for (let i = 1; i < seq.length; i++) assert.ok(!(seq[i] && seq[i - 1]), 'twice in a row');
+  // configurable: every 4 → ~1 in 4
+  const p4 = makeGuestPicker({ every: 4 }, lcg); let h4 = 0; for (let i = 0; i < 4000; i++) if (p4()) h4++;
+  assert.ok(h4 > 4000 / 4.6 && h4 < 4000 / 3.5, `${h4} for every 4`);
   assert.equal(makeGuestPicker({ enabled: false }, () => 0)(), false);
   const always = makeGuestPicker({ every: 1 }, () => 0);
   assert.deepEqual([always(), always(), always()], [true, false, true]);

@@ -16,7 +16,13 @@ import { COLORS } from '/src/lib/look.js';
 import { rng, clamp, lerp, noise1 } from '/src/lib/util.js';
 
 export const GATE_Z = -5.0;                    // wall / door plane
-export const JUDGE = new THREE.Vector3(0, 0, -3.4);   // where the person stands while the town decides
+// SECOND PASS camera (close, head height): the applicant stands in front of Gus's desk and faces him; Gus stands in
+// front of the left tower. The street runs through the open arch behind them into the town.
+export const JUDGE = new THREE.Vector3(-0.05, 0, -2.35);   // where the person stands while the town decides
+export const GUS_POS = new THREE.Vector3(-1.75, 0, -3.65); // Gus the gatekeeper (behind his desk)
+export const GUS_YAW = 0.85;                                // turned towards the applicant
+/** yaw that makes someone at JUDGE face Gus */
+export const FACE_GUS = Math.atan2(GUS_POS.x - JUDGE.x, GUS_POS.z - JUDGE.z);
 export const GATE_HALF = 1.3;                   // half the door opening width
 export const LANTERN_COUNT = 12;
 export const TERRACE_H = 0.45;
@@ -25,9 +31,10 @@ export const TERRACE_H = 0.45;
 // 1.45 m apart so two 12-letter tags fit side by side, and row C is staggered half a slot against row B. The rows sit
 // close to the gate so the front of the line stays above TikTok's chat area (bottom third of the phone screen).
 export const QUEUE_SLOTS = [
-  [1.5, -2.35], [2.95, -2.35],                                        // A: right of the gate path
-  [2.9, -1.3], [1.45, -1.3], [0, -1.3], [-1.45, -1.3], [-2.9, -1.3],  // B: right → left
-  [-2.175, -0.25], [-0.725, -0.25], [0.725, -0.25], [2.175, -0.25],  // C: left → right, staggered
+  // SECOND PASS: the line waits along the right, in front of the right tower and the wall, and runs off to the side
+  // (behind the applicant, smaller in the close shots). Newcomers walk in from the right.
+  [1.3, -3.35], [1.98, -3.62], [2.66, -3.84], [3.34, -3.98], [4.02, -4.08], [4.7, -4.12],
+  [5.38, -4.14], [6.06, -4.14], [6.74, -4.14], [7.42, -4.14], [8.1, -4.14],
 ].map(([x, z]) => new THREE.Vector3(x, 0, z));                  // step height of the citizens' terraces
 
 // ───────────────────────────────────────── small geometry helpers ─────────────────────────────────────────────────
@@ -100,6 +107,46 @@ function cobbleTexture() {
   }
   for (let k = 0; k < 2500; k++) { g.fillStyle = `rgba(0,0,0,${r() * 0.08})`; g.fillRect(r() * S, r() * S, 2, 2); }
   return texOf(c, true);
+}
+/** sunny plaza paving: big pale tiles in cream / warm white / soft peach, thin light joints (one repeat = 2 m) */
+function plazaTexture() {
+  const S = 512, [c, g] = canvas(S, S), r = rng(41);
+  g.fillStyle = '#d9cbb6'; g.fillRect(0, 0, S, S);
+  const n = 4, s = S / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const off = (y % 2) * s / 2;
+    for (const ox of [0, -S]) {
+      g.fillStyle = `hsl(${34 + r() * 14}, ${38 + r() * 20}%, ${84 + r() * 7}%)`;
+      g.fillRect(x * s + off + ox + 3, y * s + 3, s - 6, s - 6);
+    }
+  }
+  for (let k = 0; k < 1500; k++) { g.fillStyle = `rgba(120,90,60,${r() * 0.05})`; g.fillRect(r() * S, r() * S, 2, 2); }
+  return texOf(c, true);
+}
+/** MAIN STREET asphalt: blue-grey, dashed yellow centre line, white edge lines (one repeat = 4 m along the road) */
+function roadTexture() {
+  const W = 256, H = 256, [c, g] = canvas(W, H), r = rng(19);
+  g.fillStyle = '#5d6577'; g.fillRect(0, 0, W, H);
+  for (let k = 0; k < 2500; k++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; g.fillRect(r() * W, r() * H, 2, 2); }
+  g.fillStyle = '#ffd23f'; g.fillRect(W / 2 - 6, 20, 12, 120);               // dashed centre line
+  g.fillStyle = '#f4f4f4'; g.fillRect(14, 0, 8, H); g.fillRect(W - 22, 0, 8, H);   // edge lines
+  return texOf(c, true);
+}
+/** the big chunky arch board: "IN THIS TOWN" in fat yellow letters with a dark outline on candy red */
+function bigSignTexture(text = 'IN THIS TOWN') {
+  const W = 1024, H = 238, [c, g] = canvas(W, H);
+  const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#ff5a6e'); grd.addColorStop(1, '#e8233f');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, 0, W, H * 0.28);
+  // bulbs round the edge
+  for (let i = 0; i < 26; i++) for (const y of [14, H - 14]) { g.fillStyle = i % 2 ? '#fff6b0' : '#ffffff'; g.beginPath(); g.arc(20 + i * (W - 40) / 25, y, 7, 0, 7); g.fill(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 150; const f = () => `${fs}px "ITT Luckiest", "Luckiest Guy", Impact, sans-serif`; g.font = f();
+  while (g.measureText(text).width > W - 90 && fs > 40) { fs -= 6; g.font = f(); }
+  g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#2a0f20'; g.strokeText(text, W / 2, H * 0.56);
+  g.fillStyle = '#ffd23f'; g.fillText(text, W / 2, H * 0.56);
+  g.fillStyle = 'rgba(255,255,255,0.55)'; g.save(); g.beginPath(); g.rect(0, 0, W, H * 0.46); g.clip(); g.fillText(text, W / 2, H * 0.56); g.restore();
+  return texOf(c);
 }
 /** big square paving for the town square */
 function pavingTexture() {
@@ -212,7 +259,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
 
   // ── materials
   const M = {
-    stone: pbrMat('brick', { tint: '#c9b8a8', tile: 1.2, ns: 0.8 }),
+    stone: pbrMat('plaster', { tint: '#ffffff', tile: 1.6, ns: 0.35 }),
     wallTop: new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.95 }),
     roof: pbrMat('shingle', { tint: '#ffffff', tile: 1.5, ns: 0.7 }),
     wood: pbrMat('oak', { tint: '#ffffff', tile: 1.0, ns: 0.5, rough: 0.85 }),
@@ -224,12 +271,20 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   M.window.color.set('#ffd58f');
 
   // ── ground: cobbled street outside, paved square inside, darker verges
-  const cob = cobbleTexture(); cob.repeat.set(7, 12);
-  const street = new THREE.Mesh(new THREE.PlaneGeometry(14, 24), new THREE.MeshStandardMaterial({ map: cob, roughness: 0.9, color: '#d8c0b0' }));
+  // outside the gate: a sunny plaza of pale paving (the old brown cobbles read as mud on a phone)
+  const cob = plazaTexture(); cob.repeat.set(7, 12);
+  const street = new THREE.Mesh(new THREE.PlaneGeometry(14, 24), new THREE.MeshStandardMaterial({ map: cob, roughness: 0.9, color: '#ffffff' }));
   street.rotation.x = -Math.PI / 2; street.position.set(0, 0, GATE_Z + 12); street.receiveShadow = true; scene.add(street);
-  const pav = pavingTexture(); pav.repeat.set(10, 6);
-  const square = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.92, color: '#d9c4b2' }));
+  const pav = plazaTexture(); pav.repeat.set(10, 6);
+  const square = new THREE.Mesh(new THREE.PlaneGeometry(40, 24), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.92, color: '#f4eadc' }));
   square.rotation.x = -Math.PI / 2; square.position.set(0, -0.002, GATE_Z - 12); square.receiveShadow = true; scene.add(square);
+  // inside: MAIN STREET runs straight through the arch into the distance (asphalt, dashed lane line, kerbs, pavements)
+  const STREET_LEN = 78, ST_HALF = 3.0, ST_Z0 = GATE_Z - 0.4;
+  const road = roadTexture(); road.repeat.set(1, STREET_LEN / 4);
+  const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(ST_HALF * 2, STREET_LEN), new THREE.MeshStandardMaterial({ map: road, roughness: 0.95 }));
+  roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.set(0, 0.004, ST_Z0 - STREET_LEN / 2); roadMesh.receiveShadow = true; scene.add(roadMesh);
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), new THREE.MeshStandardMaterial({ color: DAY ? '#86cf5a' : '#4b5a3a', roughness: 1 }));
+  far.rotation.x = -Math.PI / 2; far.position.set(0, -0.006, GATE_Z - 48); scene.add(far);
   const verge = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshStandardMaterial({ color: DAY ? '#6fbf45' : '#4b5a3a', roughness: 1 }));
   verge.rotation.x = -Math.PI / 2; verge.position.set(0, -0.01, GATE_Z + 14); verge.receiveShadow = true; scene.add(verge);
 
@@ -240,18 +295,20 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const WALL_H = 1.2, WALL_D = 0.7;
   for (const s of [-1, 1]) {
     const x0 = s * (GATE_HALF + 1.3), x1 = s * 14, len = Math.abs(x1 - x0), cx = (x0 + x1) / 2;
-    B.add(M.stone, boxM(len, WALL_H, WALL_D, 1.2), { pos: [cx, WALL_H / 2, GATE_Z] });
-    B.add(M.wallTop, boxM(len, 0.12, WALL_D + 0.12), { pos: [cx, WALL_H + 0.06, GATE_Z], color: '#c7b5a5' });
-    for (let x = x0 + s * 0.4; Math.abs(x) < 14; x += s * 0.9) B.add(M.stone, boxM(0.45, 0.35, WALL_D, 1.2), { pos: [x, WALL_H + 0.29, GATE_Z] });
+    B.add(M.stone, boxM(len, WALL_H, WALL_D, 1.2), { pos: [cx, WALL_H / 2, GATE_Z], color: '#fff1d2' });
+    B.add(M.wallTop, boxM(len, 0.12, WALL_D + 0.12), { pos: [cx, WALL_H + 0.06, GATE_Z], color: '#ff6f61' });
+    B.add(M.wallTop, boxM(len, 0.14, 0.04), { pos: [cx, 0.35, GATE_Z + WALL_D / 2 + 0.02], color: '#3fb6ff' });     // painted stripe
+    for (let x = x0 + s * 0.4, k = 0; Math.abs(x) < 14; x += s * 0.9, k++) B.add(M.stone, boxM(0.45, 0.35, WALL_D, 1.2), { pos: [x, WALL_H + 0.29, GATE_Z], color: k % 2 ? '#ffd23f' : '#ffffff' });
   }
   // ── gate towers
   const TW = 1.3, TH = 4.8;
   for (const s of [-1, 1]) {
     const x = s * (GATE_HALF + TW / 2);
-    B.add(M.stone, boxM(TW, TH, TW + 0.2, 1.2), { pos: [x, TH / 2, GATE_Z] });
-    B.add(M.wallTop, boxM(TW + 0.25, 0.18, TW + 0.45), { pos: [x, TH + 0.09, GATE_Z], color: '#bfae9f' });
+    B.add(M.stone, boxM(TW, TH, TW + 0.2, 1.2), { pos: [x, TH / 2, GATE_Z], color: '#8fd6ff' });
+    B.add(M.wallTop, boxM(TW + 0.06, 0.5, TW + 0.26), { pos: [x, 0.25, GATE_Z], color: '#ffffff' });              // white plinth
+    B.add(M.wallTop, boxM(TW + 0.25, 0.18, TW + 0.45), { pos: [x, TH + 0.09, GATE_Z], color: '#ffffff' });
     for (const [dx, dz] of [[-0.48, -0.52], [0.48, -0.52], [-0.48, 0.52], [0.48, 0.52], [0, 0.52], [0, -0.52], [-0.48, 0], [0.48, 0]])
-      B.add(M.stone, boxM(0.36, 0.42, 0.36, 1.2), { pos: [x + dx, TH + 0.39, GATE_Z + dz] });
+      B.add(M.stone, boxM(0.36, 0.42, 0.36, 1.2), { pos: [x + dx, TH + 0.39, GATE_Z + dz], color: '#ffd23f' });
     // pointy roof
     B.add(M.roof, new THREE.ConeGeometry(1.1, 1.9, 4, 1), { pos: [x, TH + 1.45, GATE_Z], rot: [0, Math.PI / 4, 0], color: '#c2453a' });
     B.add(M.metal, new THREE.CylinderGeometry(0.03, 0.03, 0.7, 6), { pos: [x, TH + 2.65, GATE_Z], color: '#3a3530' });
@@ -259,20 +316,24 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
     for (const y of [2.5, 3.8]) Bw.add(M.window, new THREE.PlaneGeometry(0.22, 0.55), { pos: [x, y, GATE_Z + TW / 2 + 0.105], color: '#ffc070' });
   }
   // arch beam + keystone
-  B.add(M.stone, boxM(GATE_HALF * 2 + 0.2, 0.95, TW * 0.9, 1.2), { pos: [0, 3.78, GATE_Z] });
-  B.add(M.wallTop, boxM(GATE_HALF * 2 + 0.3, 0.14, TW * 0.9 + 0.2), { pos: [0, 4.32, GATE_Z], color: '#bfae9f' });
-  for (const x of [-0.95, -0.32, 0.32, 0.95]) B.add(M.stone, boxM(0.36, 0.36, 0.5, 1.2), { pos: [x, 4.57, GATE_Z + 0.25] });
+  B.add(M.stone, boxM(GATE_HALF * 2 + 0.2, 0.95, TW * 0.9, 1.2), { pos: [0, 3.78, GATE_Z], color: '#ff5d73' });
+  B.add(M.wallTop, boxM(GATE_HALF * 2 + 0.3, 0.14, TW * 0.9 + 0.2), { pos: [0, 4.32, GATE_Z], color: '#ffffff' });
+  for (const x of [-0.95, -0.32, 0.32, 0.95]) B.add(M.stone, boxM(0.36, 0.36, 0.5, 1.2), { pos: [x, 4.57, GATE_Z + 0.25], color: '#ffd23f' });
+  // the big chunky "IN THIS TOWN" board on two posts above the arch (sign texture below)
+  for (const s of [-1, 1]) B.add(M.plain, boxM(0.22, 1.5, 0.22), { pos: [s * 2.35, 5.3, GATE_Z + 0.55], color: '#ffffff' });
 
   // ── terraces behind the wall: the citizens stand on rising steps so the whole crowd watches the gate
   for (let k = 1; k <= 3; k++) {
     const z0 = GATE_Z - 1.9 - (k - 1) * 1.0, z1 = GATE_Z - 7.5, h = k * TERRACE_H;
-    B.add(M.stone, boxM(17, h, z0 - z1, 1.2), { pos: [0, h / 2, (z0 + z1) / 2], color: '#d8c8b8' });
-    B.add(M.wallTop, boxM(17, 0.08, 0.3), { pos: [0, h + 0.04, z0 - 0.15], color: '#e6d6c4' });
+    for (const sx of [-1, 1]) {        // left and right stands; MAIN STREET runs between them (|x| < 3.1)
+      B.add(M.stone, boxM(5.4, h, z0 - z1, 1.2), { pos: [sx * 5.8, h / 2, (z0 + z1) / 2], color: k % 2 ? '#ffe7a8' : '#fff6e6' });
+      B.add(M.wallTop, boxM(5.4, 0.08, 0.3), { pos: [sx * 5.8, h + 0.04, z0 - 0.15], color: ['#ff6f61', '#3fb6ff', '#5bd65b'][k - 1] });
+    }
   }
 
   // ── houses: a row inside the town (behind the citizens) and a few along the street outside
-  const HOUSE_COLS = ['#f2d7b0', '#e8b9a0', '#cfe0c8', '#f4e2a6', '#d9c3e6', '#f0c9c0', '#c8dbe8'];
-  const ROOF_COLS = ['#b8443a', '#7a4a8a', '#3f6fb8', '#c26a2e', '#5a7a3a', '#9a3a4a'];
+  const HOUSE_COLS = ['#ffd166', '#ff8fab', '#8fd6ff', '#9be27a', '#ffb36b', '#c9a7ff', '#fff3c4', '#6fe0d0', '#ff7a7a'];
+  const ROOF_COLS = ['#e8453c', '#3f6fd8', '#ff8a1f', '#2fae5a', '#9a4ad8', '#e83c8a'];
   function house(x, z, w, h, d, rotY = 0) {
     const col = HOUSE_COLS[Math.floor(r() * HOUSE_COLS.length)], roofC = ROOF_COLS[Math.floor(r() * ROOF_COLS.length)];
     const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = rotY; grp.updateMatrixWorld();
@@ -296,17 +357,23 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
     for (let ry = 0; ry < rows; ry++) for (let cx = 0; cx < cols; cx++) {
       const wx = -w / 2 + (cx + 0.5) * (w / cols), wy = 1.25 + ry * 1.3;
       if (ry === 0 && Math.abs(wx + w * 0.22) < 0.6) continue;
-      const lit = r() < 0.8, warm = lit ? new THREE.Color('#ffffff').multiplyScalar(0.75 + r() * 0.35) : new THREE.Color('#3a3550');
-      add(B, M.wood, boxM(0.62, 0.72, 0.06), { pos: [wx, wy, d / 2 + 0.02], color: '#3a2a20' });
+      const lit = r() < 0.8, warm = DAY ? new THREE.Color(r() < 0.5 ? '#bfe9ff' : '#e8f7ff') : lit ? new THREE.Color('#ffffff').multiplyScalar(0.75 + r() * 0.35) : new THREE.Color('#3a3550');
+      add(B, M.wood, boxM(0.62, 0.72, 0.06), { pos: [wx, wy, d / 2 + 0.02], color: '#ffffff' });
       add(Bw, M.window, new THREE.PlaneGeometry(0.5, 0.6), { pos: [wx, wy, d / 2 + 0.056], color: '#' + warm.getHexString() });
-      add(B, M.wood, boxM(0.62, 0.05, 0.08), { pos: [wx, wy, d / 2 + 0.07], color: '#3a2a20' });
+      add(B, M.wood, boxM(0.62, 0.05, 0.08), { pos: [wx, wy, d / 2 + 0.07], color: '#ffffff' });
     }
   }
-  // inside the town, behind the square
-  let hx = -13;
-  while (hx < 13) { const w = 2.4 + r() * 1.6; if (Math.abs(hx + w / 2) > 0.1) house(hx + w / 2, GATE_Z - 9.5 - r() * 1.2, w, 3.2 + r() * 2.2, 3); hx += w + 0.15; }
-  hx = -11;
-  while (hx < 11) { const w = 2.6 + r() * 1.4; house(hx + w / 2, GATE_Z - 15, w, 4 + r() * 2.5, 3); hx += w + 0.3; }
+  // inside the town: colourful houses LINE MAIN STREET on both sides, all the way into the distance
+  for (const sx of [-1, 1]) {
+    let hz = GATE_Z - 8.6;
+    while (hz > ST_Z0 - STREET_LEN + 6) {
+      const w = 3.0 + r() * 1.4, d = 3.4;
+      house(sx * (ST_HALF + 1.9 + d / 2), hz - w / 2, w, 3.4 + r() * 3.2, d, -sx * Math.PI / 2);
+      hz -= w + 0.12 + (r() < 0.25 ? 1.6 : 0);
+    }
+  }
+  // a row behind the side stands (fills the sky line left and right of the gate)
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) house(sx * (10.5 + i * 3.4), GATE_Z - 10.5 - r() * 1.5, 3.1, 4 + r() * 2.5, 3);
   // outside, along the street (turned to face the street)
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = GATE_Z + 2.5 + i * 3.4; house(s * 7.3, z, 3.0, 2.8 + r() * 1.6, 3.4, -s * Math.PI / 2); }
 
@@ -317,7 +384,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
     B.add(M.metal, new THREE.SphereGeometry(0.07, 8, 6), { pos: [s * x, POLE_TOP + 0.04, POLE_Z], color: '#d9b45a' });
   }
   // ── velvet-rope barriers for the serpentine line (brass posts + red ropes)
-  const ropeRuns = [[0.7, 2.3, -1.82], [-2.3, 3.4, -0.78]];      // [x0, x1, z] (open ends = the serpentine's turns)
+  const ropeRuns = [[2.0, 6.4, -3.0]];                            // [x0, x1, z]: one run in front of the line at the side
   const ropeMat = new THREE.MeshStandardMaterial({ color: '#b3122e', roughness: 0.55 });
   for (const [x0, x1, z] of ropeRuns) {
     const n = Math.max(1, Math.round((x1 - x0) / 1.2));
@@ -334,8 +401,56 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
       prev = x;
     }
   }
+  // ── MAIN STREET dressing: kerbs + pavements, trees, lamp posts (one batch → a handful of draw calls)
+  for (const sx of [-1, 1]) {
+    B.add(M.plain, boxM(1.85, 0.14, STREET_LEN - 4), { pos: [sx * (ST_HALF + 0.92), 0.07, ST_Z0 - STREET_LEN / 2 - 2], color: '#f2ece2' });
+    B.add(M.plain, boxM(0.14, 0.16, STREET_LEN - 4), { pos: [sx * (ST_HALF + 0.05), 0.08, ST_Z0 - STREET_LEN / 2 - 2], color: '#ffffff' });
+    for (let z = GATE_Z - 11; z > ST_Z0 - STREET_LEN + 8; z -= 7.5) {
+      const x = sx * (ST_HALF + 1.0), tz = z - 3.6;
+      // lamp post: dark green pole, arm over the road, warm head
+      B.add(M.metal, new THREE.CylinderGeometry(0.07, 0.09, 4.2, 8), { pos: [x, 2.1, z], color: '#1f6b4a' });
+      B.add(M.metal, boxM(0.9, 0.08, 0.08), { pos: [x - sx * 0.42, 4.15, z], color: '#1f6b4a' });
+      B.add(M.plain, new THREE.SphereGeometry(0.2, 10, 8), { pos: [x - sx * 0.85, 4.0, z], color: '#fff4c0' });
+      // tree: trunk + three round puffs of leaves
+      B.add(M.wood, new THREE.CylinderGeometry(0.13, 0.18, 1.6, 7), { pos: [x, 0.8, tz], color: '#8a5a36' });
+      const g = ['#46c05a', '#5bd65b', '#3aa84e'][Math.floor(r() * 3)];
+      B.add(M.plain, new THREE.IcosahedronGeometry(1.0, 1), { pos: [x, 2.35, tz], color: g });
+      B.add(M.plain, new THREE.IcosahedronGeometry(0.7, 1), { pos: [x + 0.45, 2.9, tz - 0.2], color: g });
+      B.add(M.plain, new THREE.IcosahedronGeometry(0.65, 1), { pos: [x - 0.4, 2.85, tz + 0.3], color: '#6be06a' });
+    }
+  }
+  // trees and flower tubs outside the gate, framing the plaza (in frame in the wide shot, at the edges in the close ones)
+  for (const [x, z, k] of [[-4.6, -4.0, 1.15], [5.9, -3.2, 1.0], [-6.6, -2.2, 1.25], [7.6, -1.6, 1.1]]) {
+    B.add(M.wood, new THREE.CylinderGeometry(0.15 * k, 0.2 * k, 1.7 * k, 7), { pos: [x, 0.85 * k, z], color: '#8a5a36' });
+    B.add(M.plain, new THREE.IcosahedronGeometry(1.1 * k, 1), { pos: [x, 2.5 * k, z], color: '#4cc85a' });
+    B.add(M.plain, new THREE.IcosahedronGeometry(0.75 * k, 1), { pos: [x + 0.5 * k, 3.1 * k, z - 0.2], color: '#6be06a' });
+  }
   B.build(scene, { cast: shadows, receive: true });
   Bw.build(scene, { cast: false, receive: false });
+
+  // ── bunting strung ACROSS MAIN STREET (several strings receding into the distance) + over the plaza
+  {
+    const COLS = ['#ff3b5c', '#ffd23f', '#2fd16a', '#3fa9ff', '#ff7ad9', '#ff8a2a'].map((c) => new THREE.Color(c));
+    const spans = [];
+    for (let z = GATE_Z - 7; z > GATE_Z - 50; z -= 6.5) spans.push([new THREE.Vector3(-ST_HALF - 2.1, 4.6, z), new THREE.Vector3(ST_HALF + 2.1, 4.6, z - 0.8), 0.7]);
+    spans.push([new THREE.Vector3(-6.8, 4.4, -1.2), new THREE.Vector3(-2.7, 5.6, GATE_Z + 0.8), 0.45], [new THREE.Vector3(2.7, 5.6, GATE_Z + 0.8), new THREE.Vector3(7.8, 4.4, -0.8), 0.45]);
+    const pos = [], col = [], line = [];
+    let ci = 0;
+    for (const [a, b, sag] of spans) {
+      const at = (u) => { const p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * sag; return p; };
+      const n = Math.max(3, Math.floor(a.distanceTo(b) / 0.42));
+      for (let k = 0; k < 16; k++) line.push(at(k / 16), at((k + 1) / 16));
+      for (let i = 0; i < n; i++) {
+        const p0 = at((i + 0.15) / n), p1 = at((i + 0.85) / n), tip = p0.clone().lerp(p1, 0.5); tip.y -= 0.42;
+        const c = COLS[ci++ % COLS.length];
+        for (const p of [p0, p1, tip]) { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); }
+      }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: true })));
+    scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(line), new THREE.LineBasicMaterial({ color: '#ffffff' })));
+  }
 
   // the wires: thin sagging tubes between posts
   const wireMat = new THREE.MeshBasicMaterial({ color: '#2a1e18' });
@@ -366,21 +481,28 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   const doorMat = M.wood;
   const doors = [-1, 1].map((s) => {
     const pivot = new THREE.Group(); pivot.position.set(s * GATE_HALF, 0, GATE_Z); scene.add(pivot);
-    const Bd = new Batch(), W = GATE_HALF, H = 3.3;
-    for (let i = 0; i < 5; i++) Bd.add(doorMat, boxM(W / 5 - 0.02, H, 0.16), { pos: [-s * (W / 10 + i * W / 5), H / 2, 0], color: i % 2 ? '#8a5530' : '#7d4b2a' });
-    for (const y of [0.55, 1.65, 2.75]) {
+    const Bd = new Batch(), W = GATE_HALF, H = 1.75;   // half-height gates: MAIN STREET shows over them
+    for (let i = 0; i < 5; i++) Bd.add(doorMat, boxM(W / 5 - 0.02, H, 0.16), { pos: [-s * (W / 10 + i * W / 5), H / 2, 0], color: i % 2 ? '#ff9a3c' : '#ffb347' });
+    for (const y of [0.45, 1.3]) {
       Bd.add(M.metal, boxM(W - 0.05, 0.12, 0.2), { pos: [-s * W / 2, y, 0.02], color: '#2c2826' });
       for (let k = 0; k < 4; k++) Bd.add(M.metal, new THREE.SphereGeometry(0.035, 6, 4), { pos: [-s * (0.15 + k * (W - 0.3) / 3), y, 0.12], color: '#55504a' });
     }
-    Bd.add(M.metal, new THREE.TorusGeometry(0.11, 0.025, 6, 14), { pos: [-s * (W - 0.25), 1.55, 0.14], color: '#c9a24a' });   // ring handle
+    Bd.add(M.metal, new THREE.TorusGeometry(0.11, 0.025, 6, 14), { pos: [-s * (W - 0.25), 0.95, 0.14], color: '#c9a24a' });   // ring handle
     Bd.build(pivot, { cast: shadows, receive: true });
     return pivot;
   });
   let doorOpen = 0, doorTarget = 0;
 
   // ── the sign on the arch
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 0.86), new THREE.MeshStandardMaterial({ map: signTexture(title), roughness: 0.8, emissive: '#ffb060', emissiveIntensity: 0.12, emissiveMap: null }));
+  // the old painted sign on the arch beam + the BIG chunky "IN THIS TOWN" board on posts above it
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 0.86), new THREE.MeshStandardMaterial({ map: signTexture('WELCOME!', 'HUSS! HUSS!'), roughness: 0.8, emissive: '#ffb060', emissiveIntensity: 0.12, emissiveMap: null }));
   sign.position.set(0, 3.78, GATE_Z + TW * 0.45 + 0.02); scene.add(sign);
+  const bigSign = new THREE.Group(); bigSign.position.set(0, 6.25, GATE_Z + 0.62); scene.add(bigSign);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(5.9, 1.55, 0.28), new THREE.MeshStandardMaterial({ color: '#ff3d5a', roughness: 0.6 }));
+  board.castShadow = shadows; bigSign.add(board);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.3), new THREE.MeshStandardMaterial({ map: bigSignTexture(), roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.08 }));
+  face.position.z = 0.145; bigSign.add(face);
+  const back = face.clone(); back.rotation.y = Math.PI; back.position.z = -0.145; bigSign.add(back);
 
   // ── torches on the towers (flame sprite + glow + point light)
   const flameTex = flameTexture(), glowTex = glowTexture();
@@ -406,6 +528,7 @@ export function buildWorld({ renderer, cfg, title = 'IN THIS TOWN…' }) {
   for (let i = 0; i < emberN; i++) { emberSeed.push([r() * 16 - 8, r() * 4 + 0.6, GATE_Z - 6 + r() * 16, r() * 10]); }
   emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
   const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ map: glowTex, color: '#ffc070', size: 0.22, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 }));
+  embers.visible = !DAY;            // fireflies are a dusk thing
   scene.add(embers);
 
   // ───────────────────────────────────────── API ───────────────────────────────────────────────────────────────

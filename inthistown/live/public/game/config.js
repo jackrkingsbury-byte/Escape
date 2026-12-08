@@ -59,6 +59,8 @@ export const DEFAULTS = {
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 110,            // longest comment read aloud (longer ones are cut)
     readComments: true,       // false = the narrator reads rules/verdicts but not viewers' comments
+    viewerVoices: true,       // each viewer's comment is read in their OWN voice (hash of the name → voice + pitch/speed)
+    viewerSpread: 1,          // how far viewers' pitch/speed differ (0 = same pitch for everyone, 1 = default, 1.5 = wild)
     maxPending: 6,            // lines waiting to be spoken; over this the least important / oldest are dropped
   },
   sound: { volume: 0.9, huss: true, sfx: true },
@@ -93,7 +95,7 @@ export const DEFAULTS = {
   // the 3D town extras (town.js): the jail at the back of the square, role signs over citizens, the launcher that
   // throws denied people out ('auto' alternates spring/cannon), Gus's stamp desk, gate fanfare lights, camera kick
   town: {
-    jail: { enabled: true, x: 0, z: -11.6, y: 1.35, cap: 6, label: 'TOWN JAIL' },
+    jail: { enabled: true, x: -5.6, z: -11.2, y: 1.35, yaw: 0.35, cap: 6, label: 'TOWN JAIL' },
     signs: { mode: 'arrive', seconds: 6, max: 10 },
     launcher: 'auto',
     desk: { enabled: true },

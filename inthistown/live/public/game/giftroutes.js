@@ -13,19 +13,19 @@
 
 // LEAN build defaults (Dec 2026, decided with the streamer): his viewers mostly send ROSES and ROSAS, so those two are
 // the stars. Rose = "+1" (move up one place), Rosa = SKIPS THE QUEUE. The rare big gifts get short, simple effects.
-export const EFFECTS = ['mention', 'skipAhead', 'skipLine', 'danceParty', 'jailbreak',
+export const EFFECTS = ['mention', 'skipAhead', 'skipLine', 'vipEntry', 'danceParty', 'jailbreak',
   'accept', 'gg', 'tiktokSpin', 'iceCream', 'hearts', 'boost', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke'];
 /** how "big" each effect is (escalation only ever goes up) */
-export const RANK = { mention: 0, skipAhead: 1, boost: 1, gg: 1, tiktokSpin: 1, iceCream: 1, hearts: 1, skipLine: 2, accept: 2,
+export const RANK = { mention: 0, skipAhead: 1, boost: 1, gg: 1, tiktokSpin: 1, iceCream: 1, hearts: 1, skipLine: 2, accept: 2, vipEntry: 2.5,
   danceParty: 3, jailbreak: 3.5, moneyRain: 4, nuke: 5, nukeParty: 6, megaNuke: 7, galaxyNuke: 8 };
 export const NUKES = new Set(['nuke', 'nukeParty', 'megaNuke', 'galaxyNuke']);
 /** the line-skip family: a bigger one replaces the smaller (a 10-Rose streak = one Rosa, not +10 AND a Rosa) */
-export const SKIPS = new Set(['mention', 'skipAhead', 'skipLine']);
+export const SKIPS = new Set(['mention', 'skipAhead', 'skipLine', 'vipEntry']);
 /** effects that need the gate and play strictly one after another (the rest are short and may overlap) */
 export const MAJOR = new Set(['accept', 'moneyRain', 'nuke', 'nukeParty', 'megaNuke', 'galaxyNuke', 'jailbreak']);
 
 export const EFFECT_LABEL = {
-  mention: 'THANK YOU', skipAhead: '+1 SPOT', skipLine: 'SKIP THE LINE', danceParty: 'DANCE PARTY', jailbreak: 'JAILBREAK',
+  mention: 'THANK YOU', skipAhead: '+1 SPOT', skipLine: 'SKIP THE LINE', vipEntry: 'VIP ENTRY', danceParty: 'DANCE PARTY', jailbreak: 'JAILBREAK',
   accept: "YOU'RE ACCEPTED", gg: 'GG', tiktokSpin: 'TIKTOK SPIN', iceCream: 'ICE CREAM', hearts: 'HEARTS', boost: 'BOOST',
   moneyRain: 'MONEY RAIN', nuke: 'NUKE', nukeParty: 'NUKE PARTY', megaNuke: 'MEGA NUKE', galaxyNuke: 'NUKE THE TOWN',
 };
@@ -35,6 +35,7 @@ export const DEFAULT_GIFT_ROUTES = {
   byName: {
     'Rose': 'skipAhead',              // 1 coin    — "+1": the sender moves up one place in the line
     'Rosa': 'skipLine',               // 10 coins  — SKIPS THE QUEUE: straight to the front, next at the gate
+    'Hand Heart': 'danceParty',       // 100 coins — DANCE PARTY (TikTok calls it "Hand Hearts": plural matches too)
     'Sunglasses': 'jailbreak',        // 199 coins — JAILBREAK: everyone in jail runs free
     'Money Gun': 'moneyRain',         // 500 coins — MONEY RAIN over the town
     'Galaxy': 'galaxyNuke',           // 1000 coins — NUKE THE TOWN: everyone in line gets in, the town rebuilds
@@ -42,7 +43,8 @@ export const DEFAULT_GIFT_ROUTES = {
   // gifts NOT named above: the streak's TOTAL coins pick the effect
   tiers: [
     { min: 1, max: 9, effect: 'skipAhead' },
-    { min: 10, max: 99, effect: 'skipLine' },
+    { min: 10, max: 49, effect: 'skipLine' },
+    { min: 50, max: 99, effect: 'vipEntry' },        // VIP ENTRY: red carpet to the front, guaranteed ACCEPTED (VIP passport)
     { min: 100, max: 198, effect: 'danceParty' },
     { min: 199, max: 499, effect: 'jailbreak' },
     { min: 500, max: 999, effect: 'moneyRain' },
@@ -138,7 +140,7 @@ export function helpLine(cfg = {}) {
   const tiers = Array.isArray(cfg.tiers) && cfg.tiers.length ? cfg.tiers : DEFAULT_GIFT_ROUTES.tiers;
   const nameFor = (eff) => Object.keys(byName).find((k) => map.get(normGiftName(k)) === eff);
   const minFor = (eff) => { const t = tiers.filter((x) => x && x.effect === eff).sort((a, b) => a.min - b.min)[0]; return t ? Number(t.min) : null; };
-  const rows = [['skipAhead', '🌹', '+1'], ['skipLine', '🌷', 'SKIP THE LINE'], ['danceParty', '💃', 'PARTY'], ['jailbreak', '😎', 'JAILBREAK'], ['moneyRain', '💸', 'MONEY RAIN'], ['galaxyNuke', '🌌', 'NUKE']];
+  const rows = [['skipAhead', '🌹', '+1'], ['skipLine', '🌷', 'SKIP THE LINE'], ['vipEntry', '⭐', 'VIP'], ['danceParty', '🫶', 'PARTY'], ['jailbreak', '😎', 'JAILBREAK'], ['moneyRain', '💸', 'MONEY RAIN'], ['galaxyNuke', '🌌', 'NUKE']];
   const parts = [];
   for (const [eff, icon, label] of rows) {
     const n = nameFor(eff), m = minFor(eff);

@@ -30,11 +30,11 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !!cfg.graphics.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const camera = new THREE.PerspectiveCamera(46, STAGE_W / STAGE_H, 0.3, 120);
+  const camera = new THREE.PerspectiveCamera(60, STAGE_W / STAGE_H, 0.3, 120);
   // Framing (FIXER round 1): lower and closer than before, so the gate, Gus and the visitor fill roughly the 27%-62%
   // band of the 9:16 frame (gate top ≈ 520 px, visitor's feet ≈ 1200 px) — the part of a phone screen that TikTok's
   // own UI (top bar, chat, gift bar) leaves free. The front of the queue sits just below.
-  const CAM_POS = new THREE.Vector3(0, 10.5, 10), CAM_LOOK = new THREE.Vector3(0, 1.6, -4.2);
+  const CAM_POS = new THREE.Vector3(1.15, 1.95, 3.6), CAM_LOOK = new THREE.Vector3(0.0, 2.3, -8);
   camera.position.copy(CAM_POS); camera.lookAt(CAM_LOOK);
 
   const world = buildWorld({ renderer, cfg });
@@ -113,18 +113,25 @@ async function boot() {
   // ── camera shots (config camera.*): wide town shot, or a close cinematic shot of the visitor + Gus at the desk.
   // game.camFocus follows who is speaking: 'message' (the visitor's comment), 'gus' (his answer), 'avatar' (the verdict)
   const CC = cfg.camera || {};
+  // Head-height, close cinematic shots (round 3): over the applicant's shoulder at Gus's desk, both big in the lower
+  // half of the 9:16 frame, MAIN STREET receding behind the gate. Every shot carries its own fov (lerped).
+  const S = (p, l, fov) => ({ pos: new THREE.Vector3(...p), look: new THREE.Vector3(...l), fov });
   const SH = {
-    none: { pos: CAM_POS, look: CAM_LOOK },
-    gate: { pos: new THREE.Vector3(0.7, 6.2, 5.6), look: new THREE.Vector3(-0.8, 1.5, -3.8) },
-    message: { pos: new THREE.Vector3(0.6, 4.6, 3.4), look: new THREE.Vector3(-0.15, 1.55, -3.5) },
-    gus: { pos: new THREE.Vector3(-0.3, 4.5, 3.3), look: new THREE.Vector3(-1.45, 1.6, -3.8) },
-    avatar: { pos: new THREE.Vector3(0.4, 4.1, 2.7), look: new THREE.Vector3(0.0, 1.5, -3.4) },
+    none: S([1.15, 1.95, 3.6], [0.0, 2.3, -8], 60),             // between turns: gate, desk, street, line at the side
+    wide: S([0.75, 2.35, 5.8], [0.05, 2.45, -6], 62),              // gifts / party / VIP / Rosa: room for the spectacle
+    gate: S([1.0, 2.05, 1.7], [-0.75, 1.5, -3.4], 52),            // the applicant arrives at the desk
+    message: S([0.85, 1.9, 1.15], [-0.4, 1.4, -2.7], 50),         // the viewer's line (facing the camera, Gus behind)
+    gus: S([2.05, 2.05, 0.85], [-1.45, 1.4, -3.9], 44),             // over the applicant's shoulder onto Gus
+    avatar: S([0.35, 1.85, 0.95], [-0.1, 1.35, -2.4], 46),        // the verdict: close on the applicant
   };
-  const camPos = CAM_POS.clone(), camLook = CAM_LOOK.clone();
+  const camPos = SH.none.pos.clone(), camLook = SH.none.look.clone();
+  let camFov = SH.none.fov;
   function shotFor() {
     if (CC.cinematic === false) return game.current ? 'gate' : 'none';
+    if (game.gifts.running || game.partyOn || game.rosaBusy) return 'wide';
     const T = game.current;
-    if (!T || T.phase === 'walk' || game.gifts.running || game.partyOn || game.rosaBusy) return 'none';
+    if (!T || T.phase === 'walk') return 'none';
+    if (T.verdictShown && T.outcome && T.outcome !== 'accept') return 'wide';   // the launch / jail needs the sky
     const f = game.camFocus;
     return SH[f] && f !== 'none' ? f : 'gate';
   }
@@ -142,7 +149,9 @@ async function boot() {
       const sh = SH[shotFor()];
       const k = 1 - Math.exp(-dt * (Number(CC.speed) || 2.4));
       camPos.lerp(sh.pos, k); camLook.lerp(sh.look, k);
-      camera.position.set(camPos.x + Math.sin(t * 0.21) * 0.1, camPos.y + Math.sin(t * 0.17) * 0.05, camPos.z);
+      camFov += (sh.fov - camFov) * k;
+      if (Math.abs(camera.fov - camFov) > 0.01) { camera.fov = camFov; camera.updateProjectionMatrix(); }
+      camera.position.set(camPos.x + Math.sin(t * 0.21) * 0.05, camPos.y + Math.sin(t * 0.17) * 0.025, camPos.z);
       camera.lookAt(camLook);
       game.gifts.applyCamera(camera, camLook, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
       if (game.town) game.town.applyCamera(camera);  // stamp / launcher kicks

@@ -28,7 +28,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Actor } from './actors.js';
 import { viewerSpec } from './avatar.js';
-import { GATE_Z, GATE_HALF, JUDGE } from './world.js';
+import { GATE_Z, GATE_HALF, JUDGE, GUS_POS as W_GUS_POS, GUS_YAW as W_GUS_YAW } from './world.js';
 import { Particles, makeLabelSprite, starSprite } from './vfx.js';
 import { GiftSfx } from './sfx.js';
 import { stopEmote } from './emotes.js';
@@ -46,7 +46,7 @@ export const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 const TITLE_FONT = '"ITT Luckiest", "Luckiest Guy", Impact, sans-serif';
 
 // the gate guard's spot (gifts.js GUARD_POS / GUARD_YAW) — the desk stands in front of him by default
-const GUS_POS = V(-2.1, 0, -3.85), GUS_YAW = 0.42;
+const GUS_POS = W_GUS_POS.clone(), GUS_YAW = W_GUS_YAW;
 
 /** per-frame tweens on the game clock (so slow-mo / freeze also pause these) */
 export class Tweens {
@@ -119,7 +119,7 @@ export class Town {
     this.scene = scene; this.world = world; this.cfg = cfg;
     const T = cfg.town || {};
     this.T = {
-      jail: { enabled: true, x: 0, z: -11.6, y: 1.35, cap: 6, label: 'TOWN JAIL', ...(T.jail || {}) },
+      jail: { enabled: true, x: -5.6, z: -11.2, y: 1.35, yaw: 0.35, cap: 6, label: 'TOWN JAIL', ...(T.jail || {}) },
       signs: { mode: 'arrive', seconds: 6, max: 10, ...(T.signs || {}) },
       launcher: T.launcher || 'auto',
       desk: { enabled: true, ...(T.desk || {}) },

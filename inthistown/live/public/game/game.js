@@ -20,8 +20,9 @@ import { makeRulePicker } from './rules.js';
 import { cleanForDisplay, cleanForSpeech, cleanName, isJoinCommand } from './text.js';
 import { gateComment } from './safety.js';      // the viewer-comment path: censor / mask before it is shown or read
 import { makeSpotRing } from './vfx.js';
-import { GATE_Z, JUDGE, LANTERN_COUNT, QUEUE_SLOTS, TERRACE_H } from './world.js';
-import { GiftDirector } from './gifts.js';   // gift routing + every gift effect (config.json "gifts")
+import { GATE_Z, JUDGE, FACE_GUS, LANTERN_COUNT, QUEUE_SLOTS, TERRACE_H } from './world.js';
+import { GiftDirector, makeCarpet } from './gifts.js';
+import { pickViewerVoice } from './voicepick.js';   // gift routing + every gift effect (config.json "gifts")
 import { playEmote, isEmoting, randomEmote, chatEmoteCommand, emoteInfo } from './emotes.js';   // procedural emotes
 import { Gatekeeper, GusVoice } from './gatekeeper.js';   // Gus the gatekeeper: reads comments, reacts, judges (config "ai" / "judge")
 // the appeal build: DOM entry card + captions + stamp (ceremony.js), pinned gift bar / counters / pops (hud.js),
@@ -41,7 +42,8 @@ function rectOverlap(a, b) {
   if (ox <= 0 || oy <= 0) return 0;
   return (ox * oy) / Math.max(1, (a.r - a.l) * (a.b - a.t));
 }
-const ENTRY = V(7.2, 0, 0.3);                        // where newcomers walk in from (the street, off-screen right)
+const ENTRY = V(7.6, 0, -3.3)  ;                      // where newcomers walk in from (along the wall, off-screen right)
+const RUN_IN = V(4.3, 0, 0.9);                       // Rosa / VIP gifters burst in from the front right (just off the wide shot)
 const INSIDE = V(0, 0, GATE_Z - 1.2);                // first step through the gate
 const PARTNER_SPOT = V(1.3, 0, JUDGE.z + 0.25);      // the second visitor of a pair turn stands here
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -73,10 +75,10 @@ export class Game {
     this.citizenSlots = [];
     for (let row = 0; row < 4; row++) {
       const z = GATE_Z - 1.45 - row * 1.0;
-      for (let x = -6.4 + (row % 2) * 0.4; x <= 6.45; x += 0.8) {
-        if (row <= 1 && Math.abs(x) < 2.75) continue;                // the gatehouse stands there
-        const ax = Math.abs(x), inFrame = ax <= 4.0 + row * 0.15;
-        const band = inFrame && ax >= 2.75 ? (row <= 1 ? 0 : 1) : ax >= 2.75 ? 2 : 3;
+      for (let x = -8.0 + (row % 2) * 0.4; x <= 8.05; x += 0.8) {
+        if (Math.abs(x) < 3.35) continue;                            // MAIN STREET runs through the middle
+        const ax = Math.abs(x), inFrame = ax <= 4.4 + row * 0.2;
+        const band = inFrame ? (row <= 1 ? 0 : 1) : 2;
         this.citizenSlots.push({ pos: V(x + Math.sin(x * 7.3 + row) * 0.06, row * TERRACE_H, z + Math.cos(x * 3.1) * 0.08), used: null, band, row });
       }
     }
@@ -605,9 +607,8 @@ export class Game {
         // mostly face the viewers (yaw 0 = towards the camera), turned a little towards the gate so it still reads as a line
         const along = Math.atan2(towards.x - slot.x, towards.z - slot.z);
         const face = Math.atan2(Math.sin(along), Math.cos(along)) * 0.3;
-        // newcomers walk up the middle of the street first, then into the line
-        const via = a.pos.x > 5 ? [V(4.6, 0, 1.1), slot] : [slot];
-        a.walkTo(via, { speed: 2.1, face }).then((ok) => { if (ok) { a.act('idle'); a.expr = 'smile'; a.lookCam = true; } });
+        // newcomers come in from the side, along the wall, and shuffle up the line
+        a.walkTo([slot], { speed: i < 3 ? 1.5 : 2.0, face }).then((ok) => { if (ok) { a.act('idle'); a.expr = 'smile'; a.lookCam = true; } });
       }
     });
   }
@@ -692,7 +693,8 @@ export class Game {
     const speech = said && !gc.hidden && this.cfg.tts.readComments && !rush ? gc.speech : '';
     const sayLine = gc.hidden ? `${sayName}'s comment got censored!` : speech ? `${sayName} says: ${speech}` : rush ? `${sayName}!` : `${sayName} wants to get in!`;
     T.censored = gc.hidden;
-    this.narrator.prepare(sayLine);
+    if (speech && this.cer && this.cfg.tts.viewerVoices !== false) this.narrator.prepare(speech, this.viewerVoice(v));   // their own voice
+    else this.narrator.prepare(sayLine);
     // judge for this turn; with the rules judge the rule is drawn NOW and passed to Gus, so his reaction can never
     // promise a verdict the rule then contradicts (brain.js swaps verdict-sounding lines when judge = rules)
     const judge = this.gk.nextJudge();
@@ -704,12 +706,12 @@ export class Game {
     if (!v.vip) askGus();
     // the partner gets a verdict of their own from Gus (ai judge) — the rule judge checks the same rule against them
     const partnerP = T.partner && judge === 'ai' ? this.gk.request('gate', T.partner, '', { judge }) : null;
-    const walks = [a.walkTo([JUDGE], { speed: rush ? 2.3 : 1.8, face: 0 })];
+    const walks = [a.walkTo([JUDGE], { speed: rush ? 2.1 : 1.5, face: FACE_GUS })];
     if (pa) walks.push(pa.walkTo([PARTNER_SPOT], { speed: 2.3, face: -0.25 }));
     await Promise.race([Promise.all(walks), this.wait(rush ? 4 : 6)]);
     if (T.cancelled) return this.endTurn(T, 'skip');
-    a.pos.copy(JUDGE); a.path = null; a.faceYaw(0);
-    a.lookCam = true; a.act('idle'); a.expr = 'smile';
+    a.pos.copy(JUDGE); a.path = null; a.faceYaw(FACE_GUS);
+    a.lookCam = false; a.act('idle'); a.expr = 'smile';
     if (pa) { pa.pos.copy(PARTNER_SPOT); pa.path = null; pa.faceYaw(-0.25); pa.lookCam = true; pa.act('idle'); pa.expr = 'smile'; }
 
     if (this.cer) return this.appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush });
@@ -849,6 +851,22 @@ export class Game {
     this.guestVoice = safe('guest voice', () => { const g = new GusVoice(cfg, this.sound, this.narrator, { key: 'guest', voice: gcfg.voice, rate: gcfg.rate, pitch: gcfg.pitch, lang: /en[-_](JM|TT|BB)/i }); g.init().catch(() => {}); return g; });
     if (typeof window !== 'undefined') window.addEventListener('itt:focus', (e) => { this.camFocus = e?.detail?.target || 'none'; });
   }
+  /**
+   * The viewer's own voice for reading their comment: hash(username) → one of the available voices (natural / English
+   * first, never Gus's or the cousin's while others exist) + a per-person pitch / speed. See voicepick.js.
+   */
+  viewerVoice(v) {
+    const n = this.narrator; if (!n || !v) return {};
+    try {
+      const others = [this.gk?.voice, this.guestVoice].filter(Boolean);
+      const pick = pickViewerVoice(v.name || v.id, n.voices(), {
+        avoid: others.map((o) => o.voiceName()),
+        keepAway: others.map((o) => ({ name: o.voiceName(), pitch: o.cfg.tts.pitch })),
+        baseRate: Number(this.cfg.tts.rate ?? 1), basePitch: Number(this.cfg.tts.pitch ?? 1), spread: Number(this.cfg.tts.viewerSpread ?? 1),
+      });
+      return { voiceName: pick.name, pitch: pick.pitch, rate: pick.rate };
+    } catch { return {}; }
+  }
   /** Rose community goal (real Roses only, counted from real gift events; resets on reload) */
   goal(add = 0) {
     const G = this.cfg.hud?.goal || {}; if (!this.hud || G.enabled === false) return;
@@ -884,9 +902,11 @@ export class Game {
     if (zoom) cer.focusMessage(id);
     this.camFocus = zoom ? 'message' : 'gate';
     const readable = said && !gc.hidden && this.cfg.tts.readComments;
-    const sayLine = gc.hidden ? `${sayName} wrote something I can't repeat!` : readable ? `${sayName} says: ${gc.speech}` : `${sayName} wants to get in!`;
+    // the comment is read in the viewer's OWN voice (voicepick.js: same person = same voice + pitch, every time)
+    const vv = readable && this.cfg.tts.viewerVoices !== false ? this.viewerVoice(v) : null;
+    const sayLine = gc.hidden ? `${sayName} wrote something I can't repeat!` : readable ? (vv ? gc.speech : `${sayName} says: ${gc.speech}`) : `${sayName} wants to get in!`;
     const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: gc.hidden ? 'something I can\'t repeat… 🤐' : shown, censored: gc.hidden, rosa, hold: 0.4, duration: quick ? Math.min(2.2, 0.5 + shown.length * 0.04) : brisk ? Math.min(3.4, 0.6 + shown.length * 0.05) : undefined });
-    const voice = this.narrator.say(sayLine, { prio: 'comment', group: id });
+    const voice = this.narrator.say(sayLine, { prio: 'comment', group: id, ...(vv || {}) });
     await Promise.race([Promise.all([typed, cap, quick ? voiceCap(voice, 3) : brisk ? voiceCap(voice, 4) : voice]), this.wait(quick ? 4 : brisk ? 5 : 12, T), T.decidedP]);
     a.act('idle');
     if (zoom) cer.unfocus(id);
@@ -1100,6 +1120,7 @@ export class Game {
           if (rec && rec.actor) { rec.actor.viewerId = v.id; this.actors.set(v.id, rec.actor); this.ui.tag(rec.actor, v.display, ''); }
           v.state = 'none'; this.updateStats();
         }
+        if (job.vipEntry) { await this.vipArrival(job, v, nm, fast); continue; }
         if (v.state === 'citizen' || v.state === 'gate') {      // already in / at the gate: a big thank-you instead
           this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, text: 'THANK YOU!', sub: v.state === 'citizen' ? 'already a citizen ❤️' : 'at the gate now!' });
           this.narrator.say(`Thanks for the Rosa, ${nm}!`, { prio: 'thanks' });
@@ -1109,7 +1130,7 @@ export class Game {
         const idx = rosaFront(this.queue, v);
         v.onStage = true;
         let a = this.actors.get(v.id);
-        if (!a) a = this.spawnActor(v, ENTRY.clone(), Math.PI);
+        if (!a) a = this.spawnActor(v, RUN_IN.clone(), -2.2);
         this.ui.tagRank(a, 0); this.ui.flashTag(a, 6, true);
         this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
         this.narrator.say(`${nm} skipped the queue!`, { prio: 'reply' });
@@ -1124,6 +1145,56 @@ export class Game {
         if (!this.current) this.nextCallAt = Math.min(this.nextCallAt, this.clock + 0.4);
       }
     } finally { this.rosaBusy = false; }
+  }
+  /**
+   * 50-99 coins: VIP ENTRY. A red carpet rolls out, the sender struts down it to the FRONT of the line (ahead of the
+   * Rosas) in a spotlight while the crowd cheers. Their turn is then a guaranteed ACCEPTED with the gold
+   * VIP TOWN PASSPORT (appealTurn: v.vip → base 'vip'). Runs in the Rosa lane, so arrivals never overlap.
+   */
+  giftVipEntry(job) {
+    if (!job.v) return;
+    this.rosaJobs.push({ ...job, vipEntry: true });
+    if (!this.rosaBusy) this.runRosas().catch((e) => { console.error('[overlay] vip entry failed', e); this.rosaBusy = false; });
+  }
+  async vipArrival(job, v, nm, fast) {
+    if (v.state === 'citizen' || v.state === 'gate') {       // already in / at the gate: the VIP pass upgrades them
+      this.makeVip(v);
+      this.hud?.mention({ name: v.display, avatarUrl: v.avatar, gift: job.gift, count: job.count, text: 'VIP!', sub: v.state === 'citizen' ? 'VIP citizen ⭐' : 'VIP at the gate!' });
+      if (!job.host) this.narrator.say(`Thanks for the gift, ${nm}! VIP!`, { prio: 'thanks' });
+      return;
+    }
+    this.ensureInLine(v);
+    if (v.state !== 'queue') return;
+    this.makeVip(v);                                            // gold outfit + the front of the line
+    v.onStage = true;
+    let a = this.actors.get(v.id);
+    if (!a) a = this.spawnActor(v, RUN_IN.clone(), -2.2);
+    this.ui.tagRank(a, 0); this.ui.tagClass(a, 'vip'); this.ui.flashTag(a, 6, true);
+    this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
+    const to = this.slots[0].clone(), from = a.pos.clone();
+    const head = this.gifts.screen.headline('VIP ENTRY ⭐', job.host ? 'host test' : `make way for ${v.display}!`, { cls: 'gold', top: 1180 });
+    this.narrator.say(job.host ? 'VIP coming through!' : `VIP coming through! Make way for ${nm}!`, { prio: 'reply' });
+    // the red carpet: rolls out from the front of the line towards them
+    const carpet = makeCarpet(), len = Math.max(0.8, from.distanceTo(to) + 0.6);
+    carpet.position.set(to.x, 0.012, to.z); carpet.rotation.y = Math.atan2(from.x - to.x, from.z - to.z); carpet.scale.set(1.2, 1, 0.001);
+    this.scene.add(carpet);
+    this.gifts.sfx?.whirr?.(0.5);
+    await this.gifts.tween(fast ? 0.35 : 0.6, (u) => { carpet.scale.z = Math.max(0.001, (1 - Math.pow(1 - u, 3)) * len); });
+    this.spect?.spotlight(to, fast ? 3 : 5.5, '#ffd23f');
+    this.crowd('cheer', fast ? 2 : 3.5); this.gifts.sfx?.cheer?.(fast ? 1.6 : 2.6, 0.2); this.sound.fanfare?.();
+    if (!a.dead) {
+      a.lookCam = false; a.expr = 'grin';
+      await Promise.race([a.walkTo([to], { speed: fast ? 2.4 : 1.5, face: Math.atan2(JUDGE.x - to.x, JUDGE.z - to.z) }), this.wait(fast ? 3 : 5)]);
+      a.act('wave', { intensity: 1 }); a.lookCam = true;
+      this.spect?.confetti(to.clone().add(V(0, 2.2, 0)), V(0, 1, 0.2), fast ? 30 : 60);
+    }
+    await this.wait(fast ? 0.5 : 1.2);
+    head.out();
+    v.onStage = false;
+    if (!a.dead) { a.slotTarget = null; a.pos.copy(to); a.act('idle'); }
+    this.gifts.tween(0.4, (u) => { carpet.scale.z = Math.max(0.001, len * (1 - u)); }).then(() => carpet.userData.dispose());
+    this.layoutQueue(); this.updatePrompt();
+    if (!this.current) this.nextCallAt = Math.min(this.nextCallAt, this.clock + 0.4);
   }
   async giftDanceParty(job) {
     const sec = Math.max(3, Number(this.cfg.gifts.danceSeconds ?? 6));
@@ -1385,6 +1456,15 @@ export class Game {
     if (this.pendingShares.length && this.clock - this.lastShareBanner > 8) this.flushShares();
     // actors
     const cam = this.camera.position;
+    // the applicant at the desk plays to the shot: three-quarter to the camera while they speak / hear the verdict,
+    // square on to Gus while he talks (the over-the-shoulder shot)
+    const CT = this.current, ca = CT && CT.actor;
+    if (ca && !ca.dead && !ca.path && !ca.motion && CT.phase !== 'walk' && !CT.verdictShown && ca.pos.distanceToSquared(JUDGE) < 0.05) {
+      const f = this.camFocus;
+      if (f === 'gus') { ca.faceYaw(FACE_GUS); ca.lookCam = false; }
+      else if (f === 'message' || f === 'avatar') { ca.faceYaw(-0.55); ca.lookCam = true; }
+      else { ca.faceYaw(-1.25); ca.lookCam = false; }
+    }
     for (const a of this.actors.values()) a.update(dt, cam);
     if (this.pendingDispose) for (const a of this.pendingDispose) { if (a.dead) this.pendingDispose.delete(a); else a.update(dt, cam); }
     this.gifts.update(dt);

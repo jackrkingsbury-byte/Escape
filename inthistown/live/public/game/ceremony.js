@@ -230,9 +230,9 @@ const CSS = BASE_CSS + `
 @keyframes cerPill { from { transform: scale(.3); } to { transform: scale(1); } }
 .cer-cap .txt { width: 100%; text-align: center; font: 900 var(--cap-size, 76px)/1.12 var(--body); color: #fff; letter-spacing: .5px;
   -webkit-text-stroke: 15px var(--ink); paint-order: stroke fill; filter: drop-shadow(0 8px 0 rgba(0,0,0,.45)); overflow-wrap: anywhere; }
-.cer-cap .txt .w { display: inline-block; opacity: 0; transform: translateY(18px) scale(.6); transition: opacity .12s, transform .22s cubic-bezier(.2,1.8,.4,1), color .2s; white-space: pre; }
+.cer-cap .txt .w { display: inline-block; opacity: 0; transform: translateY(10px); transition: opacity .14s, transform .22s cubic-bezier(.2,1.8,.4,1), color .15s; white-space: pre; }
 .cer-cap .txt .w.on { opacity: 1; transform: none; }
-.cer-cap .txt .w.now { color: #ffe14a; }
+.cer-cap .txt .w.now { color: #ffe14a; transform: scale(1.08); }
 .cer-cap.gus .txt .w.now { color: #7fe8ff; }
 .cer-cap.censored .txt { color: #d9d4e6; font-style: italic; }
 .cer-cap .measure { position: absolute; visibility: hidden; left: 0; top: 0; width: 100%; }
@@ -638,13 +638,36 @@ export class Ceremony {
     const tag = o.tag ?? (who === 'gus' ? 'GATEKEEPER' : who === 'guest' ? 'GUEST' : o.rosa ? 'ROSA' : '');
     if (tag) pill.appendChild(h('span', 'tagw', tag));
     replay(pill, 'pop');
-    // words → pages of at most 2 lines (measured with the real font and width)
+    // words → pages of at most 2 lines (measured with the real font and width). The whole page is on screen at once
+    // (so a viewer can always read the full sentence); the spoken word is highlighted as the voice reaches it.
+    // Long lines are split into EVEN pages (never a lonely last word like "good!" on its own).
     const words = String(o.text ?? '').trim().split(/\s+/).filter(Boolean);
     meas.textContent = '';
-    const spans = words.map((w, i) => { const s = h('span', 'w', w + (i < words.length - 1 ? ' ' : '')); meas.appendChild(s); return s; });
-    const lines = []; let lastTop = null;
-    spans.forEach((s, i) => { const t = s.offsetTop; if (lastTop === null || t > lastTop + 4) { lines.push([]); lastTop = t; } lines[lines.length - 1].push(i); });
-    const pages = []; for (let i = 0; i < lines.length; i += 2) pages.push([...lines[i], ...(lines[i + 1] || [])]);
+    const spans = words.map((w, i) => h('span', 'w', w + (i < words.length - 1 ? ' ' : '')));
+    const lineCount = (from, to) => {        // how many lines words[from..to) take at the caption's width
+      meas.textContent = '';
+      for (let i = from; i < to; i++) meas.appendChild(spans[i]);
+      let n = 0, last = null;
+      for (let i = from; i < to; i++) { const t = spans[i].offsetTop; if (last === null || t > last + 4) { n++; last = t; } }
+      return n;
+    };
+    const chars = words.map((w) => graphemes(w).length + 1);
+    let pages = [];
+    if (words.length) {
+      const total0 = lineCount(0, words.length);
+      for (let P = Math.max(1, Math.ceil(total0 / 2)); P <= words.length; P++) {
+        // split into P pages of about equal length (by characters), then check each fits in 2 lines
+        const sum = chars.reduce((a, b) => a + b, 0), per = sum / P;
+        const out = []; let cur = [], acc = 0;
+        words.forEach((_, i) => {
+          if (cur.length && acc + chars[i] / 2 > per * (out.length + 1) && out.length < P - 1) { out.push(cur); cur = []; }
+          cur.push(i); acc += chars[i];
+        });
+        if (cur.length) out.push(cur);
+        if (out.every((pg) => lineCount(pg[0], pg[pg.length - 1] + 1) <= 2)) { pages = out; break; }
+      }
+      if (!pages.length) pages = words.map((_, i) => [i]);
+    }
     meas.textContent = '';
     if (!pages.length) pages.push([]);
     // timing: words get time by length; the whole line takes `duration` (narrator estimate by default)
@@ -653,7 +676,7 @@ export class Ceremony {
     const k = (typeof window !== 'undefined' && window.__uiTimeScale) || 1;
     const showPage = (p) => {
       txt.textContent = '';
-      for (const i of pages[p]) txt.appendChild(spans[i]);
+      for (const i of pages[p]) { spans[i].classList.add('on'); txt.appendChild(spans[i]); }
     };
     let page = -1, wi = 0, finished = false;
     const timers = [];
@@ -672,6 +695,8 @@ export class Ceremony {
       spans.forEach((s) => s.classList.remove('now'));
       const hold = o.hold === undefined ? 1.2 : Number(o.hold);
       if (hold > 0) setTimeout(() => resolveDone(true), hold * 1000 * k); else resolveDone(true);
+      // a finished line never lingers over the next spectacle (Rosa / VIP headlines): it fades 2.5 s after its hold
+      if (hold > 0) setTimeout(() => { if (tok === this._capTok) this.cap.classList.remove('show'); }, (hold + 2.5) * 1000 * k);
     };
     let t = 0.08;
     if (!words.length) end();

@@ -135,14 +135,23 @@ export class Actor {
   update(dt, camPos) {
     this.t += dt;
     // movement along the path
+    let stride = 0;
     if (this.path && this.path.length) {
+      // walk-ins (B): ease into the walk (no instant full speed) and slow down over the last ~0.4 m; the leg cycle runs
+      // on its own clock at the SAME rate the root moves, so feet never skate (fast walkers take faster steps)
+      this.moveK = Math.min(1, (this.moveK || 0.15) + dt / 0.3);
       const target = this.path[0];
       _v.subVectors(target, this.pos); _v.y = 0;
-      const d = _v.length(), step = WALK_SPEED * this.speed * this.scale * dt;
+      const last = this.path.length === 1, dd = _v.length();
+      const ease = this.moveK * (last ? clamp(0.35 + dd / 0.45, 0.35, 1) : 1);
+      stride = this.speed * ease;
+      const d = dd, step = WALK_SPEED * this.speed * this.scale * dt * ease;
       if (d > 1e-3) this.targetYaw = Math.atan2(_v.x, _v.z);
       if (d <= step) { this.pos.copy(target); this.path.shift(); if (!this.path.length) { this.path = null; this.onArrive && this.onArrive(true); } }
       else { this.pos.addScaledVector(_v, step / d); this.pos.y += (target.y - this.pos.y) * Math.min(1, step / d); }   // y: stepping up/down terraces
     }
+    else this.moveK = 0;
+    this.walkT = (this.walkT || 0) + dt * stride;
     if (this.motion) { if (this.motion.update(dt)) { const m = this.motion; this.motion = null; m.resolve(); } }
     // smooth turning (shortest way round)
     let dy = ((this.targetYaw - this.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -154,13 +163,15 @@ export class Actor {
     if (!this.ch) return;
     const R = this.ch.root;
     if (R.scale.x !== this.boost) R.scale.setScalar(this.boost);
-    R.position.set(this.pos.x, this.pos.y + this.lift, this.pos.z);
+    // a slight extra bounce in the step (two bobs per stride cycle), on top of the engine's hip bob
+    const bob = this.path ? 0.035 * this.scale * Math.abs(Math.sin(Math.PI * 2 * 0.8 * this.walkT)) * Math.min(1, this.moveK || 0) : 0;
+    R.position.set(this.pos.x, this.pos.y + this.lift + bob, this.pos.z);
     R.rotation.set(this.spin.x, this.yaw + this.spin.y, this.spin.z, 'YXZ');
     const walking = !!this.path;
     const act = walking ? (this.walkAction || 'walk') : this.action;
     const params = walking ? { speed: this.speed } : { ...this.params };
     if (!walking && this.lookCam && camPos) params.lookAt = camPos;
-    this.ch.pose(act, this.t, params);
+    this.ch.pose(act, walking ? this.walkT : this.t, params);
     this.ch.face(this.expr, this.t);
   }
   dispose() {

@@ -33,17 +33,19 @@
   },
 
   "gifts": {
-    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Gifts NOT named use tiers by the streak's TOTAL coins (coins x count). escalate: a big streak of a named gift also plays (or, inside the skip family, becomes) the bigger tier (10 Roses = one Rosa SKIP THE LINE). roseSteps = places one Rose moves you up. danceSeconds = how long the 100-coin DANCE PARTY lasts. Effects: skipAhead (+1), skipLine (Rosa: skip the queue), danceParty, jailbreak, moneyRain, galaxyNuke (NUKE THE TOWN) and the older ones you can still pick: mention, accept, gg, tiktokSpin, iceCream, hearts, boost, nuke, nukeParty, megaNuke.",
+    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Gifts NOT named use tiers by the streak's TOTAL coins (coins x count). escalate: a big streak of a named gift also plays (or, inside the skip family, becomes) the bigger tier (10 Roses = one Rosa SKIP THE LINE). roseSteps = places one Rose moves you up. danceSeconds = how long the 100-coin DANCE PARTY lasts. Effects: skipAhead (+1), skipLine (Rosa: skip the queue), vipEntry (50-99 coins: red carpet to the front, guaranteed ACCEPTED with a VIP passport), danceParty (Hand Heart), jailbreak, moneyRain, galaxyNuke (NUKE THE TOWN) and the older ones you can still pick: mention, accept, gg, tiktokSpin, iceCream, hearts, boost, nuke, nukeParty, megaNuke.",
     "byName": {
       "Rose": "skipAhead",
       "Rosa": "skipLine",
+      "Hand Heart": "danceParty",
       "Sunglasses": "jailbreak",
       "Money Gun": "moneyRain",
       "Galaxy": "galaxyNuke"
     },
     "tiers": [
       { "min": 1,    "max": 9,    "effect": "skipAhead" },
-      { "min": 10,   "max": 99,   "effect": "skipLine" },
+      { "min": 10,   "max": 49,   "effect": "skipLine" },
+      { "min": 50,   "max": 99,   "effect": "vipEntry" },
       { "min": 100,  "max": 198,  "effect": "danceParty" },
       { "min": 199,  "max": 499,  "effect": "jailbreak" },
       { "min": 500,  "max": 999,  "effect": "moneyRain" },
@@ -85,6 +87,8 @@
     "pitch": 1,
     "maxChars": 110,
     "readComments": true,
+    "viewerVoices": true,
+    "viewerSpread": 1,
     "maxPending": 6
   },
 
@@ -166,7 +170,7 @@
 
   "town": {
     "_readme": "3D town extras (README 'The 3D town: jail, launcher, gags'). jail.cap = max inmates (oldest walks free), signs.mode arrive|always, launcher auto|spring|cannon throws the denied out, desk = Gus's stamp desk, fanfare = gate lights/flags, kick = camera shake strength (0 = off).",
-    "jail": { "enabled": true, "x": 0, "z": -11.6, "y": 1.35, "cap": 6, "label": "TOWN JAIL" },
+    "jail": { "enabled": true, "x": -5.6, "z": -11.2, "y": 1.35, "yaw": 0.35, "cap": 6, "label": "TOWN JAIL" },
     "signs": { "mode": "arrive", "seconds": 6, "max": 10 },
     "launcher": "auto",
     "desk": { "enabled": true },

@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import { Actor } from './actors.js';
 import { viewerSpec } from './avatar.js';
 import { cleanForDisplay, cleanForSpeech } from './text.js';
-import { GATE_Z, GATE_HALF, JUDGE, TERRACE_H } from './world.js';
+import { GATE_Z, GATE_HALF, JUDGE, TERRACE_H, GUS_POS, GUS_YAW } from './world.js';
 import { routeGift, routeMap, helpLine, EFFECTS, EFFECT_LABEL, MAJOR, NUKES, DEFAULT_GIFT_ROUTES } from './giftroutes.js';
 import { GiftSfx } from './sfx.js';
 import {
@@ -47,15 +47,15 @@ const lerp = (a, b, u) => a + (b - a) * u;
 const smooth = (u) => u * u * (3 - 2 * u);
 
 // ── stage positions (world metres; the gate stands at z = GATE_Z facing the camera) ──
-const GUARD_POS = V(-2.1, 0, -3.85);           // the gate guard, in front of the left tower
-const GUARD_YAW = 0.42;
+const GUARD_POS = GUS_POS.clone();             // Gus, at his desk by the left tower (world.js)
+const GUARD_YAW = GUS_YAW;
 const SPAWN_RIGHT = V(6.6, 0, -2.4);           // a gifter who never joined zooms in from here
 const INSIDE = V(0, 0, GATE_Z - 1.2);
 const ARCH_TOP = V(0, 4.39, -5.12);            // standing on top of the gate (behind the battlements)
 const IMPACT = V(0, 1.0, -4.55);               // where the bomb lands (just in front of the doors)
 const BUILDER_IN = V(7.0, 0, -2.6);
 // gold statues stand on the top terrace; the right side and the middle fill first (the top-left corner is the DEMO badge's)
-const STATUE_SPOTS = [[2.9, -10.4], [4.7, -9.5], [-2.9, -10.4], [6.4, -9.9], [-4.7, -9.5], [-6.4, -9.9]].map(([x, z]) => V(x, 3 * TERRACE_H, z));
+const STATUE_SPOTS = [[3.8, -10.4], [5.3, -9.5], [-3.8, -10.4], [6.8, -9.9], [-5.3, -9.5], [-6.8, -9.9]].map(([x, z]) => V(x, 3 * TERRACE_H, z));
 // the giant galaxy statue stands on the street left of the gate, close enough in that a phone never crops it
 const GIANT_SPOT = V(-2.9, 0, -4.7);
 // 1-coin gags: the gifter hops onto one of these spots in the open square (|x| <= 2, clear of the line's first slot)
@@ -127,7 +127,7 @@ function makeCap(color = '#2a3a6b') {
 }
 
 /** a red carpet that unrolls from the doors towards the camera (scale.z 0 → length) */
-function makeCarpet() {
+export function makeCarpet() {
   const g = new THREE.Group();
   const red = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: 0.85 });
   const gold = new THREE.MeshStandardMaterial({ color: '#ffd23f', roughness: 0.4, metalness: 0.4 });
@@ -930,6 +930,7 @@ export class GiftDirector {
   fx_mention(job) { return this.g.giftMention(job); }
   fx_skipAhead(job) { return this.g.giftSkipAhead(job); }
   fx_skipLine(job) { return this.g.giftSkipLine(job); }
+  fx_vipEntry(job) { return this.g.giftVipEntry(job); }
   fx_danceParty(job) { return this.g.giftDanceParty(job); }
   fx_jailbreak(job) { return this.g.giftJailbreak(job); }
 

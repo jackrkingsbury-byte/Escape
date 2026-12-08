@@ -26,9 +26,13 @@ test('the five named gifts (lean defaults: Rose / Rosa are the stars)', () => {
   assert.deepEqual(R('Galaxy', 1000), ['galaxyNuke'], 'Galaxy = NUKE THE TOWN');
 });
 
-test('unlisted gifts use the streak total tiers: 5/50/150/300/600/1500', () => {
-  assert.deepEqual(R('Mystery', 5), ['skipAhead']);
-  assert.deepEqual(R('Mystery', 50), ['skipLine']);
+test('unlisted gifts use the streak total tiers: 5/30/60/150/300/600/1500', () => {
+  assert.deepEqual(R('Mystery', 5), ['skipAhead'], '1-9 = Rose +1');
+  assert.deepEqual(R('Mystery', 30), ['skipLine'], '10-49 = Rosa SKIP THE LINE');
+  assert.deepEqual(R('Mystery', 60), ['vipEntry'], '50-99 = VIP ENTRY');
+  assert.deepEqual(R('Mystery', 50), ['vipEntry']);
+  assert.deepEqual(R('Mystery', 49), ['skipLine']);
+  assert.deepEqual(R('Mystery', 99), ['vipEntry']);
   assert.deepEqual(R('Mystery', 150), ['danceParty']);
   assert.deepEqual(R('Mystery', 300), ['jailbreak']);
   assert.deepEqual(R('Mystery', 600), ['moneyRain']);
@@ -38,7 +42,22 @@ test('unlisted gifts use the streak total tiers: 5/50/150/300/600/1500', () => {
   assert.deepEqual(R('Mystery', 199), ['jailbreak']);
   assert.deepEqual(R('Mystery', 1, 7), ['skipAhead'], 'a streak of 7 unknown 1-coin gifts = 7 coins = +1');
   assert.deepEqual(R('Mystery', 1, 12), ['skipLine'], 'a streak of 12 = 12 coins = Rosa tier');
+  assert.deepEqual(R('Mystery', 10, 6), ['vipEntry'], 'a streak of 6 × 10 coins = 60 = VIP');
   assert.deepEqual(R('Mystery', 0), ['skipAhead'], 'a real gift with an unknown value still does something small');
+});
+
+test('Hand Heart(s) by name = DANCE PARTY, whatever its price in the region', () => {
+  assert.deepEqual(R('Hand Hearts', 100), ['danceParty']);
+  assert.deepEqual(R('Hand Heart', 100), ['danceParty'], 'singular name matches too');
+  assert.deepEqual(R('hand hearts', 100), ['danceParty'], 'any case');
+  assert.deepEqual(R('Hand Hearts', 90), ['danceParty'], 'named: the coin value never decides it');
+  assert.deepEqual(routeGift({}, { name: 'Hand Hearts', coins: 100 }).effects, ['danceParty'], 'built-in default (no config)');
+});
+
+test('a VIP-tier streak replaces the smaller skip (one red carpet, not a skip AND a VIP)', () => {
+  assert.deepEqual(R('Rosa', 10, 5), ['vipEntry'], '5 Rosas = 50 coins = VIP ENTRY');
+  assert.deepEqual(R('Rose', 1, 60), ['vipEntry'], '60 Roses = VIP ENTRY');
+  assert.ok(EFFECTS.includes('vipEntry'));
 });
 
 test('escalation: the skip family replaces, bigger effects follow', () => {
@@ -85,7 +104,7 @@ test('every effect id the router can produce has an implementation in gifts.js',
 });
 
 test('the help line is built from the config and never lies', () => {
-  assert.deepEqual(helpLine(CFG), ['🌹 Rose +1', '🌷 Rosa SKIP THE LINE', '💃 100 PARTY', '😎 Sunglasses JAILBREAK', '💸 Money Gun MONEY RAIN', '🌌 Galaxy NUKE']);
+  assert.deepEqual(helpLine(CFG), ['🌹 Rose +1', '🌷 Rosa SKIP THE LINE', '⭐ 50 VIP', '🫶 Hand Heart PARTY', '😎 Sunglasses JAILBREAK', '💸 Money Gun MONEY RAIN', '🌌 Galaxy NUKE']);
   const cfg = { byName: { Rose: 'skipAhead' }, tiers: [{ min: 1, max: 49, effect: 'skipAhead' }, { min: 50, effect: 'galaxyNuke' }] };
   assert.ok(helpLine(cfg).includes('🌌 Galaxy NUKE'), 'defaults still name Galaxy');
 });

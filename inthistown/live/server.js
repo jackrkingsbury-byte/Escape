@@ -433,7 +433,7 @@ function countClients(role) { let n = 0; for (const ws of wss.clients) if (ws.ro
 
 const CONTROL_ACTIONS = new Set(['accept', 'deny', 'skip', 'pause', 'resume', 'party', 'clear',
   // host-only gift-effect tests (control page "HOST effect tests"): the overlay labels them HOST, never as a viewer gift
-  'fx_skipAhead', 'fx_skipLine', 'fx_danceParty', 'fx_jailbreak',
+  'fx_skipAhead', 'fx_skipLine', 'fx_vipEntry', 'fx_danceParty', 'fx_jailbreak',
   'fx_accept', 'fx_gg', 'fx_tiktokSpin', 'fx_iceCream', 'fx_hearts', 'fx_boost', 'fx_moneyRain', 'fx_nuke', 'fx_nukeParty', 'fx_megaNuke', 'fx_galaxyNuke']);
 const DEMO_ACTIONS = new Set(['start', 'stop', 'auto', 'viewer', 'chat', 'gift', 'biggift', 'like', 'follow', 'share', 'burst']);
 

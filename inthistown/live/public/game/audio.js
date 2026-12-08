@@ -147,6 +147,7 @@ export class Narrator {
       }
       return serverOk;
     };
+    this._server = server;
     if (!this.cfg.tts.enabled) this.engine = 'browser';
     else if (want === 'browser') this.engine = 'browser';
     else if (want === 'windows') this.engine = (await server()) ? 'windows' : 'browser';
@@ -154,8 +155,19 @@ export class Narrator {
     else if (await this.browserHasVoices(1500)) this.engine = 'browser';
     else this.engine = (await server()) ? 'windows' : 'browser';
     this.enabled = !!this.cfg.tts.enabled && (this.engine === 'windows' || !!this.synth);
+    if (this.engine === 'windows') {
+      try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); this.serverVoices = (j.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean); }
+      catch { this.serverVoices = []; }
+    }
     console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}`);
   }
+  /** the voices this engine can use (browser: speechSynthesis voices; windows: the server's installed voice names) */
+  voices() {
+    if (this.engine === 'windows') return this.serverVoices || [];
+    try { return this.synth ? this.synth.getVoices() : []; } catch { return []; }
+  }
+  /** the name of the voice this narrator speaks with (browser voice or the server voice it asks for) */
+  voiceName() { return this.engine === 'windows' ? String(this.cfg.tts.voice || '') : (this.voice ? this.voice.name : ''); }
   browserHasVoices(ms) {
     return new Promise((resolve) => {
       if (!this.synth) return resolve(false);
@@ -173,14 +185,19 @@ export class Narrator {
     this.clip = null;
   }
   /** windows engine: start fetching a line now so it is ready when it is said */
-  prepare(text) { if (text && this.enabled && this.engine === 'windows') this._wav(text); }
-  _wav(text) {
-    let p = this.cache.get(text);
+  prepare(text, opts = {}) { if (text && this.enabled && this.engine === 'windows') this._wav(text, opts); }
+  /** windows engine: a per-viewer voice / speed (opts.voiceName, opts.rate) is passed to the server; System.Speech
+   *  has no pitch control, so there the difference between viewers is the voice + speed */
+  _wav(text, { voiceName = null, rate = null } = {}) {
+    const voice = voiceName || this.cfg.tts.voice || '';
+    const r = String(rate ?? this.cfg.tts.rate ?? 1);
+    const key = `${voice}|${r}|${text}`;
+    let p = this.cache.get(key);
     if (!p) {
-      const q = new URLSearchParams({ text, rate: String(this.cfg.tts.rate ?? 1) });
-      if (this.cfg.tts.voice) q.set('voice', this.cfg.tts.voice);
+      const q = new URLSearchParams({ text, rate: r });
+      if (voice) q.set('voice', voice);
       p = fetch('/tts?' + q).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b && this.sound ? this.sound.decode(b) : null)).catch(() => null);
-      this.cache.set(text, p);
+      this.cache.set(key, p);
       while (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
     }
     return p;
@@ -195,7 +212,7 @@ export class Narrator {
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(opts.minTime || 0, Narrator.estimate(text || '') * 0.7) * 1000));
     return this.queue.say(text, { prio, merge, group, voice: this.key, opts: { ...opts, __voice: this } });
   }
-  _speak(text, { rate, pitch, minTime = 0 } = {}) {
+  _speak(text, { rate, pitch, voiceName = null, minTime = 0 } = {}) {
     const est = Narrator.estimate(text);
     if (!text || !this.enabled) return new Promise((r) => setTimeout(r, Math.max(minTime, est * 0.7) * 1000));
     if (this.engine === 'windows') {
@@ -204,7 +221,7 @@ export class Narrator {
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
-        this._wav(text).then((buf) => {
+        this._wav(text, { voiceName, rate }).then((buf) => {
           if (done || gen !== this.gen || !buf) return finish();
           const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
           this.clip = this.sound.playVoice(buf, vol, finish);
@@ -217,7 +234,8 @@ export class Narrator {
       const start = performance.now();
       try {
         const u = new SpeechSynthesisUtterance(text);
-        if (this.voice) u.voice = this.voice;
+        const own = voiceName && this.synth.getVoices().find((v) => v.name === voiceName);
+        if (own) { u.voice = own; u.lang = own.lang; } else if (this.voice) u.voice = this.voice;
         u.rate = rate ?? this.cfg.tts.rate ?? 1; u.pitch = pitch ?? this.cfg.tts.pitch ?? 1;
         u.volume = Math.max(0, Math.min(1, this.cfg.tts.volume ?? 1));
         u.onend = () => { const el = (performance.now() - start) / 1000; setTimeout(finish, Math.max(0, minTime - el) * 1000); };

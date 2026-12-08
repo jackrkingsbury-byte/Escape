@@ -1048,13 +1048,22 @@ export function guestLine(outcome = 'deny', { rng = Math.random, extra = null } 
   const pool = [...GUEST_LINES[key], ...((extra && Array.isArray(extra[key])) ? extra[key].filter((x) => typeof x === 'string' && checkOutput(x).ok) : [])];
   return inThisTown(pool[Math.floor(rng() * pool.length) % pool.length], { guest: true, verdict: key === 'accept' ? 'accept' : 'deny' });
 }
-/** decides when the guest appears: ~1 in `every` verdicts (config ai.guest.every, default 8), never twice in a row */
+/**
+ * Decides when the guest appears: about 1 turn in `every` (config ai.guest.every, default 8), NEVER on two turns in a row,
+ * and spaced out instead of pure luck (a coin flip per turn could show him 3 times in 10 turns on a lucky streak).
+ * The gap to the next guest turn is `every` ± a quarter (at least 2), so over a LIVE the share is ~1/every.
+ */
 export function makeGuestPicker({ every = 8, enabled = true } = {}, rng = Math.random) {
-  let last = false;
+  const n = Math.max(1, Math.round(Number(every) || 0));
+  const jit = Math.floor(n / 4);
+  const gap = () => Math.max(2, n - jit + Math.floor(rng() * (2 * jit + 1)));
+  // the first guest turn comes somewhere in the first `every` turns (not always turn 1)
+  let left = Math.max(1, 1 + Math.floor(rng() * n));
   return () => {
-    if (!enabled || !(every > 0)) return (last = false);
-    const hit = !last && rng() < 1 / Math.max(1, every);
-    last = hit;
-    return hit;
+    if (!enabled || !(Number(every) > 0)) return false;
+    left--;
+    if (left > 0) return false;
+    left = gap();
+    return true;
   };
 }

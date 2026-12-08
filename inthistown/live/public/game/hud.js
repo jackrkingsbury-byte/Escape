@@ -15,8 +15,9 @@ import { normGiftName } from './giftroutes.js';
 
 export const DEFAULT_GIFT_BAR = [
   { gift: 'Rose', icon: 'rose', coins: 1, label: '+1', sub: 'MOVE UP 1 SPOT', big: true, min: 1, max: 9 },
-  { gift: 'Rosa', icon: 'rosa', coins: 10, label: 'SKIP THE LINE', sub: 'STRAIGHT TO THE GATE', big: true, min: 10, max: 99 },
-  { gift: '100 coins', icon: 'party', coins: 100, label: 'PARTY', min: 100, max: 198 },
+  { gift: 'Rosa', icon: 'rosa', coins: 10, label: 'SKIP THE LINE', sub: 'STRAIGHT TO THE GATE', big: true, min: 10, max: 49 },
+  { gift: '50 coins', icon: 'vip', coins: 50, label: 'VIP', min: 50, max: 99 },
+  { gift: 'Hand Heart', icon: 'handheart', coins: 100, label: 'PARTY', name: 'HAND HEART', min: 100, max: 198 },
   { gift: 'Sunglasses', icon: 'shades', coins: 199, label: 'JAIL BREAK', min: 199, max: 499 },
   { gift: 'Money Gun', icon: 'moneygun', coins: 500, label: 'MONEY RAIN', min: 500, max: 999 },
   { gift: 'Galaxy', icon: 'galaxy', coins: 1000, label: 'NUKE', min: 1000 },
@@ -28,14 +29,18 @@ const CSS = BASE_CSS + `
 #hud2 .stroke { -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
 
 /* ── top gift bar ── */
-.hg-bar { position: absolute; left: var(--l); width: var(--w); top: var(--top); height: 108px; display: flex; gap: 8px; }
-.hg-t { position: relative; flex: none; width: 88px; height: 108px; box-sizing: border-box; border-radius: 22px; border: 5px solid var(--ink); background: linear-gradient(#3a2a6a, #22163f);
+.hg-bar { position: absolute; left: var(--l); width: var(--w); top: var(--top); height: 108px; display: flex; gap: 7px; }
+.hg-t .gn { font: 12px/1 var(--title); letter-spacing: .3px; color: #ffe14a; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; white-space: nowrap; margin-top: -2px; }
+.hg-t.named .itt-ico { width: 42px; height: 42px; }
+.hg-t.vip { background: linear-gradient(#ffcf3a, #d98a00); }
+.hg-t.handheart { background: linear-gradient(#ff7ab0, #d2246e); }
+.hg-t { position: relative; flex: none; width: 80px; height: 108px; box-sizing: border-box; border-radius: 22px; border: 5px solid var(--ink); background: linear-gradient(#3a2a6a, #22163f);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; color: #fff; overflow: hidden; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
 .hg-t .itt-ico { width: 50px; height: 50px; animation: hgBob 2.4s ease-in-out infinite; }
 .hg-t .lb { margin-top: 2px; font: 19px/.95 var(--title); text-align: center; letter-spacing: .3px; padding: 0 3px; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .hg-t .cn { position: absolute; top: 3px; right: 3px; min-width: 22px; padding: 3px 5px 0; border-radius: 10px; background: #ffd23f; color: var(--ink); font: 15px/1 var(--title); border: 2px solid var(--ink); }
-.hg-t.big { width: 262px; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px 0 8px; justify-content: flex-start; }
-.hg-t.big .itt-ico { width: 78px; height: 78px; }
+.hg-t.big { width: 234px; flex-direction: row; align-items: center; gap: 8px; padding: 0 12px 0 8px; justify-content: flex-start; }
+.hg-t.big .itt-ico { width: 70px; height: 70px; }
 .hg-t.big .col { display: flex; flex-direction: column; min-width: 0; }
 .hg-t.big .nm { font: 23px/1 var(--title); padding-top: 3px; letter-spacing: 1px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; }
 .hg-t.big .lb { margin: 2px 0 0; padding: 0; text-align: left; font-size: 32px; line-height: .98; color: #ffe14a; -webkit-text-stroke: 6px var(--ink); }
@@ -208,7 +213,9 @@ const ICON_FOR = (name = '') => {
   if (/sunglass/.test(n)) return 'shades';
   if (/money gun/.test(n)) return 'moneygun';
   if (/galaxy|universe|planet/.test(n)) return 'galaxy';
+  if (/hand heart/.test(n)) return 'handheart';
   if (/heart/.test(n)) return 'heart';
+  if (/^vip|50 coins/.test(n)) return 'vip';
   if (/party|disco/.test(n)) return 'party';
   return 'gift';
 };
@@ -300,6 +307,7 @@ export class Hud {
         if (it.sub && String(it.label).length <= 3) col.appendChild(h('div', 'sb', it.sub));
         t.appendChild(col);
       } else {
+        if (it.name) { t.classList.add('named'); t.appendChild(h('div', 'gn', cut(String(it.name), 12).toUpperCase())); }
         t.appendChild(h('div', 'lb', it.label || cut(it.gift, 10)));
       }
       if (coins > 0) t.appendChild(h('div', 'cn', coins >= 1000 ? (coins / 1000) + 'K' : String(coins)));
