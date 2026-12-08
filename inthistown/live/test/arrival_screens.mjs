@@ -2,7 +2,8 @@
 // Chromium) and checks each one: game-time length (≤ 2.5 s), draw calls while it plays, and that its props are gone
 // (and the geometry count is back) afterwards. Saves screenshots of a few mid-arrival.
 //
-//   node test/arrival_screens.mjs [outDir] [--all]     (default docs/screens/polish/; --all = a shot of every variant)
+//   node test/arrival_screens.mjs [outDir] [--all] [--only=skate,jetpack]
+//   (default docs/screens/polish/; --all = a shot of every variant; --only = just those variants, for tuning)
 //
 // Saves: arrival_skate.png, arrival_jetpack.png, arrival_trampoline.png (+ the rest with --all) and prints a table.
 // Exit code 1 on console errors or a failed check.
@@ -24,7 +25,8 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PORT = Number(process.env.PORT || 8799);
-const SHOTS = ALL ? null : new Set(['skate', 'jetpack', 'trampoline']);
+const ONLY = (args.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // dev: just these variants
+const SHOTS = ONLY.length ? new Set(ONLY) : ALL ? null : new Set(['skate', 'jetpack', 'trampoline']);
 
 const cfgFile = path.join(TMP, 'cfg.json');
 fs.writeFileSync(cfgFile, JSON.stringify({ tiktokUsername: '', port: PORT, lanAccess: false, demo: { autoEvents: false },
@@ -53,7 +55,7 @@ await P.evaluate(() => {
   // every prop an arrival adds is remembered, so we can check it really left the scene afterwards
   S.add = (o) => { const r = window.__arr[window.__arr.length - 1]; if (r && !r.done) r.objs.push(o); return add0(o); };
   S.rosaArrival = (a, o = {}) => {
-    const rec = { t0: S.time, calls: 0, geo0: O.renderer.info.memory.geometries, props0: S.props.size, objs: [] };
+    const rec = { t0: S.time, calls: 0, geo0: O.renderer.info.memory.geometries, props0: S.props.size, objs: [], a };
     window.__arr.push(rec);
     if (window.__shotAt) { window.__want = { t0: S.time, at: window.__shotAt }; window.__shotAt = 0; }
     const watch = () => { rec.calls = Math.max(rec.calls, O.renderer.info.render.calls); if (!rec.done) requestAnimationFrame(watch); };
@@ -62,7 +64,14 @@ await P.evaluate(() => {
   };
   // screenshots: the game freezes on the exact moment (in game time) we want, so the slow headless screenshot can't miss it
   const G = O.game, up = G.update.bind(G);
-  G.update = (dt) => { if (window.__freeze) return; up(dt); const w = window.__want; if (w && S.time - w.t0 >= w.at) { window.__want = null; window.__freeze = true; } };
+  // the gate stays shut while this runs (no turn takes the camera off the wide arrival shot)
+  G.update = (dt) => {
+    if (window.__freeze) return;
+    G.nextCallAt = Math.max(G.nextCallAt, G.clock + 2);
+    up(dt);
+    const w = window.__want;
+    if (w && S.time - w.t0 >= w.at) { window.__want = null; window.__freeze = true; }
+  };
 });
 
 const users = ['Ava', 'Noah', 'Lily', 'Omar', 'Zoe', 'Kai'];
@@ -70,6 +79,7 @@ users.forEach((u, i) => setTimeout(() => chat(u, `hello from ${u}, i would love 
 await sleep(5000);
 
 const variants = await P.evaluate(() => { const g = window.__overlay.game; g.cfg.timings.rushAt = 99; return g.spect.C.rosaVariants.slice(); });
+if (ONLY.length) variants.splice(0, variants.length, ...variants.filter((v) => ONLY.includes(v)));
 const rows = [];
 const senders = ['Ruby', 'Bea', 'Cleo', 'Dina', 'Ezra', 'Finn', 'Gia', 'Hugo', 'Ivy', 'Jude'];
 // round 1: every variant once (new senders: their characters get built); round 2: the same people again. Each time,
@@ -80,13 +90,16 @@ for (const round of [1, 2]) {
     await P.evaluate((v) => { window.__overlay.game.spect.C.rosaVariants = [v]; }, v);
     const n0 = await P.evaluate(() => window.__arr.length);
     // the moment (game seconds into the arrival) each screenshot is taken: mid-air / mid-trick
-    const at = { sprint: 1.0, parachute: 0.9, cannon: 1.05, bloom: 1.0, skate: 1.45, teleport: 0.85, jetpack: 0.9, trampoline: 1.3, manhole: 0.95 }[v] ?? 1;
+    const at = { sprint: 1.0, parachute: 0.9, cannon: 1.05, bloom: 1.0, skate: 1.45, teleport: 0.85, jetpack: 0.9, trampoline: 1.33, manhole: 0.95 }[v] ?? 1;
     if (round === 1 && (!SHOTS || SHOTS.has(v))) await P.evaluate((at) => { window.__shotAt = at; }, at);
+    // earlier Rosas forget their skip, so this one lands at the FRONT of the line (slot 0, in the wide shot)
+    await P.evaluate(() => { for (const q of window.__overlay.game.queue) q.skipAt = 0; });
     gift(senders[i % senders.length], 'Rosa');
     await P.waitForFunction((n) => window.__arr.length > n, n0, { timeout: 30000 });
     if (round === 1 && (!SHOTS || SHOTS.has(v))) {
       await P.waitForFunction(() => window.__freeze, undefined, { timeout: 30000 });
       await sleep(400);                    // a few frames for the frozen picture (the camera keeps easing in)
+      if (process.env.DEBUG) console.log(await P.evaluate(() => { const O = window.__overlay, r = window.__arr[window.__arr.length - 1], a = r.a, c = O.camera || {}; return JSON.stringify({ t: (O.game.spect.time - r.t0).toFixed(2), pos: a.pos, lift: a.lift, vis: a.ch?.root.visible, boost: a.boost, cur: O.game.current?.v.display, cam: c.position, yaw: a.yaw, rootYaw: a.ch?.root.rotation.y, props: r.objs.map((o) => ({ p: o.position, s: o.scale.x, vis: o.visible, inScene: !!o.parent, kids: o.children.length })) }); }));
       await P.screenshot({ path: path.join(OUT, `arrival_${v}.png`) });
       await P.evaluate(() => { window.__freeze = false; });
       console.log(`      shot arrival_${v}`);

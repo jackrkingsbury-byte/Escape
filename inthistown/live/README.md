@@ -25,6 +25,18 @@ the viewer's name and comment, and Gus only comments on the outcome.
 
 ### Latest tweaks (streamer feedback)
 
+* **One neural voice for every line.** The viewer's comment, Gus's "In this town…" answer, "<name> has a priority
+  pass! Straight to the front!" and "Thanks for the gift, <name>!" are all said in the **same** young, bright
+  narrator voice from our videos (Kokoro `am_fenrir` + the "youthify" pitch/formant lift). It runs on your PC,
+  offline, after a one-time `npm run setup-voice` — see [The neural voice](#the-neural-voice-one-voice-for-every-line).
+  Without it everything works as before (Windows voices, then browser voices).
+* **A bit sharper picture.** The overlay now renders at full scale (`renderScale` 1, was 0.85) with a little more
+  sparkle (`fxScale` 0.75, was 0.6). Still 30 fps, still no real shadows, and `autoLow` still steps down by itself
+  on a slow PC. `?preset=low` stays light; `?preset=sharp` still works.
+* **Nine Rosa / priority-pass arrivals.** Five new ones: skateboard kickflip, teleport beam, jetpack, trampoline
+  flip and a manhole pop-up (plus sprint — now with speed lines — parachute, rose cannon and bloom). Random, never
+  the same twice in a row, each ≤ 2.5 s. The PRIORITY name tag and the gold boarding pass stay.
+
 * **Two voices by default.** A light, friendly **reader** reads "Ava says: …" and the gift thanks; **Gus** answers in
   his deeper voice. Per-viewer voices (`tts.viewerVoices`) and Cousin Dez (`ai.guest.enabled`) are **off** by default
   and still work when you switch them on. On `?narrator=windows` the two voices differ by voice name + speed, and the
@@ -387,6 +399,7 @@ the 1080×1920 stage, in case your TikTok layout needs a nudge.
 9. [Going live (every time)](#9-going-live-every-time)
 10. [The control page on your phone](#10-the-control-page-on-your-phone)
     * [AI reactions (Gus the gatekeeper)](#ai-reactions-gus-the-gatekeeper)
+    * [The neural voice (one voice for every line)](#the-neural-voice-one-voice-for-every-line)
 11. [config.json explained](#11-configjson-explained)
 12. [Troubleshooting](#12-troubleshooting)
 13. [The honest small print](#13-the-honest-small-print)
@@ -736,6 +749,59 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
 
 ---
 
+## The neural voice (one voice for every line)
+
+Every spoken line — the viewer's comment, Gus's answer, the priority pass and the gift thanks — uses **one** voice:
+the young, bright "In this town" narrator from our videos. It is made on your own PC (no internet, no account, no
+key): `live/tts/voice_server.py` runs Kokoro (voice `am_fenrir`, speed 1.05) and then "youthify" (WORLD vocoder:
+pitch × 1.45, voice size × 1.12, livelier melody × 1.1). Gus and the reader are the exact same voice.
+
+### Install it on Windows (one time, ~5 minutes)
+
+1. **Python 3.12.** If you don't have Python 3.10 – 3.13: open PowerShell and type
+   `winget install Python.Python.3.12` (or download "Python 3.12" from
+   [python.org](https://www.python.org/downloads/windows/) and tick **"Add python.exe to PATH"**). Close the
+   window afterwards and open a new one.
+2. In the `live` folder (where `server.js` is):
+   ```
+   npm run setup-voice
+   ```
+   It makes a private Python folder (`live\tts\.venv`), installs `kokoro-onnx`, `pyworld`, `soundfile`, `numpy`
+   (ready-made packages, no compiler), downloads `voices-v1.0.bin` (27 MB) and `kokoro-v1.0.int8.onnx` (88 MB) from
+   the official [kokoro-onnx release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)
+   into `live\tts\models` (skipped if they are already in the repo's `models` folder), checks them, and says a test
+   line, telling you how fast your PC makes speech. Safe to run again: finished steps are skipped.
+   `npm run setup-voice -- -Fast` also gets the 310 MB full model (on some CPUs a bit quicker).
+3. `npm start` as usual. The server window says **`Voice: neural voice ready (am_fenrir + youthify, …)`**.
+   Your LIVE Studio link stays the same: `http://127.0.0.1:8787/?narrator=windows&preset=low` (the
+   `?narrator=windows` link gets the neural voice automatically; `?narrator=neural` works too).
+
+If something is missing the window says why, e.g. `Voice: fallback: windows voices because Python was not found
+(install Python 3, then run: npm run setup-voice)`, and the overlay uses the Windows voices (then the browser
+voices) exactly as before — it never goes silent. `http://127.0.0.1:8787/status.json` shows the same (`voice`).
+
+### Never laggy, never late
+
+* The voice runs as a separate process at **below-normal priority** with **2** ONNX threads (1 on a 2-core PC),
+  so the browser source and LIVE Studio keep the rest of the CPU. `tts.neural.threads` changes it.
+* Lines are made **ahead of time**: the comment and Gus's answer are made while the viewer walks up to the gate,
+  the next lines in the speech queue while the current one plays. Every line is kept on disk (`live\tts\cache`,
+  newest 400) and sentences inside the worker, so a repeated line ("Straight to the front!") is instant.
+* Measured here (4-core 2.3 GHz Xeon, 2 threads): about **0.7 s of work per second of speech** (a 3 s comment in
+  ~2.2 s; warm-up 1 s). A cached line: ~5 ms.
+* One voice at a time, through the same speech queue as before; captions start / end with the real audio.
+
+### Settings (`tts.neural` in config.json)
+
+| Key | Default | What it does |
+|---|---|---|
+| `enabled` | `true` | `false` = never start the neural voice (Windows voices / browser voices as before). |
+| `readerSpeed` / `gusSpeed` | `1` | Speed of the reader / Gus on the one voice (0.95 – 1.05: still the same voice). |
+| `threads` | `0` | ONNX threads; 0 = 2 (1 on a 2-core PC). |
+| `model` | `"auto"` | `auto` = the full model if present, else int8. `"int8"` / `"full"` forces one. |
+| `f0` | `"harvest"` | `"dio"` = cheaper pitch tracking for a very slow PC (a little rougher). |
+| `python`, `modelDir` | `""` | Only if Python / the model files live somewhere else (paths relative to `live`). |
+
 ## 11. config.json explained
 
 JSON files can't contain comments, so here's what every setting means. You only need to change the ones you
@@ -815,9 +881,9 @@ refresh the overlay source after changing settings.
 | `graphics.maxFps` | `30` | Frame cap (15–240). `?fps=60` on the link. |
 | `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. `?autolow=0` turns it off. |
 | `graphics.skinned` | `true` | Characters drawn as one skinned mesh each (far fewer draw calls). |
-| `graphics.fxScale` | `0.6` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
+| `graphics.fxScale` | `0.75` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
 | `graphics.maxPixelRatio` | `1` | Sharpness limit. `1` is right for a 1080×1920 source. |
-| `graphics.renderScale` | `0.85` | Lower it (e.g. `0.75`) if the overlay stutters on a weaker PC. |
+| `graphics.renderScale` | `1` | Full scale (sharp). Lower it (e.g. `0.85`) if the overlay stutters on a weaker PC — `autoLow` also drops it to 0.8, then 0.7, by itself. |
 | `graphics.shadows` / `blobShadows` | `false` / `true` | Real shadows (costly) or soft round blob shadows under everyone (one draw call). |
 | `graphics.bloom` | `false` | Extra lantern glow (post-processing). Looks nice, costs speed. |
 | `graphics.antialias` | `false` | Smooth edges (costs speed). |
@@ -850,7 +916,10 @@ The square behind the gate has a few extra 3D pieces (code: `public/game/town.js
   - DENY: a honking goose chase, a UFO abduction, a trapdoor, a pigeon lift, a rocket, or Gus running away in fright.
   - JAIL: the TOWN PATROL wagon or a cage drop.
   - K.O.: the mallet or the anvil.
-- **Rosa arrivals** (`spectacles.rosaVariants`): a Rosa sender is visibly flung to the front of the line. They sprint past everyone and bowl them over, parachute in, get fired from a rose cannon, or bloom out of a giant rose. A pink spotlight and a petal burst finish each one.
+- **Rosa arrivals** (`spectacles.rosaVariants`): a Rosa sender is visibly flung to the front of the line. They sprint past everyone with speed lines and bowl them over, parachute in, get fired from a rose cannon, bloom out of a giant rose, **kickflip in on a skateboard**, **zap in on a teleport beam**, **jetpack down from the sky**, **boing off a trampoline with a front flip**, or **pop out of a manhole**. Random, never the same twice in a row, each ≤ 2.5 s, only on the line side (the person at the gate is never interrupted). A pink spotlight and a petal burst finish each one. The new props share one set of geometry / materials, cast no shadows, add no lights and are removed afterwards; on the LOW preset (or once `autoLow` stepped down) only the light ones play (sprint, skate, teleport, jetpack, manhole).
+
+| ![Skateboard](docs/screens/polish/arrival_skate.png) | ![Jetpack](docs/screens/polish/arrival_jetpack.png) | ![Trampoline](docs/screens/polish/arrival_trampoline.png) |
+|---|---|---|
 
 ```json
 "town": {
@@ -861,7 +930,7 @@ The square behind the gate has a few extra 3D pieces (code: `public/game/town.js
   "fanfare": { "bulbs": true, "flags": true, "bunting": true },
   "kick": 1
 },
-"spectacles": { "gags": true, "gagChance": 0.35, "rosaVariants": ["sprint", "parachute", "cannon", "bloom"] }
+"spectacles": { "gags": true, "gagChance": 0.35, "rosaVariants": ["sprint", "parachute", "cannon", "bloom", "skate", "teleport", "jetpack", "trampoline", "manhole"] }
 ```
 
 Everything is built from simple shapes drawn by the overlay itself; nothing is downloaded. Particle counts follow `graphics.fxScale`, so the low preset shows fewer particles. The demo and the test page only ever show test people. In a real LIVE, the jail, signs and gags only show people who really joined.
@@ -944,8 +1013,8 @@ ordinary PC:
 | Frame cap (`maxFps`) | 30 | 30 | 60 |
 | Shadows | soft blob shadows | soft blob shadows | real shadows |
 | Antialiasing | off | off | on |
-| Render scale / max pixel ratio | 0.85 / 1 | 0.8 / 0.75 | 1 / 1 |
-| Particles and confetti (`fxScale`) | 0.6 | 0.5 | 1 |
+| Render scale / max pixel ratio | 1 / 1 | 0.8 / 0.75 | 1 / 1 |
+| Particles and confetti (`fxScale`) | 0.75 | 0.5 | 1 |
 | Citizens drawn in the square | 14 | 10 | 24 |
 | Bloom | off | off | off |
 
@@ -1035,7 +1104,11 @@ Not built yet (kept out on purpose to keep this version lean):
 live/
   server.js          the server: static files, WebSocket hub, TikTok connector, TikFinity, demo simulator
   config.json        settings (see section 11)
-  package.json       npm start / npm run demo / npm run tikfinity
+  package.json       npm start / npm run demo / npm run tikfinity / npm run setup-voice
+  tts/neural.js      the ONE neural voice (server side): starts voice_server.py, queue, disk cache, fallback reasons
+  tts/voice_server.py  Kokoro am_fenrir + youthify worker (JSON lines on stdin/stdout); youthify copied in
+  tts/setup_voice.ps1  Windows installer (Python check, tts/.venv, packages, model download, test line)
+  tts/setup_voice.mjs  `npm run setup-voice` (runs the .ps1 on Windows, the same steps on macOS / Linux)
   public/index.html  the overlay (realtime three.js scene, public/game/*.js)
   public/control.html the host control page
   public/game/gifts.js      gift effects: effect queue, ACCEPT, NUKE, MONEY RAIN, gags, statues, Builder Bob
@@ -1086,7 +1159,7 @@ The server serves these **read-only**. Nothing outside `live/` is ever written:
 | `/node_modules/@fontsource/…` | same lookup (fonts used by the engine) |
 | `/assets/…` | `../assets` (Nunito Black, Luckiest Guy) |
 | `/audio/…` | `../audio` (audio files and json only, e.g. `/audio/sfx/huss_1.wav`, the real HUSS takes) |
-| `/tts?text=…&rate=…&voice=…` | WAV from Windows' built-in voice (System.Speech via PowerShell, offline). Used by the overlay when `tts.engine` is `"windows"` (or `"auto"` picks it); lines are fetched a little ahead and played through WebAudio so they reach the stream mix. Returns 501 on non-Windows. `/tts/voices` lists the installed voices. |
+| `/tts?text=…&rate=…&voice=…&speed=…` | WAV of a spoken line: the **neural voice** whenever it is ready (header `X-TTS-Engine: neural`; `speed` = 0.95–1.05), else Windows' built-in voice (System.Speech via PowerShell, offline; `X-TTS-Engine: windows`; `?engine=sapi` forces it). Used by the overlay when `tts.engine` is `"windows"` (or `"auto"` picks it); lines are fetched a little ahead and played through WebAudio so they reach the stream mix. Returns 501 on non-Windows. `/tts/voices` lists the installed voices. |
 | everything else | `public/…` |
 
 Path traversal, dotfiles and unexpected file types return 404. Only GET/HEAD are allowed. WebSocket
@@ -1155,6 +1228,17 @@ The same name always maps to the same simulated viewer.
 ### Tests
 
 ```
+npm test (voice, arrivals)     + test/neural_voice.test.mjs: the neural voice with the Python worker mocked —
+                               engine choice (neural when ready, else Windows, else browser), the fallback
+                               reasons, cache keys, crash / restart / timeout, /tts sends every kind of line
+                               in the SAME voice, ?narrator=windows gets the neural voice in the overlay
+                               + test/neural_smoke.test.mjs: the REAL worker says 5 lines (skipped when Python
+                               or the model files are missing) and prints the render times
+                               + test/arrivals.test.mjs: 9 Rosa arrivals, random never twice in a row, light set
+                               on LOW, kit-only props
+npm run screens:arrivals       every arrival in the real overlay: length, draw calls, props removed afterwards,
+                               screenshots docs/screens/polish/arrival_*.png
+npm run setup-voice            installs the neural voice (Windows: tts/setup_voice.ps1)
 npm test                       unit tests (node:test): demo events carry sim:true; while a LIVE is connected
                                the server refuses demo start/gifts and drops any simulated event, even if
                                the demo flag were still set; going live stops the demo and clears the screen;

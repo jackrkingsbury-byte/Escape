@@ -48,10 +48,10 @@ function kit() {
     streak: sh(new THREE.PlaneGeometry(1, 0.045)), streakMat: basic('#ffffff', { transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }),
     deck: sh(new THREE.BoxGeometry(0.36, 0.06, 1.05)), deckMat: sh(S('#ff4fa3', { roughness: 0.4 })),
     wheel: sh(new THREE.CylinderGeometry(0.075, 0.075, 0.08, 10)), yellow: sh(S('#ffd23f')),
-    beam: sh(new THREE.CylinderGeometry(0.7, 0.7, 9, 20, 1, true)), beamMat: glow('#ff9fd8', 0.42),
+    beam: sh(new THREE.CylinderGeometry(0.5, 0.5, 9, 20, 1, true)), beamMat: glow('#ff9fd8', 0.2),
     ring: sh(new THREE.TorusGeometry(0.85, 0.06, 6, 28)), ringMat: basic('#ffd23f'),
-    tank: sh(new THREE.CylinderGeometry(0.12, 0.12, 0.52, 12)), tankMat: sh(S('#c9d2dc', { metalness: 0.55, roughness: 0.3 })),
-    flame: sh(new THREE.ConeGeometry(0.1, 0.5, 10)), flameMat: glow('#ffb347', 0.95),
+    tank: sh(new THREE.CylinderGeometry(0.13, 0.13, 0.56, 12)), tankMat: sh(S('#c9d2dc', { metalness: 0.55, roughness: 0.3 })),
+    flame: sh(new THREE.ConeGeometry(0.11, 0.9, 10)), flameMat: basic('#ff9a2e', { transparent: true, opacity: 0.92, depthWrite: false }),   // solid toon flame: reads on a bright sky
     hoop: sh(new THREE.TorusGeometry(0.74, 0.07, 8, 26)), blue: sh(S('#3e7bff', { roughness: 0.4 })),
     pad: sh(new THREE.CircleGeometry(0.7, 26)), padMat: sh(S('#24283a', { side: THREE.DoubleSide })),
     leg: sh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 6)),
@@ -415,8 +415,9 @@ export class Spectacles {
   /** jetpacks down from the sky on two little flames and touches down with a puff */
   async rosa_jetpack(a, to, { k }) {
     const K = kit(), pack = new THREE.Group();
-    pack.add(instanced(K.tank, K.tankMat, [V(-0.13, 0, 0), V(0.13, 0, 0)]));
-    const flames = instanced(K.flame, K.flameMat, [V(-0.13, -0.5, 0), V(0.13, -0.5, 0)], new THREE.Euler(Math.PI, 0, 0)); flames.castShadow = false;
+    // the tanks stick out past the shoulders and the flames reach past the feet, so it reads from the front too
+    pack.add(instanced(K.tank, K.tankMat, [V(-0.27, 0, 0), V(0.27, 0, 0)]));
+    const flames = instanced(K.flame, K.flameMat, [V(-0.27, -0.75, 0), V(0.27, -0.75, 0)], new THREE.Euler(Math.PI, 0, 0));
     pack.add(flames);
     this.add(pack);
     const from = V(6.2, 6.8, to.z + 1.6), mid = V(to.x + 2.6, 3.4, to.z + 0.9), q = V();
@@ -436,21 +437,21 @@ export class Spectacles {
       const e = 1 - Math.pow(1 - u, 2.2), a1 = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
       q.set(from.x * a1 + mid.x * b + to.x * c, from.y * a1 + mid.y * b + to.y * c, from.z * a1 + mid.z * b + to.z * c);
       placeActor(a, q);
-      a.yaw = a.targetYaw = lerp(-0.9, 0, smooth(u)); a.spin.z = Math.sin(this.time * 5) * 0.12 * (1 - u); a.spin.x = 0.25 * (1 - u);
+      a.yaw = a.targetYaw = lerp(-1.35, -0.7, smooth(u)); a.spin.z = Math.sin(this.time * 5) * 0.12 * (1 - u); a.spin.x = 0.25 * (1 - u);   // side-on: the pack + flames show
       follow();
       if (this.time - lastPuff > 0.07) { lastPuff = this.time; this.fx.dust(V(pack.position.x, pack.position.y - 0.6, pack.position.z), 1, { color: '#ffe2b0', size: 0.4, speed: 0.4, life: 0.5 }); }
     });
     a.spin.set(0, 0, 0); placeActor(a, to);
     this.fx.dust(to.clone(), 12, { size: 0.75, speed: 2 }); this.play('land');
     // engine off: the flames die down, the jetpack pops off the back and shrinks away
-    await this.tween(0.3 * k, (u) => { pack.userData.thrust = Math.max(0.01, 1 - u); follow(); });
+    await this.tween(0.3 * k, (u) => { pack.userData.thrust = Math.max(0.01, 1 - u); a.yaw = a.targetYaw = lerp(-0.7, 0, smooth(u)); follow(); });
     const p0 = pack.position.clone();
     this.tween(0.45, (u) => { pack.position.set(p0.x + u * 0.8, p0.y + Math.sin(Math.PI * u) * 0.9, p0.z - u * 0.4); pack.rotation.z = u * 4; pack.scale.setScalar(Math.max(0.01, 1 - u)); }).then(() => this.drop(pack));
   }
   /** drops onto a trampoline beside the line, boings up with a front flip, and sticks the landing on the spot */
   async rosa_trampoline(a, to, { k }) {
     const K = kit(), tr = new THREE.Group();
-    const P = V(to.x + 1.55, 0, to.z + 0.95);
+    const P = V(to.x + 0.95, 0, to.z + 1.0);            // just in front of the line, in the wide shot
     tr.position.copy(P);
     const hoop = kmesh(K.hoop, K.blue); hoop.rotation.x = -Math.PI / 2; hoop.position.y = 0.34; tr.add(hoop);
     const pad = new THREE.Mesh(K.pad, K.padMat); pad.rotation.x = -Math.PI / 2; pad.position.y = 0.33; tr.add(pad);
@@ -469,8 +470,8 @@ export class Spectacles {
     a.act('cheer'); a.expr = 'grin';
     await this.tween(0.85 * k, (u) => {
       const p = P.clone().lerp(to, smooth(u));
-      placeActor(a, V(p.x, 0.34 * (1 - u) + Math.sin(Math.PI * u) * 2.6, p.z));
-      a.spin.x = easeOutCubic(u) * TAU; a.yaw = a.targetYaw = lerp(-0.5, 0, u);
+      placeActor(a, V(p.x, 0.34 * (1 - u) + Math.sin(Math.PI * u) * 2.2, p.z));
+      a.spin.x = smooth(u) * TAU; a.yaw = a.targetYaw = lerp(-0.5, 0, u);          // upside down at the top of the arc
     });
     a.spin.x = 0; a.act('crouch', { depth: 0.6, hands: 'floor' });
     this.fx.dust(to.clone(), 10, { size: 0.7 }); this.play('land');
