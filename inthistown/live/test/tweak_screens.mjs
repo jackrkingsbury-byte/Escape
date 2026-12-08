@@ -4,8 +4,10 @@
 //
 // Saves: tweak_gus_trend (Gus's default "trend" look, close-up while he answers), tweak_gift_note (a Rose arrives
 // during someone's turn: ONE small note at the bottom, the turn goes on), tweak_rose_question (the Rose sender's own
-// normal question at the gate: read and answered like everyone's). Also prints where the note sits (px of 1920) and
-// the draw calls. Exit code 1 on console errors.
+// normal question at the gate: read and answered like everyone's), tweak_gus_wide (Gus at the gate in the default
+// two-shot — camera.cinematic off — while the first visitor walks up: blue star beanie + "in this town!" hoodie, the
+// street behind). Also prints where the
+// note sits (px of 1920), Gus's beanie / patch / print meshes and the draw calls. Exit code 1 on console errors.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -83,15 +85,30 @@ while (Date.now() - t0 < 300000) {
     mia = await P.evaluate(() => ({ cap: document.querySelector('.cer-cap')?.textContent?.trim() || '', phase: window.__overlay.game.current?.phase }));
     await shot('tweak_rose_question');
   }
-  if (taken.size >= 3) break;
+  // 4. the default two-shot (what the camera shows with camera.cinematic off) while Ava walks up: Gus full figure at
+  // his desk at the gate, idle, nothing popping over him yet
+  if (s.who === 'Ava' && s.ph === 'walk' && !taken.has('tweak_gus_wide')) {
+    await P.evaluate(() => { window.__overlay.cfg.camera.cinematic = false; });
+    await sleep(3500);
+    await shot('tweak_gus_wide');
+    await P.evaluate(() => { window.__overlay.cfg.camera.cinematic = true; });
+  }
+  if (taken.size >= 4) break;
   await sleep(120);
 }
 const order = await P.evaluate(() => window.__overlay.game.stats?.order || null).catch(() => null);
 console.log('note', JSON.stringify(noteInfo));
 console.log('mia at the gate', JSON.stringify(mia));
 console.log('gus shot', JSON.stringify(gusInfo));
+// Gus's look extras (gusoutfit.js decorate): name, visible (whole parent chain), world y
+console.log('gus look', JSON.stringify(await P.evaluate(() => {
+  const ch = window.__overlay.game.gifts.guard?.ch, out = {}; if (!ch) return null;
+  ch.root.traverse((o) => { if (!o.isMesh || !o.name.startsWith('gus:')) return; let v = true; for (let p = o; p; p = p.parent) v = v && p.visible;
+    const w = o.getWorldPosition(o.position.clone()); out[o.name] = { visible: v, y: +w.y.toFixed(2) }; });
+  out.hair = window.__overlay.game.gifts.guardSpec?.hair?.style; return out;
+})));
 console.log('render', JSON.stringify(await P.evaluate(() => ({ calls: window.__overlay.renderer?.info?.render?.calls, tris: window.__overlay.renderer?.info?.render?.triangles }))));
 console.log('shots', [...taken].join(', '), order ? JSON.stringify(order) : '');
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no console errors');
 await browser.close(); ws.close(); srv.kill();
-process.exit(errors.length || taken.size < 3 ? 1 : 0);
+process.exit(errors.length || taken.size < 4 ? 1 : 0);

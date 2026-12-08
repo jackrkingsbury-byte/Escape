@@ -520,7 +520,7 @@ export class GiftDirector {
     const spec = gusSpec(this.g.cfg?.gus?.outfit || 'trend');
     this.guardSpec = spec;
     const a = new Actor(this.scene, spec, GUARD_POS, { yaw: GUARD_YAW });
-    a.act('crossArms'); a.expr = spec.happy ? 'smile' : 'determined';
+    a.act(spec.idle || 'crossArms'); a.expr = spec.happy ? 'smile' : 'determined';
     return a;
   }
   /** NUKE: the blast launches the guard's cap; it spins up and lands on the street beside him */
@@ -528,7 +528,7 @@ export class GiftDirector {
     const g = this.guard; if (!g || this.capOff) return;
     this.capOff = true;
     const from = this.headPos(g, 0.12);
-    g.rebuild({ ...this.guardSpec, beanie: false, accessories: (this.guardSpec.accessories || []).filter((x) => x !== 'cap') });
+    g.rebuild({ ...this.guardSpec, beanie: false, hair: this.guardSpec.bareHair || this.guardSpec.hair, accessories: (this.guardSpec.accessories || []).filter((x) => x !== 'cap') });
     const cap = makeCap(this.guardSpec.beanieColor || this.guardSpec.capColor); cap.scale.setScalar(1.2);
     const to = V(GUARD_POS.x - 0.7, 0.03, GUARD_POS.z + 1.25);
     cap.position.copy(from); this.scene.add(cap); this.flyingCap = cap;
@@ -545,7 +545,7 @@ export class GiftDirector {
     if (this.flyingCap) { this.flyingCap.userData.dispose(); this.flyingCap = null; }
     if (this.guard) this.guard.rebuild(this.guardSpec);
   }
-  guardIdle() { const a = this.guard; a.act('crossArms'); a.expr = this.guardSpec?.happy ? 'smile' : 'determined'; a.spin.set(0, 0, 0); a.lift = 0; }
+  guardIdle() { const a = this.guard; a.act(this.guardSpec?.idle || 'crossArms'); a.expr = this.guardSpec?.happy ? 'smile' : 'determined'; a.spin.set(0, 0, 0); a.lift = 0; }
   /** the guard swoons: heart eyes, leans back dreamily, hearts float up */
   async guardSwoon(dur = 1.6) {
     const a = this.guard; if (!a) return;

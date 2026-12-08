@@ -13,7 +13,8 @@ import { gateSaid, nextAtGate, pickOutcome } from '../public/game/linequeue.js';
 import { rollHuss, TownSting, STING_TO_VOICE } from '../public/game/stings.js';
 import { DEFAULTS, LOW_PRESET, HIGH_PRESET } from '../public/game/config.js';
 import { noteText } from '../public/game/hud.js';
-import { gusSpec, OUTFITS } from '../public/game/gusoutfit.js';
+import { gusSpec, OUTFITS, decorate as gusDecorate } from '../public/game/gusoutfit.js';
+import * as THREE from 'three';
 import { CharTexSweeper, watchCharacter } from '../public/game/texgc.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -186,7 +187,7 @@ test('J. turn-taking: viewer two-shot → a silent beat while the camera moves �
   const iViewer = game.indexOf("this.camFocus = 'viewer'"), iGus = game.indexOf("this.camFocus = 'gus'", iViewer);
   const iBeat = game.indexOf('const beat = this.wait(0.5)', iGus), iSay = game.indexOf('gv.say(gline', iBeat), iStamp = game.indexOf('this.sound.stamp()', iSay);
   assert.ok(iViewer > 0 && iGus > iViewer && iBeat > iGus && iSay > iBeat && iStamp > iSay, 'order of the turn');
-  assert.match(main, /viewer: S\(/); assert.match(main, /gus: S\(\[-0\.25, 1\.62, -1\.15\]/);
+  assert.match(main, /viewer: S\(/); assert.match(main, /gus: S\(\[0\.88, 1\.8, 1\.16\]/);
   assert.match(SRC('ceremony.js'), /pill/i, 'the caption has a name pill');
   // the card's late unfocus (setTimeout 0, fired just after camFocus = 'gus') must not undo Gus's close-up
   assert.match(game, /if \(t === 'none' && this\.camFocus === 'gus'\) return;/);
@@ -220,6 +221,68 @@ test('M. Gus outfits: trend (default) / hoodie / officer — no logo, no moustac
   assert.match(src, /'in this', 92\], \['town!'/, '"in this town!" print');
   assert.ok(!/@|tiktok|watermark/i.test(src.replace(/\/\/.*$/gm, '')), 'no handle / watermark / logo');
   assert.match(SRC('town.js'), /GATEKEEPER GUS/);
+});
+
+test('M2. Gus wears the blue beanie for real: decorate(ch, spec) adds visible gus:beanie + gus:patch + gus:print (not the tall fade)', () => {
+  // decorate() runs in the browser; in node give it a no-op 2D canvas for the patch / print textures
+  const hadDoc = 'document' in globalThis, doc0 = globalThis.document;
+  const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+  try {
+    // the engine hands decorate() a character whose ch.spec is its NORMALISED copy (src/characters.js normSpec):
+    // our own fields (beanie, beanieColor, patch, print) are gone from it — decorate must read the spec it is given
+    const fakeCh = (spec) => {
+      const head = new THREE.Bone(), torso = new THREE.Bone(), root = new THREE.Group(); root.add(head, torso);
+      return { root, joints: { head, torso }, _G: { torsoW: 0.65, torsoD: 0.377 },
+        spec: { id: spec.id, hair: spec.hair, top: spec.top, scale: spec.scale, build: spec.build, accessories: spec.accessories } };
+    };
+    const names = (ch) => { const m = {}; ch.root.traverse((o) => { if (o.isMesh && o.name.startsWith('gus:')) m[o.name] = o; }); return m; };
+    const HEAD_W = 0.64, HEAD_H = 0.58, HEAD_D = 0.56;
+    for (const look of ['trend', 'hoodie']) {
+      const spec = gusSpec(look);
+      assert.equal(spec.beanie, true, look + ': beanie on');
+      assert.ok(spec.beanieColor, look + ': beanie colour');
+      assert.notEqual(spec.hair.style, 'fade', look + ': no tall fade pompadour under the beanie');
+      assert.ok(['bald', 'short'].includes(spec.hair.style), look + ': hair that fits under a beanie');
+      assert.equal(spec.bareHair.style, 'fade', look + ': his own hair when the beanie flies off');
+      assert.notEqual(spec.idle, 'crossArms', look + ': arms do not cover the chest print');
+      const ch = fakeCh(spec);
+      gusDecorate(ch, spec);
+      const m = names(ch);
+      for (const n of ['gus:beanie', 'gus:beanieFold', 'gus:patch', 'gus:print']) {
+        assert.ok(m[n], `${look}: ${n} added`);
+        let vis = true; for (let o = m[n]; o; o = o.parent) vis = vis && o.visible;
+        assert.ok(vis, `${look}: ${n} visible`);
+        assert.ok(!Array.isArray(m[n].material) && m[n].material.opacity === 1, `${look}: ${n} opaque material`);
+      }
+      assert.equal(m['gus:beanie'].parent, ch.joints.head); assert.equal(m['gus:patch'].parent, ch.joints.head);
+      assert.equal(m['gus:print'].parent, ch.joints.torso);
+      assert.equal('#' + m['gus:beanie'].material.color.getHexString(), spec.beanieColor.toLowerCase(), `${look}: beanie colour`);
+      // the beanie covers the top of the head: wider / deeper than the head, from the brow line to above the crown
+      ch.root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m['gus:beanie']).union(new THREE.Box3().setFromObject(m['gus:beanieFold']));
+      assert.ok(bb.max.x - bb.min.x > HEAD_W && bb.max.z - bb.min.z > HEAD_D, `${look}: beanie wider and deeper than the head`);
+      assert.ok(bb.min.y > 0.4 && bb.min.y < 0.5, `${look}: sits on the brow line (${bb.min.y.toFixed(3)})`);
+      assert.ok(bb.max.y > HEAD_H + 0.1, `${look}: covers the top of the head`);
+      const pb = new THREE.Box3().setFromObject(m['gus:patch']);
+      assert.ok(pb.min.z > bb.max.z - 0.01, `${look}: patch on the front of the fold`);
+      // the chest print sits on the hoodie front
+      assert.ok(m['gus:print'].position.z > 0.377 / 2, `${look}: print in front of the chest`);
+      // NUKE gag: rebuilt with beanie: false → no beanie / patch (his hair is spec.bareHair, see gifts.js launchCap)
+      const bare = { ...spec, beanie: false, hair: spec.bareHair };
+      const ch2 = fakeCh(bare); gusDecorate(ch2, bare); const m2 = names(ch2);
+      assert.ok(!m2['gus:beanie'] && !m2['gus:patch'] && m2['gus:print'], `${look}: beanie off, print stays`);
+    }
+    // the officer keeps his cap + crossed arms, no beanie
+    const o = gusSpec('officer'); const ch3 = fakeCh(o); gusDecorate(ch3, o);
+    assert.equal(Object.keys(names(ch3)).length, 0);
+  } finally { if (hadDoc) globalThis.document = doc0; else delete globalThis.document; }
+  // wiring: actors.js hands decorate the ORIGINAL spec (ch.spec is the engine's copy); the NUKE gives his hair back
+  const actors = SRC('actors.js');
+  assert.equal((actors.match(/spec\.decorate\(this\.ch, spec\)/g) || []).length, 2, 'both build paths pass the spec');
+  assert.match(SRC('gifts.js'), /beanie: false, hair: this\.guardSpec\.bareHair/);
+  // the answer close-up: Gus's whole head (beanie included) between the entry card and the caption
+  assert.match(SRC('main.js'), /gus: S\(\[0\.88, 1\.8, 1\.16\], \[-1\.75, 1\.35, -3\.65\], 48\)/);
 });
 
 // ── N. the "in this town" sting ──────────────────────────────────────────────────────────────────────────────────

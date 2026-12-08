@@ -188,7 +188,9 @@ async function boot() {
     gate: S([0.55, 1.6, 1.9], [-0.85, 1.45, -3.0], 50),           // two-shot: Gus at his desk + the applicant, street behind
     message: S([0.5, 1.55, 1.0], [-0.5, 1.5, -2.6], 48),          // the viewer's line (applicant big, Gus at the left)
     viewer: S([0.55, 1.55, 0.75], [-0.4, 1.45, -2.55], 46),       // TURN-TAKING: two-shot favouring the viewer while their comment is read
-    gus: S([-0.25, 1.62, -1.15], [-1.75, 1.55, -3.65], 40),       // Gus in close-up over the applicant's shoulder while he answers
+    // Gus while he answers: head + beanie between the entry card (top ~190-540 px) and the caption (~1100-1330 px),
+    // wide enough for the "in this town!" hoodie print (beanie top ≈ 570 px, print bottom ≈ 1060 px of 1920)
+    gus: S([0.88, 1.8, 1.16], [-1.75, 1.35, -3.65], 48),
     avatar: S([0.6, 1.6, 1.1], [-0.35, 1.5, -2.6], 44),           // the verdict: close on the applicant (Gus at the left)
   };
   window.__overlay.shots = SH;   // test hook: framing checks
