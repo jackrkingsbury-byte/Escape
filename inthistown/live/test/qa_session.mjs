@@ -443,7 +443,11 @@ await fill(6);
   const early = await G(() => { const g = window.__overlay.game, c = g.current; return { spot: g.lastEmoteSpot, phase: c && c.phase }; });
   check(!early.spot || !/speak|rule|think|react/.test(early.phase || ''), `chat emote during Gus's reaction waits (phase ${early.phase}, started: ${!!early.spot})`);
   await until(() => !!window.__overlay.game.lastEmoteSpot, undefined, 120000).catch(() => {});
-  await sleep(1500); await freezeNow(); await snap('emote_after_gus_turn');
+  // shoot once the performer has landed on the spot (the hop in takes a moment of game time; SwiftShader is slow)
+  await until((n) => { const g = window.__overlay.game, v = [...g.viewers.values()].find((x) => x.name === n), a = v && g.actors.get(v.id);
+    const h = a && [...(g.liveSpots || [])].find((x) => x.actor === a);
+    return h && Math.hypot(a.pos.x - h.pos.x, a.pos.z - h.pos.z) < 0.15 && Math.abs(a.pos.y + (a.lift || 0) - h.pos.y) < 0.08; }, who, 30000).catch(() => {});
+  await sleep(700); await freezeNow(); await snap('emote_after_gus_turn');
   const sp = await G((n) => { const g = window.__overlay.game, v = [...g.viewers.values()].find((x) => x.name === n), a = v && g.actors.get(v.id);
     const me = g.screenRect(a.pos, { h: 1.3, w: 0.8 }), gus = g.screenRect(g.gifts.guard.pos, { h: 2.3, w: 0.55 });
     const ov = Math.max(0, Math.min(me.r, gus.r) - Math.max(me.l, gus.l)) * Math.max(0, Math.min(me.b, gus.b) - Math.max(me.t, gus.t));
