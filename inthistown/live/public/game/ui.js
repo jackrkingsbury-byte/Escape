@@ -14,10 +14,13 @@ export class UI {
     this.el = {
       stage: $('stage'), tags: $('tags'), bubble: $('bubble'), prompt: $('prompt'), rule: $('rule'), stamp: $('stamp'),
       banners: $('banners'), sign: $('sign'), demoSub: $('demoSub'), chipTxt: $('chipTxt'), err: $('err'), help: $('help'),
+      gk: $('gk'),
       stPop: $('stPop'), stWait: $('stWait'), stLan: $('stLan'), queueMore: $('queueMore'), fps: $('fps'), ui: $('ui'),
     };
     this.tags = new Map();           // actor → { el }
     this.bubbleActor = null;
+    this.gkActor = null; this.gkText = ''; this.gkShown = false;
+    this._typeTok = { bubble: 0, gk: 0 };
     this.bannerQueue = []; this.bannerBusy = false;
     this.signQueue = []; this.signBusy = false;
     if (!cfg.overlay.showHelp) this.el.help.style.display = 'none';
@@ -77,11 +80,79 @@ export class UI {
 
   // ── speech bubble ──
   bubble(actor, who, text) {
+    this._typeTok.bubble++;
     this.bubbleActor = actor;
     this.el.bubble.querySelector('.say').textContent = text;
     this.el.bubble.classList.add('show');
   }
-  hideBubble() { this.el.bubble.classList.remove('show'); this.bubbleActor = null; }
+  hideBubble() { this._typeTok.bubble++; this.el.bubble.classList.remove('show', 'side'); this.bubbleActor = null; }
+  /** the viewer's comment types out letter by letter (emoji stay whole). Resolves when fully shown. */
+  typeBubble(actor, who, text, { onKey = null } = {}) {
+    this.bubbleActor = actor;
+    const b = this.el.bubble;
+    b.classList.remove('side'); b.classList.add('show');
+    return this._type(b.querySelector('.say'), text, 'bubble', { onKey });
+  }
+  /** shrink + move the viewer's bubble aside while Gus talks */
+  sideBubble() { this.el.bubble.classList.add('side'); }
+  unsideBubble() { this.el.bubble.classList.remove('side'); }
+
+  /** typewriter into `el` (textContent only). Speed adapts so long lines still finish in ~2.5 s. Paced on the real
+   *  clock (not one letter per timer tick), so a slow PC or a busy frame catches up instead of typing slower. */
+  _type(el, text, key, { onKey = null } = {}) {
+    const tok = ++this._typeTok[key];
+    const seg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(String(text))].map((x) => x.segment) : [...String(text)];
+    const cps = Math.max(18, Math.min(48, 16 + seg.length / 4)) * (this.typeSpeed || 1);   // characters per second (typeSpeed: test hook)
+    // when each letter appears (ms): a little faster through spaces, a beat after punctuation
+    const at = []; let tt = 60;
+    for (const ch of seg) { at.push(tt); tt += (1000 / cps) * (/[.!?…]/.test(ch) ? 3.2 : /[,;:]/.test(ch) ? 1.8 : /\s/.test(ch) ? 0.6 : 1); }
+    el.textContent = '';
+    const txt = document.createTextNode(''); const caret = document.createElement('span'); caret.className = 'caret'; caret.textContent = '▌';
+    el.append(txt, caret);
+    return new Promise((resolve) => {
+      if (!seg.length) { caret.remove(); return resolve(true); }
+      const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      let i = 0, t0 = now(), heldAt = 0;
+      const step = () => {
+        if (tok !== this._typeTok[key]) return resolve(false);
+        if (this.typeHold) { heldAt ||= now(); return setTimeout(step, 50); }   // test hook: screenshots hold it mid-line
+        if (heldAt) { t0 += now() - heldAt; heldAt = 0; }
+        const el2 = now() - t0;
+        let added = '';
+        while (i < seg.length && at[i] <= el2) added += seg[i++];
+        if (added) { txt.data += added; if (onKey) onKey(added[added.length - 1]); }
+        if (i >= seg.length) { caret.remove(); return resolve(true); }
+        setTimeout(step, Math.max(12, at[i] - el2));
+      };
+      setTimeout(step, 60);
+    });
+  }
+
+  // ── Gus the gatekeeper's bubble (thinking cloud / his reply / a chat blurt) ──
+  _gkSet(actor, kind, mood = '') {
+    const g = this.el.gk; if (!g) return null;
+    this.gkActor = actor; this.gkShown = true;
+    g.className = `show ${kind}${mood ? ' m-' + mood : ''}`;
+    return g;
+  }
+  gkThink(actor, quote = '') {
+    this._typeTok.gk++;
+    const g = this._gkSet(actor, quote ? 'think blurt' : 'think'); if (!g) return;
+    g.querySelector('.quote').textContent = quote;
+    const say = g.querySelector('.say'); say.textContent = '';
+    const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>';
+    say.append('thinking', dots);
+    this.gkText = '';
+    if (!quote) this.sideBubble();
+  }
+  gkType(actor, text, { mood = '', quote = '', kind = 'say', onKey = null } = {}) {
+    const g = this._gkSet(actor, kind, mood); if (!g) return Promise.resolve(false);
+    g.querySelector('.quote').textContent = quote;
+    this.gkText = text;
+    if (kind !== 'blurt') this.sideBubble();
+    return this._type(g.querySelector('.say'), text, 'gk', { onKey });
+  }
+  hideGk() { this._typeTok.gk++; if (this.el.gk) this.el.gk.classList.remove('show'); this.gkShown = false; this.gkText = ''; this.unsideBubble(); }
 
   // ── name tags ──
   tag(actor, name, cls = '') {
@@ -104,10 +175,31 @@ export class UI {
       t.el.style.display = off ? 'none' : '';
       if (!off) t.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
+    // Gus's bubble first: the viewer's bubble makes room for it
+    let gkBox = null;
+    if (this.gkShown && this.gkActor && this.gkActor.ready && this.el.gk) {
+      const g = this.el.gk;
+      const p = this.project(this.gkActor.headWorld(_p, 0.55), camera);
+      const w = g.offsetWidth || 400, h = g.offsetHeight || 120;
+      // the tail sits at 22% of the bubble, over Gus's head; the box stays inside the stage
+      const left = Math.max(16 + w / 2, Math.min(W - 16 - w / 2, p.x + w * 0.28));
+      const bottom = Math.max(330 + h, Math.min(1300, p.y));
+      g.style.left = left + 'px'; g.style.top = bottom + 'px';
+      gkBox = { l: left - w / 2, r: left + w / 2, t: bottom - h, b: bottom };
+    }
     if (this.bubbleActor && this.bubbleActor.ready) {
+      const b = this.el.bubble;
       const p = this.project(this.bubbleActor.headWorld(_p, 0.75), camera);
-      const x = Math.max(370, Math.min(W - 370, p.x));
-      this.el.bubble.style.left = x + 'px'; this.el.bubble.style.top = Math.max(260, p.y) + 'px';
+      const side = b.classList.contains('side');
+      let x, y;
+      if (side && gkBox) {
+        // while Gus talks the viewer's bubble shrinks: beside his bubble if it fits, otherwise stacked above it
+        const bw = (b.offsetWidth || 300) * 0.72, bh = (b.offsetHeight || 100) * 0.72;
+        if (gkBox.r + 24 + bw <= W - 16) { x = gkBox.r + 24 + bw / 2; y = Math.max(330 + bh, Math.min(gkBox.b, p.y)); }
+        else { x = Math.max(16 + bw / 2, Math.min(W - 16 - bw / 2, Math.max(gkBox.r - bw / 2, p.x + 120))); y = Math.max(330 + bh, gkBox.t - 26); }
+      } else if (side) { x = Math.max(700, Math.min(W - 280, p.x + 200)); y = Math.max(520, p.y - 40); }
+      else { x = Math.max(370, Math.min(W - 370, p.x)); y = Math.max(260, p.y); }
+      b.style.left = x + 'px'; b.style.top = y + 'px';
     }
     // "+N more in line" sign at the end of the visible queue
     const q = this.el.queueMore;

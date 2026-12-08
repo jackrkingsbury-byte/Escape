@@ -12,6 +12,7 @@ import { Sound, Narrator } from './audio.js';
 import { Game } from './game.js';
 import { Net } from './net.js';
 import { pumpBuilds } from './actors.js';
+import { updateEmotes, setEmoteSound } from './emotes.js';   // procedural emotes (post-pass on posed actors)
 
 const STAGE_W = 1080, STAGE_H = 1920;
 
@@ -36,6 +37,8 @@ async function boot() {
   const world = buildWorld({ renderer, cfg });
   const ui = new UI(cfg);
   const sound = new Sound(cfg);
+  setEmoteSound(sound);
+  if (cfg.emotes && cfg.emotes.enabled === false) document.querySelector('#help [data-help="emotes"]')?.remove();   // no emote help when off
   const narrator = new Narrator(cfg, sound);
   const net = new Net((m) => game.handle(m), (up) => { if (!up) game.socketDown(); });
   const game = new Game({ world, ui, sound, narrator, cfg, camera, net });
@@ -104,6 +107,7 @@ async function boot() {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; t += dt;
     pumpBuilds(game.current ? 8 : 12);
     game.update(dt);
+    updateEmotes(dt, t);   // after the actors are posed this frame, before render
     world.update(t, dt);
     // gentle handheld drift + a small push-in while someone stands at the gate
     const atGate = game.current ? 1 : 0;
@@ -111,6 +115,7 @@ async function boot() {
     const push = camera.userData.push;
     camera.position.set(CAM_POS.x + Math.sin(t * 0.21) * 0.12, CAM_POS.y + Math.sin(t * 0.17) * 0.06 - push * 0.5, CAM_POS.z - push * 0.8);
     camera.lookAt(CAM_LOOK.x, CAM_LOOK.y + push * 0.1, CAM_LOOK.z);
+    game.gifts.applyCamera(camera, CAM_LOOK, dt);   // gift effects: camera shake, punch-in zoom, slow-mo easing
     ui.update(camera, game.moreInfo());
     if (composer) composer.render(); else renderer.render(world.scene, camera);
     if (debug) { frames++; fpsT += dt; if (fpsT > 0.5) { ui.fps(`${Math.round(frames / fpsT)} fps · ${renderer.info.render.calls} calls · ${game.actors.size} chars`); frames = 0; fpsT = 0; } }

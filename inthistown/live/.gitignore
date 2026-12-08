@@ -1,0 +1,6 @@
+# secrets: the Anthropic key lives here (README → AI reactions). Never commit it.
+.env
+.env.*
+!.env.example
+node_modules/
+*.log

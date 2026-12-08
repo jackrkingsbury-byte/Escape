@@ -25,6 +25,29 @@
   },
 
   "gifts": {
+    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Otherwise tiers pick by the streak's total coins. escalate: a big streak of a named gift also plays the bigger tier after it (10 Roses = ACCEPT + NUKE, 5 GGs = GG + MONEY RAIN). Effects: accept, gg, tiktokSpin, iceCream, hearts, boost, moneyRain, nuke, nukeParty, megaNuke, galaxyNuke.",
+    "byName": {
+      "Rose": "accept",
+      "GG": "gg",
+      "TikTok": "tiktokSpin",
+      "Ice Cream Cone": "iceCream",
+      "Heart Me": "hearts",
+      "Finger Heart": "moneyRain",
+      "Money Gun": "moneyRain",
+      "Rosa": "nuke",
+      "Friendship Necklace": "nuke",
+      "Galaxy": "galaxyNuke"
+    },
+    "tiers": [
+      { "min": 1,    "max": 4,    "effect": "boost" },
+      { "min": 5,    "max": 9,    "effect": "moneyRain" },
+      { "min": 10,   "max": 29,   "effect": "nuke" },
+      { "min": 30,   "max": 98,   "effect": "nukeParty" },
+      { "min": 99,   "max": 999,  "effect": "megaNuke" },
+      { "min": 1000, "max": null, "effect": "galaxyNuke" }
+    ],
+    "escalate": true,
+    "maxStatues": 6,
     "vipMinCoins": 1,
     "partyMinCoins": 99,
     "partySeconds": 10
@@ -95,6 +118,29 @@
   "overlay": {
     "showHelp": true,
     "title": "IN THIS TOWN… HUSS! HUSS!"
+  },
+
+  "judge": "auto",
+
+  "ai": {
+    "_readme": "Gus the gatekeeper (README 'AI reactions'). provider: \"builtin\" = free offline brain, \"claude\" = Anthropic API (sign in once with `ant auth login`, or put ANTHROPIC_API_KEY in live/.env, NEVER in this file). judge (above): auto | ai | rules | mix. Cheaper models: claude-sonnet-5-5 or claude-haiku-5-5.",
+    "provider": "builtin",
+    "model": "claude-opus-5-5",
+    "timeoutMs": 4000,
+    "maxCallsPerHour": 600,
+    "perUserCooldown": 20,
+    "maxConcurrent": 3,
+    "useClaudeInDemo": false,
+    "voice": "",
+    "rate": 1.08,
+    "pitch": 0.7,
+    "blurts": {
+      "enabled": true,
+      "minGap": 10,
+      "perUser": 60,
+      "speak": true,
+      "minScore": 2
+    }
   },
 
   "demo": {

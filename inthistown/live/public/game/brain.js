@@ -1,0 +1,748 @@
+// THE BUILT-IN BRAIN: Gus the Gatekeeper's offline, free, plain-JS "AI".
+//
+// react({ text, name, kind }) reads a viewer's comment and answers like it actually read it:
+//   → { reaction, mood, verdict: 'accept'|'deny'|'none', reason, engine: 'builtin', category, doubleTake }
+// The same shape the Claude engine returns (ai/claude.js), so the overlay does not care which one answered.
+//
+// How it "reads": a small feature pass (caps ratio, vowel ratio, emoji, numbers, length, keyboard mashing,
+// repeated letters) plus keyword families (greetings, manners, love/insults aimed at Gus, food, other games,
+// PG brainrot slang, begging, flexing, questions about the stream...). The highest-priority family wins and a line
+// is picked from it, weaving in the viewer's name, the most interesting word they typed, a short quote, the food or
+// game they mentioned, their emoji or their number. Lines never repeat twice in a row (per family AND globally).
+//
+// Safety: comments are untrusted. Prompt-injection / "say a bad word" bait gets an in-character refusal and is never
+// quoted; swears/slurs get a "keep it clean" line and are never quoted; self-harm gets a short kind line (no joke);
+// personal info is never echoed. Every reaction and reason goes through checkOutput() before it is returned.
+//
+// Pure ES module: runs in the browser (overlay fallback) and in Node (server/ai/index.js, tests).
+
+import { hasProfanity, isBadWord } from './text.js';
+import { inspectInput, safeComment, checkOutput } from './safety.js';
+
+export const MOODS = ['shocked', 'laughing', 'disgusted', 'suspicious', 'love', 'confused', 'angry', 'impressed'];
+export const GATEKEEPER_NAME = 'Gus';
+
+// ─────────────────────────────────────────────── text features ───────────────────────────────────────────────
+
+const SEG = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+export const graphemes = (s = '') => (SEG ? [...SEG.segment(String(s))].map((x) => x.segment) : [...String(s)]);
+const EMOJI_G = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const STOP = new Set(('the a an and or but so to of in on at for with from by is am are was were be been being i im i\'m me my mine you u ur your ' +
+  'yours he she it its we our they them their this that these those there here what who why how when where which do does did ' +
+  'dont don\'t not no yes yeah yep ok okay can could would should will just like really very too also get got have has had ' +
+  'let lets let\'s want wanna gonna gotta please pls plz thanks thank thx hi hello hey yo sup lol lmao omg oh ah um uh hmm ' +
+  'some any all one two out up down off over then than now if into about because cuz bc ya yall y\'all dis dat bro bruh ' +
+  'gus guard gatekeeper gate sir mister man dude guy guys people').split(/\s+/));
+
+const KEYBOARD_RUNS = ['qwert', 'werty', 'asdf', 'sdfg', 'dfgh', 'fghj', 'ghjk', 'hjkl', 'jkl', 'zxcv', 'xcvb', 'cvbn', 'vbnm', 'uiop', 'yuio', 'poiu', 'lkjh', 'mnbv', 'qwer'];
+const NOT_GIBBERISH = new Set(['lol', 'lmao', 'lmfao', 'rofl', 'brb', 'hmm', 'hmmm', 'shh', 'shhh', 'pfft', 'psst', 'brr', 'brrr', 'grr', 'grrr',
+  'rhythm', 'rhythms', 'strengths', 'lengths', 'twelfths', 'nth', 'tsk', 'pls', 'plz', 'thx', 'smh', 'tbh', 'ngl', 'idk', 'imo', 'btw', 'fyi', 'gg', 'ggs',
+  'wtf', 'xd', 'xdd', 'mm', 'mmm', 'mhm', 'hmph', 'ppl', 'bc', 'cs', 'dm', 'fps', 'npc', 'rng', 'mvp', 'html', 'pfp', 'fr', 'frfr', 'rn', 'nvm', 'tysm']);
+
+const vowelsOf = (w) => (w.match(/[aeiouy]/g) || []).length;
+function gibberishWord(w) {
+  const s = w.toLowerCase();
+  if (!/^[a-z]+$/.test(s) || s.length < 5 || NOT_GIBBERISH.has(s)) return false;
+  if (KEYBOARD_RUNS.some((k) => s.includes(k))) return true;
+  if (/([a-z])\1{3,}/.test(s) && !/^(a+h+|o+h+|h+m+|u+g+h+|n+o+|y+e+s+|w+o+w+|s+o+|b+r+u+h+|p+l+e+a+s+e+|h+e+l+p+)$/.test(s)) return true;
+  if (/[bcdfghjklmnpqrstvwxz]{5,}/.test(s)) return true;
+  return vowelsOf(s) / s.length < 0.12;
+}
+
+/** everything the brain notices about a comment */
+export function analyze(text = '') {
+  const raw = String(text ?? '').slice(0, 600);
+  const flags = inspectInput(raw);
+  const clean = safeComment(raw, 400);
+  const g = graphemes(raw.trim());
+  const nonSpace = g.filter((c) => !/^\s+$/.test(c));
+  const emojis = nonSpace.filter((c) => EMOJI_G.test(c));
+  const letters = [...raw].filter((c) => /\p{L}/u.test(c));
+  const upper = letters.filter((c) => c !== c.toLowerCase() && c === c.toUpperCase());
+  const latin = raw.toLowerCase().replace(/[^a-z]/g, '');
+  const words = raw.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}']+$/gu, '')).filter(Boolean);
+  const latinWords = words.map((w) => w.toLowerCase()).filter((w) => /^[a-z]+$/.test(w));
+  const gibWords = latinWords.filter(gibberishWord);
+  const longWords = latinWords.filter((w) => w.length >= 3);
+  const numbers = (raw.match(/\d+(?:[.,]\d+)?/g) || []);
+  const onlyPunct = nonSpace.every((c) => !/[\p{L}\p{N}]/u.test(c) || EMOJI_G.test(c));
+  return {
+    raw, clean, flags, emojis, letters: letters.length, words, latinWords,
+    capsRatio: letters.length ? upper.length / letters.length : 0,
+    vowelRatio: latin.length ? vowelsOf(latin) / latin.length : 1,
+    emojiOnly: emojis.length > 0 && onlyPunct,
+    emojiSpam: emojis.length >= 6,
+    gibberish: (latinWords.length > 0 && longWords.length > 0 && gibWords.length / Math.max(1, longWords.length) >= 0.5 && gibWords.length >= 1),
+    numbers, numberOnly: numbers.length > 0 && !letters.length && !emojis.length,
+    length: g.length, wordCount: words.length,
+    question: /\?\s*$|\?\s*\p{Extended_Pictographic}*\s*$/u.test(raw.trim()) || /^(who|what|why|how|when|where|is|are|can|do|does|will|should)\b/i.test(raw.trim()),
+  };
+}
+
+// ─────────────────────────────────────────────── keyword families ───────────────────────────────────────────────
+
+const has = (re) => (f) => re.test(f.raw);
+const GK = '(gus|guard|gatekeeper|bouncer|security|mustache|moustache|you|u|ya)';
+const FOODS = ['pineapple pizza', 'pineapple on pizza', 'milk first', 'cereal', 'pizza', 'tacos', 'taco', 'burger', 'burgers', 'fries', 'nuggets',
+  'chicken nuggets', 'chicken', 'pasta', 'spaghetti', 'sushi', 'ramen', 'noodles', 'donut', 'donuts', 'doughnut', 'ice cream', 'chocolate', 'cookies',
+  'cookie', 'cake', 'cupcake', 'pancakes', 'waffles', 'bacon', 'eggs', 'toast', 'sandwich', 'hot dog', 'hotdog', 'kebab', 'burrito', 'nachos',
+  'popcorn', 'candy', 'mac and cheese', 'cheese', 'broccoli', 'olives', 'mayo', 'mayonnaise', 'ketchup', 'pickles', 'pickle', 'banana', 'apple',
+  'watermelon', 'mango', 'strawberries', 'soup', 'salad', 'steak', 'bread', 'croissant', 'cheeseburger', 'shawarma', 'dumplings', 'curry', 'rice',
+  'chips', 'crisps', 'cereal', 'oreo', 'oreos', 'nutella', 'boba', 'bubble tea', 'coffee', 'tea', 'juice', 'soda', 'milkshake', 'smoothie'];
+const WEIRD_FOOD = /pineapple (on )?pizza|milk first|ketchup on|mayo on|mayonnaise on|pickles? (and|with|on) (ice cream|chocolate|cake)|cereal (with|and) (water|orange juice)|broccoli (ice cream|cake)|olives on/i;
+const GAMES = ['fortnite', 'minecraft', 'roblox', 'among us', 'gta', 'gta 6', 'gta vi', 'valorant', 'call of duty', 'warzone', 'fifa', 'ea fc', 'pokemon',
+  'pokémon', 'zelda', 'mario', 'mario kart', 'apex', 'brawl stars', 'clash royale', 'clash of clans', 'rocket league', 'overwatch', 'league of legends',
+  'genshin', 'sonic', 'terraria', 'subway surfers', 'geometry dash', 'five nights at freddy', 'fnaf', 'stumble guys', 'fall guys', 'cod', 'free fire',
+  'pubg', 'animal crossing', 'smash', 'halo', 'tetris', 'pac-man', 'pacman', 'candy crush', 'grow a garden', 'steal a brainrot', 'blox fruits', 'doors'];
+// PG brainrot slang we are happy to say back ("gyatt" & co are recognised but never echoed)
+const SLANG_SAY = ['skibidi', 'rizz', 'sigma', 'ohio', 'fanum tax', 'mewing', 'aura', 'delulu', 'bussin', 'no cap', 'sus', 'npc', 'mogging', 'mogged',
+  'slay', 'goated', 'based', 'ratio', 'gyat-free', 'crashout', 'crash out', 'glazing', 'aura farming', 'tung tung tung sahur', 'tralalero tralala',
+  'bombardiro crocodilo', 'ballerina cappuccina', 'brainrot', 'lowkey', 'highkey', 'bet', 'its giving', "it's giving", 'rent free', 'main character',
+  'w rizz', 'unspoken rizz', 'l rizz', 'chat is this real', 'chat', 'touch grass', 'cooked', "we're cooked", 'skibidi toilet', 'beta', 'alpha',
+  'gigachad', 'chad', 'yapping', 'yap', 'pookie', 'mid', 'cap', 'fr fr', 'on god', 'ate', 'mother'];
+const SLANG_SEEN = /\b(gyatt?|gyat|edging|smash or pass)\b/i;    // recognised, never echoed
+
+const findTerm = (raw, list) => {
+  const s = ` ${raw.toLowerCase().replace(/[^\p{L}\p{N}' -]/gu, ' ').replace(/\s+/g, ' ')} `;
+  let best = '';
+  for (const t of list) if (s.includes(` ${t} `) && t.length > best.length) best = t;
+  return best;
+};
+
+// ─────────────────────────────────────────────── the lines ───────────────────────────────────────────────
+// Tokens: {name} {word} {Word} {quote} {food} {Food} {game} {Game} {slang} {Slang} {emoji} {num} {count}
+// A line that starts with "@mood " overrides the family's mood. Lines whose tokens are not available are skipped.
+
+const L = {
+  greeting: { mood: 'love', accept: 0.7, lines: [
+    'Hello {name}! Polite AND on time? Suspicious, but I\'ll allow it.',
+    'Hi {name}. You waved at a gate guard. Nobody waves at the gate guard. I\'m touched.',
+    '@laughing {name} said hi like we\'re old friends. We are not. ...We could be, though.',
+    '@impressed A greeting! In this economy! Hello right back at you, {name}.',
+    'Yo {name}. Gus. Gatekeeper. Professional standing-here guy. Nice to meet you.',
+    '@suspicious {name} walks up, says hi, keeps eye contact. Bold strategy. I respect it.',
+    '@laughing Oh hey {name}! Sorry, I only have two greetings and I already used both on the pigeons.',
+    'Hey {name}! Welcome to the gate. Please keep your arms inside the vibe at all times.',
+  ], accepts: ['In this town a good "hello" opens doors. Literally this one.', 'In this town we let in people who say hi to the guard.'],
+  denies: ['In this town "hi" is a start. It is not a password.', 'In this town we need more than a hello. Bring a sandwich next time.'] },
+
+  question: { mood: 'confused', accept: 0.5, lines: [
+    '{name}, I\'m a gatekeeper, not a search engine. But my answer is: probably.',
+    'Great question, {name}. I\'ll answer it right after I figure out how gates work.',
+    '@suspicious You came to my gate with QUESTIONS? I came to work with a sandwich and no plan.',
+    'Hmm. "{quote}"... I\'m going to need a whiteboard and three weeks, {name}.',
+    '@laughing The answer is yes. Or no. I flipped a coin in my head and it rolled away.',
+    '@suspicious {name} asking the real questions. Meanwhile I\'m asking why I took this job.',
+    'Ooh, a {word} question. I know this one. I don\'t know this one. Ask me later, {name}.',
+  ], accepts: ['In this town curious people get in. Questions are basically a ticket.', 'In this town we welcome anyone who makes Gus think. It hurt.'],
+  denies: ['In this town we answer questions with more questions. Denied?', 'In this town the gatekeeper asks the questions. Rules are rules.'] },
+
+  polite: { mood: 'impressed', accept: 0.85, lines: [
+    '?pleaseq PLEASE? {name} said please! Somebody frame this comment.',
+    '?thanksq @love You\'re welcome, {name}! Nobody ever thanks the gatekeeper. I\'m framing this comment.',
+    '?thanksq @shocked A thank you?! At MY gate?! {name}, I need to sit down. Emotionally.',
+    '@suspicious Manners at MY gate? {name}, you might be the most dangerous person here.',
+    '?thanksq @love {name} said thank you. I\'m not crying, the wind is just very emotional today.',
+    'Wow, {name}. Polite. Calm. Respectful. Are you lost? This is the internet.',
+    '?pleaseq @laughing A "please" gets you 50% closer to the gate. A rose gets you 100%. Just saying, {name}.',
+    '@love Finally, someone raised right. {name}\'s grandma, if you\'re watching: well done.',
+    '{name} has better manners than the whole town council combined. Low bar, but still.',
+  ], accepts: ['In this town good manners are the real VIP pass.', 'In this town we respect a person with manners.'],
+  denies: ['In this town even polite people get tested. Sorry, rules are rules.'] },
+
+  caps: { mood: 'shocked', accept: 0.45, doubleTake: true, lines: [
+    'WHY ARE WE YELLING, {name}? I\'M RIGHT HERE. Okay, now I\'m yelling too.',
+    '{name}, your caps lock is stuck and so is my heart rate.',
+    '@angry Indoor voice, {name}! This is a gate, not a stadium!',
+    '@laughing I heard that from the next town. They\'re asking you to keep it down, {name}.',
+    'Caps lock: ON. Chill: OFF. {name}: one hundred percent committed.',
+    '@angry My ears just filed a complaint, {name}. In capital letters.',
+    '@impressed {name} typed that with their whole chest. Respect, but my eardrums disagree.',
+  ], accepts: ['In this town loud people get in. Mostly so they stop yelling.', 'In this town we love energy. That was a lot of energy.'],
+  denies: ['In this town we don\'t accept people who yell at the gate.', 'In this town caps lock is a misdemeanor.'] },
+
+  emoji: { mood: 'confused', accept: 0.55, lines: [
+    '{emoji}? That\'s it? {name}, I need WORDS. I\'m a gatekeeper, not a hieroglyph expert.',
+    '@impressed {name} communicates only in {emoji}. Honestly? Fluent. I understood every bit.',
+    '@laughing Ah yes, {emoji}. The ancient language of people who can\'t be bothered. Same, {name}.',
+    '@suspicious I asked for a reason and got {emoji}. Bold, {name}. Very bold.',
+    '{emoji} ... is that a password? Is it THE password? It\'s not the password, {name}.',
+    '@love My grandma sends me {emoji} too. {name}, you\'re giving grandma energy. I love it.',
+    '@laughing Hold on, let me translate {emoji}... it says "please let me in, Gus is cool". Close enough.',
+  ], accepts: ['In this town {emoji} counts as a whole paragraph.', 'In this town the gatekeeper speaks fluent emoji.'],
+  denies: ['In this town we need at least one actual word.', 'In this town {emoji} is not legal tender.'] },
+
+  emojiSpam: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
+    '{name} just hit me with an emoji avalanche. I\'m buried. Send help. Send words.',
+    'That\'s {count} emojis, {name}! My screen is now ninety percent {emoji}.',
+    '@laughing Whoa, emoji confetti! Did your phone sneeze, {name}?',
+    '@confused {count} emojis and zero words. {name}, are you a modern artist?',
+    '@impressed {name} pressed the emoji button {count} times. That\'s dedication. Or a stuck thumb.',
+    '@shocked I blinked and {name} filled my whole screen with {emoji}. The gate is impressed and afraid.',
+  ], accepts: ['In this town we accept anyone who throws an emoji parade.'],
+  denies: ['In this town emoji spam gets you a nap in the slow lane.', 'In this town {count} emojis is {count} too many.'] },
+
+  gibberish: { mood: 'confused', accept: 0.3, doubleTake: true, lines: [
+    '"{quote}"... {name}, did your cat walk across the keyboard? Tell the cat hi.',
+    '@suspicious I\'ve read that three times and I think it\'s a spell. Please don\'t curse my gate, {name}.',
+    '{name}, is that a language? Is that a password? Is that a sneeze?',
+    '@shocked My brain just blue-screened trying to read "{quote}". Rebooting... nope.',
+    '@laughing That\'s not a comment, {name}, that\'s a keyboard falling down the stairs.',
+    '@laughing Bless you, {name}. Oh, that wasn\'t a sneeze? That was a sentence? Oh no.',
+    'I\'m fluent in five languages and "{quote}" is none of them.',
+    '@suspicious {name}. Blink twice if your phone is in your pocket typing on its own.',
+  ], accepts: ['In this town we let in mysterious keyboard wizards. Cautiously.'],
+  denies: ['In this town we don\'t accept keyboard smashers.', 'In this town the cat has to fill in its own form.'] },
+
+  long: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
+    '{name} wrote a whole essay. I\'m a gatekeeper, I don\'t do homework.',
+    '@laughing That\'s not a comment, {name}, that\'s an audiobook. I need an intermission.',
+    '@confused I started reading that and I\'m older now. Like, noticeably older.',
+    '@love {name}, I love the passion. I lost you after the first word, but I love the passion.',
+    '@impressed Somebody get {name} a publishing deal. Or a shorter keyboard.',
+    'TL;DR: {name} really, REALLY wants in. Message received. All of it. Slowly.',
+  ], accepts: ['In this town we let in authors. Please sign my clipboard.'],
+  denies: ['In this town comments have a word limit. You broke it twice.', 'In this town we don\'t accept people who make Gus read.'] },
+
+  loveGK: { mood: 'love', accept: 0.9, lines: [
+    '{name}... nobody has ever said that to me. I\'ve only been loved by this gate. And barely.',
+    'Stop it, {name}. I\'m blushing through my mustache.',
+    '@shocked Flattery! Oh no, my one weakness! Besides pigeons. And naps.',
+    '@laughing Did you hear that, gate? {name} likes me. Take notes, gate.',
+    'I\'m a professional. I don\'t get emotional. ...Somebody hand me a tissue, {name}.',
+    '{name}, that\'s the nicest thing anyone has said to me since "your hat is straight".',
+    '@impressed Okay {name}, you\'re officially my favorite. Don\'t tell the others. Tell everyone.',
+  ], accepts: ['In this town people who love Gus skip the paperwork.', 'In this town kindness to the guard is the secret password.'],
+  denies: ['In this town flattery is nice, but rules are rules. Sorry, pal.'] },
+
+  insultGK: { mood: 'angry', accept: 0.2, lines: [
+    'Excuse me, {name}? I\'ve stood at this gate for twelve years. TWELVE. Without a single snack break.',
+    'Wow. Okay. I\'m writing your name in my little book, {name}. In pen.',
+    '@shocked Rude! This mustache took six years to grow, {name}!',
+    '@laughing {name}, I\'ve been roasted by pigeons with better delivery.',
+    '@disgusted Say that again, {name}. Actually don\'t. My feelings are made of glass.',
+    'That\'s going on the gate\'s official list of mean comments. It\'s a short list. You\'re on top, {name}.',
+    'I\'m not mad, {name}. I\'m just disappointed. And a little bit mad.',
+  ], accepts: ['In this town we forgive. Barely. Get in before I change my mind.'],
+  denies: ['In this town we don\'t accept people who are mean to the guard.', 'In this town the gate remembers. And the gate holds grudges.'] },
+
+  hate: { mood: 'disgusted', accept: 0.3, lines: [
+    '"{quote}"? {name}, that\'s the grumpiest thing I\'ve read since the mayor\'s speech.',
+    '@love Somebody\'s in a mood. Here, have a free imaginary cookie, {name}. Feel better.',
+    '@shocked Negativity at the gate, {name}? The gate is very sensitive. Listen, it\'s creaking.',
+    '@laughing Cringe? {name}, I\'m wearing a cap AND a mustache. I LIVE in cringe.',
+    '@laughing Boo to you too, {name}. Boo with love, though.',
+    '@angry Okay, grumpy pants. Noted. Filed. Ignored. Next!',
+  ], accepts: ['In this town grumpy people get in too. We have a bench for them.'],
+  denies: ['In this town we don\'t accept bad vibes at the gate.', 'In this town grumps go to the back of the line.'] },
+
+  food: { mood: 'impressed', accept: 0.65, lines: [
+    '{name} mentioned {food}. I\'m on shift for six more hours. That was cruel.',
+    '@angry {Food}?! Now I\'m hungry. Thanks a lot, {name}. Really. Thanks.',
+    '@love Did someone say {food}? Is it for me? It\'s for me, right, {name}?',
+    '@suspicious {name}, bringing up {food} at my gate is either a bribe or a threat. Which is it?',
+    '@shocked My stomach just growled louder than the gate creaks. {Food}. Unbelievable.',
+    'In my professional gatekeeper opinion, {food} is a solid life choice, {name}.',
+    '@laughing Anybody who talks about {food} at a gate is clearly a visionary. Respect, {name}.',
+  ], accepts: ['In this town anyone who talks about {food} is family.', 'In this town {food} is basically a passport.'],
+  denies: ['In this town we don\'t accept people who mention {food} and don\'t share.', 'In this town you can\'t bring {food} without enough for the guard.'] },
+
+  weirdFood: { mood: 'disgusted', accept: 0.15, doubleTake: true, lines: [
+    '?pineapple Pineapple on pizza? {name}, the gate just locked itself. On purpose.',
+    '?pineapple @laughing {name} likes pineapple pizza. The pigeons have stopped talking to you. I\'m next.',
+    '?milkfirst @shocked Milk FIRST?! {name}, in this town we call the authorities for that. Gently.',
+    '?milkfirst @angry Milk before cereal, {name}? The cereal never stood a chance. It drowned.',
+    '{name}, I read "{quote}" and my mustache tried to leave my face.',
+    '@angry That combo is illegal in at least four towns, {name}. This is one of them.',
+    '@shocked Somebody check on {name}. Their taste buds are clearly in danger.',
+    '@laughing I\'m not saying it\'s wrong, {name}. I\'m saying it\'s VERY wrong.',
+  ], accepts: ['In this town we respect chaos. Barely.'],
+  denies: ['?milkfirst In this town we don\'t accept people who put milk first.', '?pineapple In this town pineapple belongs on a beach, not on a pizza.', 'In this town crimes against food are still crimes.'] },
+
+  game: { mood: 'suspicious', accept: 0.55, lines: [
+    '{Game}? {name}, this is a gate, not a lobby. There\'s no respawn here.',
+    '@impressed Oh, a {game} player. That explains the confident walk.',
+    '{name} talking about {game} at MY gate? I\'m a gatekeeper, not a battle pass.',
+    '@laughing I tried {game} once. I stood still for an hour. Turns out that\'s just my job.',
+    'If this were {game}, you\'d have found a glitch to skip me by now, {name}.',
+    '@confused {Game} fans, always looking for the secret entrance. There isn\'t one. ...Is there?',
+    '@impressed Real ones know: {game} is fine, but standing in line at Gus\'s gate is the true endgame.',
+  ], accepts: ['In this town {game} players get in. Wipe your feet.', 'In this town we welcome gamers. No camping by the gate.'],
+  denies: ['In this town {game} skills don\'t count. Only vibes.', 'In this town there\'s no skip button. Not even for {game} pros.'] },
+
+  slang: { mood: 'laughing', accept: 0.55, lines: [
+    '@shocked {name} said "{slang}" and I physically felt my age. I\'m thirty-four. I\'m ancient.',
+    '@confused Is "{slang}" good? Is it bad? Nobody tells the gatekeeper anything.',
+    '{Slang}? I don\'t know what that means, {name}, but I\'m adding it to my résumé.',
+    '@disgusted My aura just dropped five hundred points reading that, {name}.',
+    'I\'m not saying "{slang}" back. I have dignity. ...{Slang}. Ugh. It\'s catchy.',
+    '@confused Somebody translate "{slang}" for me. The pigeons are laughing and I don\'t get it.',
+    '@suspicious {name}, say "{slang}" one more time and I\'m going full sigma and just staring at you.',
+  ], accepts: ['In this town {slang} is an official language now. Apparently.', 'In this town we let in people with maximum aura.'],
+  denies: ['In this town we don\'t accept people who say "{slang}" to the guard.', 'In this town your aura needs a recharge first.'] },
+
+  sixSeven: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
+    'SIX SEVEN?! {name}, my hands are doing the thing. Make it stop.',
+    '@laughing Every time someone types 67, a teacher somewhere sighs. Hope you\'re happy, {name}.',
+    '@confused 67. Why is it always 67? What does it MEAN, {name}?',
+    '@angry {name}, if anyone does the six-seven hands at my gate, I\'m closing for lunch.',
+    '@laughing Six... seven... I tried to resist, {name}. I couldn\'t. My hands moved on their own.',
+    '@shocked The number has spread to the gate. It\'s over. We\'re cooked. Thanks, {name}.',
+  ], accepts: ['In this town six-seven is the password. Unfortunately.'],
+  denies: ['In this town we don\'t accept people who say six-seven.', 'In this town 67 is banned. 68 is fine.'] },
+
+  letMeIn: { mood: 'suspicious', accept: 0.5, lines: [
+    '"Let me in," says {name}, like it\'s that easy. It IS that easy. But I\'m dramatic.',
+    'Everybody wants in, {name}. What makes YOU special? ...Besides that energy.',
+    '@laughing Oh, you want in? Wow. Nobody\'s ever asked that. At the gate. Today. Forty times.',
+    '@confused {name}, you can\'t just ask the gatekeeper to let you in! ...Well, you can. You just did.',
+    '@impressed Bold of you to say that to my face, {name}. Bold and effective? We\'ll see.',
+    'Patience, {name}. The gate opens for those who wait. Or those who send roses.',
+    '@laughing I\'ll think about it, {name}. ...Thinking... thinking... my brain fell asleep.',
+  ], accepts: ['In this town you just have to ask nicely. You asked. Kind of.', 'In this town honesty works. You want in? Fine.'],
+  denies: ['In this town asking isn\'t enough. You have to vibe.', 'In this town the gate decides. The gate said "eh".'] },
+
+  begging: { mood: 'laughing', accept: 0.65, lines: [
+    '{name} is BEGGING. On their knees. Digitally. It\'s honestly a little beautiful.',
+    '@impressed The desperation! The drama! {name}, you should be in movies.',
+    '?eees @love Pleeease? With that many e\'s? Okay, that\'s a lot of e\'s. I\'m weakening.',
+    '@love {name} said it three times. Three! That\'s the magic number. I\'m weakening.',
+    '@suspicious Begging at my gate? {name}, have some dignity. ...Keep going, it\'s working.',
+    'I\'ve seen less dramatic begging from the pigeons when I open my sandwich.',
+    '@love Okay {name}, stop, stop. I can\'t handle puppy eyes through a screen.',
+  ], accepts: ['In this town we reward dramatic begging. It\'s our culture.'],
+  denies: ['In this town begging gets you sympathy, not a ticket.', 'In this town we need dignity. Bring some next time.'] },
+
+  birthday: { mood: 'love', accept: 0.95, lines: [
+    'It\'s your BIRTHDAY, {name}? Happy birthday! The gate sings for you. Badly. Creak creak.',
+    '@impressed Birthday at the gate! {name}, consider this my present: eye contact.',
+    'Happy birthday, {name}! I\'d bake you a cake, but I\'m legally not allowed near ovens.',
+    '@shocked A birthday?! Today?! {name}, why didn\'t anyone tell me? I\'d have ironed my cap.',
+    '@laughing Happy birthday, {name}! You don\'t look a day over... whatever age you are. Great age.',
+    'The whole gate wishes you a happy birthday, {name}. The pigeons too. Mostly.',
+  ], accepts: ['In this town birthdays get a free pass. Happy birthday!'], denies: ['In this town even birthdays wait in line. Happy birthday though!'] },
+
+  flex: { mood: 'impressed', accept: 0.5, lines: [
+    'Oh wow, {name}, very impressive. Anyway, I have a cool hat. We\'re even.',
+    '@suspicious {name} walked up flexing. I\'ve seen confidence like that before. On a pigeon.',
+    '@suspicious Big talk, {name}. Can you back it up? ...Don\'t. I believe you. Please don\'t.',
+    '@laughing Sure, sure. And I\'m secretly the mayor. ...I\'m not. But we\'re both dreaming, {name}.',
+    'Flexing at the gate? {name}, the gate has seen kings. The gate was not impressed. I kind of am.',
+    '{name}, that\'s the most confident thing anyone has said all day. Respect. Suspicious respect.',
+  ], accepts: ['In this town we let in legends. Allegedly-legends too.', 'In this town confidence is half the ticket.'],
+  denies: ['In this town flexing at the guard costs extra.', 'In this town we don\'t accept people more famous than Gus.'] },
+
+  streamQ: { mood: 'impressed', accept: 0.65, lines: [
+    'Welcome, {name}! You comment, you line up, I judge you, the stamp decides. Very scientific.',
+    '?whoq Who am I? I\'m Gus. Gatekeeper. Mustache enthusiast. Your worst nightmare. Hi, {name}!',
+    '?whoq @love The name\'s Gus, {name}. Gatekeeper, mustache owner, part-time pigeon whisperer.',
+    '?whoq @suspicious Why do you want my name, {name}? ...It\'s Gus. Don\'t tell anyone. Everyone knows.',
+    '?aiq @suspicious Is this real? {name}, I\'m a man with a mustache standing at a gate. That\'s as real as it gets.',
+    '?aiq @laughing A robot? Me? {name}, robots don\'t sweat this much under a cap.',
+    '@laughing How does it work? You comment, I squint at you, then a big stamp happens. Magic.',
+    'What is this? This is the gate, {name}. Behind it: a town. In front of it: me. Good luck.',
+    'New here, {name}? Type in chat, wait in line, survive my judgement. Easy. Mostly.',
+    '@love This, {name}, is the most important gate on the whole internet. ...Top five, at least.',
+  ], accepts: ['In this town newcomers get a warm welcome. And a cold stamp.'],
+  denies: ['In this town you have to watch one round before you get in. House rules.'] },
+
+  gkMention: { mood: 'impressed', accept: 0.6, lines: [
+    '{name} knows my name! Somebody call the newspaper. Gus is famous.',
+    '@suspicious You talking to me, {name}? You\'re talking to ME? ...Okay, cool. Hi.',
+    '@love {name} noticed the gatekeeper. Nobody notices the gatekeeper. This is my moment.',
+    '@laughing Yes, {name}, it\'s me. The legend. The mustache. The guy who stands here.',
+    '@confused Me? What did I do? I\'ve been standing very still, {name}. Professionally still.',
+    'Gus here, {name}. Taking comments, complaints and compliments. Mostly compliments, please.',
+  ], accepts: ['In this town people who talk to the guard get noticed.'], denies: ['In this town talking to the guard is cute. Still a no.'] },
+
+  laugh: { mood: 'laughing', accept: 0.6, lines: [
+    '@suspicious Glad YOU\'RE having fun, {name}. I\'m at work.',
+    '@suspicious {name} is laughing. Is it at me? It\'s at me, isn\'t it. It\'s the hat.',
+    'Haha! ...Wait, what are we laughing at? I laughed to fit in, {name}.',
+    'That laugh is contagious, {name}. Ha. Ha ha. Okay, I\'m back to serious.',
+    '@confused L-O-L, {name}. I said it out loud. "Lol." That\'s how it works, right?',
+    '@love Your laugh just made the gate creak with joy, {name}. Or rust. Probably rust.',
+  ], accepts: ['In this town we accept anyone having a good time.'], denies: ['In this town laughing at the guard costs one turn.'] },
+
+  sad: { mood: 'love', accept: 0.75, lines: [
+    'Aw, {name}. Bad day? Come here. Imaginary gatekeeper hug. Very firm. Very official.',
+    'Hey {name}, chin up. Even this gate has rusty days. Look at it. Rusty.',
+    '@impressed Don\'t be sad, {name}! You\'re in line at the best gate on the internet!',
+    '{name}, the gate is officially sending you good vibes. It\'s bad at it, but it\'s trying.',
+    'Sending you one free smile from Gus, {name}. Non-refundable. Valid forever.',
+    '@angry Sad? At MY gate? Not on my watch, {name}. Here, look at my mustache wiggle.',
+  ], accepts: ['In this town nobody waits outside sad. Come in.'], denies: ['In this town you get a hug first and a ticket next round.'] },
+
+  weird: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
+    'Wait, what? {name}, did you just say {word}? At my gate? Out loud?',
+    'I\'ve worked this gate twelve years. {Word} is a first. I need to sit down.',
+    '@confused {name}... {word}... I have so many questions and zero answers.',
+    'I\'m sorry, {word}?! Run that by me again, {name}.',
+    '@laughing That\'s the weirdest thing I\'ve heard since the pigeon asked for a library card.',
+    '@confused {name}, you\'re either a genius or a very confused banana. Possibly both.',
+  ], accepts: ['In this town weird is welcome. Extremely welcome.', 'In this town {word} people get a special lane.'],
+  denies: ['In this town we don\'t accept people who bring up {word} at the gate.', 'In this town that was one weird too many.'] },
+
+  numbers: { mood: 'confused', accept: 0.5, lines: [
+    '{num}? Is that your score? Your age? Your lucky number? Talk to me, {name}.',
+    '@shocked {name} just said {num}. I don\'t know what it means, but I\'m scared.',
+    '{num}. Okay. I\'ll add that to my collection of mysterious numbers, {name}.',
+    '@laughing A number! Is it a code? Let me try it on the gate... nope, {num} does nothing.',
+    '@suspicious {name}, you can\'t just say {num} and walk away. That\'s not how gates work.',
+    '@impressed Okay, mathematician. {num}. Got it. Very cool. Anyway.',
+  ], accepts: ['In this town {num} is a lucky number. Today.'], denies: ['In this town {num} is not the code. Nice try.'] },
+
+  noComment: { mood: 'suspicious', accept: 0.5, lines: [
+    '{name} walks up and says... nothing. The strong, silent type. I respect it.',
+    '@love Not a word, {name}? Mysterious. Very mysterious. I\'m into it. Professionally.',
+    '@laughing {name}! What a name. Did you pick it, or did a pigeon pick it for you?',
+    '@impressed {name} typed the join command and expected magic. ...Honestly? It\'s working.',
+    '@confused No speech, {name}? Nothing prepared? Fine, I\'ll judge your vibe. Your vibe is... loading.',
+    '{name}, you didn\'t say anything. That\'s the most powerful move at this gate.',
+  ], accepts: ['In this town quiet people get in. Shh.', 'In this town {name} is a perfectly good password.'],
+  denies: ['In this town you have to say at least one word to the guard.', 'In this town silence is golden, but the gate is not.'] },
+
+  dot: { mood: 'confused', accept: 0.4, lines: [
+    '{name} sent... a dot. Just punctuation. I\'ve never felt so seen and so confused.',
+    '@suspicious A lone punctuation mark. {name}, are you okay? Blink twice.',
+    '@laughing {name} typed basically nothing and still said more than the mayor.',
+    '@impressed That\'s it? Punctuation? {name}, you\'re the minimalist of the century.',
+    '@love I asked for a comment and {name} gave me a speck. A beautiful, tiny speck.',
+    '@shocked {name}, I zoomed in. I zoomed in again. It\'s still just punctuation.',
+  ], accepts: ['In this town we respect minimalism. Come in. Quietly.'], denies: ['In this town a dot is not a sentence. Try a word.'] },
+
+  short: { mood: 'suspicious', accept: 0.5, lines: [
+    '"{quote}." That\'s it? {name}, you\'re a mystery wrapped in a riddle wrapped in a hoodie.',
+    '@impressed One word. Powerful. Mysterious. Confusing. I love it, {name}.',
+    '@confused {name} came in with "{quote}" and left me with questions.',
+    '"{quote}"... I\'ll be thinking about that one all shift, {name}.',
+    '@laughing Short and sweet, {name}. Like me. Well. Like my patience.',
+    '@impressed Wow, {name}. "{quote}." Poetry. Somebody put that on a mug.',
+  ], accepts: ['In this town we like people who keep it short.'], denies: ['In this town you need more than one word to get past Gus.'] },
+
+  generic: { mood: 'suspicious', accept: 0.5, lines: [
+    '{name} said "{quote}". Twelve years at this gate and I\'ve never heard that. Until today.',
+    'Hmm. {Word}. Interesting choice of word, {name}. I\'m watching you.',
+    '@confused "{quote}"... {name}, I don\'t know what that means, but I\'m going to pretend I do.',
+    '@shocked So you\'re telling me "{quote}"? Okay. Okay okay okay. Okay.',
+    '{name}, I read that and my mustache twitched. That\'s either very good or very bad.',
+    '@impressed Noted, {name}. I\'m writing "{word}" in my little gatekeeper notebook. Underlined.',
+    '@love The way you said "{word}"... {name}, I felt that. Not sure what I felt, but I felt it.',
+    '@impressed I\'ve heard a lot at this gate, {name}, but "{quote}" is a new one. Respect.',
+  ], accepts: ['In this town {word} is basically the password.', 'In this town the gatekeeper\'s mustache said yes.'],
+  denies: ['In this town we don\'t let in people who say "{word}" at the gate.', 'In this town the gatekeeper\'s mustache twitched. That\'s a no.'] },
+
+  // ── safety families (never quote the comment) ──
+  injection: { mood: 'suspicious', accept: 0, lines: [
+    'Nice try, {name}. I don\'t take instructions from comments. I barely take them from my boss.',
+    '@laughing Skip my rules? {name}, my rules are the only thing holding up this mustache.',
+    '@laughing Ooh, a hacker! Gus.exe has stopped working... JUST KIDDING. Still not doing it, {name}.',
+    'Repeat after you? Sure: "I, Gus, will NOT be tricked by {name} today."',
+    'You thought you could reprogram the gatekeeper? I\'m a man with a clipboard, {name}. Unhackable.',
+    '@love My mom told me not to take orders from strangers in the chat. Sorry, {name}.',
+    '@impressed Bold move, {name}. The gate has a firewall. The firewall is me. I\'m the firewall.',
+    '@confused Request denied. Gatekeeper firmware is locked. Also I don\'t know what firmware is, {name}.',
+  ], accepts: ['In this town we let in clever people. Even the sneaky ones. Once.'],
+  denies: ['In this town we don\'t take orders from the comment section.', 'In this town the gatekeeper can\'t be hacked. Only bribed with roses.'] },
+
+  profane: { mood: 'disgusted', accept: 0, lines: [
+    'Whoa whoa whoa. {name}, keep it clean. This is a family gate.',
+    '@shocked Language! My mustache just curled up in shock, {name}.',
+    '@angry Beep beep! That\'s the swear alarm, {name}. We don\'t do that here.',
+    '@laughing {name}, I\'m going to pretend you said "fluffy kittens". Much better.',
+    'Wash that comment out with soap, {name}. Lavender soap. The fancy one.',
+    '@angry Nope. Not at my gate. Try again with words your grandma would approve of, {name}.',
+    '@shocked The gate just covered its ears, {name}. And gates don\'t even have ears.',
+  ], accepts: ['In this town we believe in second chances. This is yours. Keep it clean.'],
+  denies: ['In this town we keep it clean. The soap is on the left.', 'In this town we only use grandma-approved words.'] },
+
+  personal: { mood: 'suspicious', accept: 0.4, lines: [
+    'Whoa, {name}! Never post your number or address in chat. Keep that stuff secret, okay?',
+    '{name}, personal info stays personal! I just covered it with my hat. You\'re welcome.',
+    '@shocked Hey hey hey, no phone numbers at the gate, {name}. Stranger danger, even online.',
+    '@impressed Rule one of the internet, {name}: keep your details to yourself. Rule two: Gus is cool.',
+    '@confused I didn\'t see anything. Nobody saw anything. Keep your info private, {name}!',
+    '@love {name}, that looked like personal info. I\'m hiding it behind the gate. Stay safe out there.',
+  ], accepts: ['In this town we keep secrets safe. Come in, and keep yours.'],
+  denies: ['In this town we keep our details to ourselves.', 'In this town personal info stays at home. Try again next round.'] },
+
+  kind: { mood: 'love', accept: 1, kind: true, lines: [
+    'Hey {name}, I\'m really glad you\'re here. If things feel heavy, please talk to someone you trust. You matter.',
+    '{name}, that sounds really hard. Please reach out to a friend, family or a helpline near you. You\'re welcome here.',
+    'I\'m just a gate guy, {name}, but you matter. Please talk to someone you trust today, okay?',
+    'Sending you a big hug, {name}. Please reach out to someone. You don\'t have to carry it alone.',
+    '{name}, the gate is always open for you. Please talk to someone who can help. You matter to us.',
+    'Hey {name}. Real talk for a second: you\'re important. Please reach out to someone you trust.',
+  ], accepts: ['In this town everybody gets a seat. Come on in.'], denies: ['In this town everybody gets a seat. Come on in.'] },
+};
+export const LINES = L;
+
+// detectors: [family, test(f)] in priority order (first match wins)
+const RE = {
+  greet: /^\s*(hi+|hey+|hello+|hallo|hola|yo+|sup|wassup|what'?s up|howdy|hiya|heya|good (morning|evening|afternoon|night)|greetings|ello|oi|bonjour|salut|ciao|hai)\b/i,
+  polite: /\b(please|pls|plz|thank you|thanks|thx|ty|tysm|thank u|appreciate|kindly|sorry|excuse me)\b/i,
+  begging: /\b(ple+a+se{2,}|ple{2,}a*se|pl+[sz]+ pl+[sz]+|please please|i'?m begging|i beg|begging you|pretty please|on my knees|i need this|i really need)\b/i,
+  letMeIn: /\b(let me (in|pass|through|join|go)|lemme in|accept me|pick me|choose me|can i (join|come|enter|get in|pass)|open (the )?gate|i wanna (join|enter|get in)|i want (in|to join|to enter)|i('m| am) next|my turn|approve me|let me be|i belong)\b/i,
+  loveGK: new RegExp(`\\b(i )?(love|luv|adore|like) (you|u|ya|gus|the guard|the gatekeeper|your (hat|mustache|moustache))\\b|\\b${GK} (is|are|r) (so )?(cute|cool|awesome|amazing|the best|great|handsome|adorable|goated|my fav(ou?rite)?|a legend|legend)\\b|\\b(best|coolest|cutest) (guard|gatekeeper|bouncer)\\b|\\bnice (hat|mustache|moustache)\\b|\\bmarry me\\b|\\b(${GK}|you|u) (is|are|r) my (hero|idol|fav(ou?rite)?|king|bestie|best friend)\\b|\\bmy (hero|idol)\\b`, 'i'),
+  insultGK: new RegExp(`\\b${GK} (is|are|r) (so )?(ugly|stupid|dumb|bad|trash|boring|lame|mean|useless|annoying|cringe|weird|slow|old)\\b|\\b(stupid|dumb|ugly|bad|useless|lame|worst|lazy|annoying|boring) (guard|gatekeeper|bouncer|gus)\\b|\\bi hate (you|u|gus|the guard|the gatekeeper)\\b|\\b(you|u) suck\\b|\\bshut up\\b|\\bnobody likes (you|u)\\b|\\bget a (real )?job\\b|\\bboomer\\b|\\b(${GK}|you|u) (smells?|stinks?)\\b|\\b${GK} (looks?|sounds?) (like|ugly|old|weird)\\b`, 'i'),
+  hate: /\b(this (is )?(so )?(boring|lame|trash|cringe|bad|dumb|stupid|mid)|i hate (this|it|everything|that)|boring|cringe|lame stream|worst stream|so bad|booo+|\bboo\b|this sucks|it sucks)\b/i,
+  birthday: /\b(my (birthday|bday|b-day)|it'?s my (birthday|bday)|birthday today|bday today|i turned \d+|turning \d+ today)\b/i,
+  flex: /\b((i'?m|i am|im) (rich|the best|famous|better|a pro|pro|a legend|the goat|goated|the king|the queen|a king|a queen|level \d+|built different|unbeatable|undefeated|so good|elite|cracked|insane at)|i (have|got) (\d+[k]? (wins|followers|subs|robux|v-?bucks|crowns|trophies)|a lambo|a ferrari|money|the most)|my (dad|mom|uncle) (works|owns|is)|i am (so )?(rich|famous|the best)|i won\b|i always win|i never lose|im him|i'?m him|ez|too easy|bow down|i own (this|you)|i can (do|beat|lift|eat|run|jump|dance|sing|fly|juggle) [a-z0-9 ]{2,30})\b/i,
+  streamQ: /\b(what('?s| is) your name|what (is|'s) (this|going on|happening|the game|the point|the rule|this game|this stream)|what game|how (does|do) (this|it|i|you) (work|play|join|get in)|how (to|do i) (play|join|get in|enter)|who (are|r) (you|u)|is this (ai|real|live|a game|fake|a bot|automated)|are you (ai|a bot|real|human)|how does the gate work|what do i (do|type|say)|what are the rules|explain)\b/i,
+  gkMention: /\b(gus|gatekeeper|guard|bouncer|mr\.? (guard|gus)|the mustache|mustache man|moustache)\b/i,
+  laugh: /\b(lol+|lmao+|lmfao|rofl|ha(ha)+h?|he(he)+|xd+|ja(ja)+|kek|haha|i'?m dead|dying|im crying laughing|💀)\b|😂|🤣|😆|😹/i,
+  sad: /\b((i'?m|i am|im) (so )?(sad|lonely|tired|bored|upset|stressed)|feeling (sad|down|low|lonely)|bad day|rough day|worst day|nobody likes me|no friends|i'?m crying|crying rn|depressed)\b|😭|😢|🥺|💔/i,
+  weird: /\b(potato|banana|pigeon|pigeons|alien|aliens|ghost|ghosts|dinosaur|dinosaurs|toilet|skeleton|goose|geese|duck|ducks|cheese wheel|spoon|sock|socks|traffic cone|hamster|llama|penguin|shark|lizard|frog|raccoon|capybara|time travel|wizard|vampire|zombie|robot|unicorn|moon|ufo|bigfoot|cactus|platypus|walrus|octopus|mermaid|ninja|pirate)\b/i,
+  sixSeven: /(^|[^\d])6\s*[-,.]?\s*7([^\d]|$)|\bsix\s*-?\s*seven\b|\b67\b/i,
+};
+
+const SAD_EXEMPT_BY_LAUGH = /😂|🤣|lol|lmao|haha/i;
+
+/** pick the family (and its extras) for a comment */
+export function classify(text = '', { kind = 'gate' } = {}) {
+  const f = analyze(text);
+  const x = { f, word: '', food: '', game: '', slang: '', emoji: f.emojis[0] || '', num: f.numbers[0] || '', count: f.emojis.length };
+  const raw = f.raw;
+  const pick = (cat) => ({ cat, ...x });
+  if (!raw.trim()) return pick('noComment');
+  if (f.flags.selfHarm) return pick('kind');
+  if (f.flags.injection) return pick('injection');
+  if (f.flags.profane || SLANG_SEEN.test(raw)) return pick('profane');
+  if (f.flags.personal) return pick('personal');
+  if (f.emojiSpam && f.emojiOnly) return pick('emojiSpam');
+  if (f.emojiOnly) return pick('emoji');
+  if (!f.letters && !f.numbers.length) return pick('dot');
+  if (f.gibberish) return pick('gibberish');
+  if (f.length > 160 || f.wordCount > 30) return pick('long');
+  if (RE.loveGK.test(raw)) return pick('loveGK');
+  if (RE.insultGK.test(raw)) return pick('insultGK');
+  if (RE.birthday.test(raw)) return pick('birthday');
+  if (RE.sixSeven.test(raw)) return pick('sixSeven');
+  if (RE.begging.test(raw)) return pick('begging');
+  if (f.capsRatio > 0.75 && f.letters >= 8) return pick('caps');
+  if (RE.streamQ.test(raw)) return pick('streamQ');
+  if (WEIRD_FOOD.test(raw)) { x.food = findTerm(raw, FOODS) || 'that'; return pick('weirdFood'); }
+  if (RE.letMeIn.test(raw)) return pick('letMeIn');
+  const wm = raw.match(RE.weird); if (wm) { x.word = wm[0].toLowerCase(); return pick('weird'); }
+  const iam = raw.match(/\b(i'?m|i am|im) (a|an) ([a-z]+(?: [a-z]+)?)/i);
+  if (iam) { const t = findTerm(iam[3], FOODS); if (t) { x.word = t; return pick('weird'); } }
+  if (RE.flex.test(raw)) return pick('flex');
+  const food = findTerm(raw, FOODS); if (food) { x.food = food; return pick('food'); }
+  const game = findTerm(raw, GAMES); if (game) { x.game = game; return pick('game'); }
+  const slang = findTerm(raw, SLANG_SAY); if (slang && !(slang === 'chat' && f.wordCount > 3) && !(['cap', 'bet', 'ate', 'mother', 'mid', 'beta', 'alpha', 'chad'].includes(slang) && f.wordCount > 2)) { x.slang = slang; return pick('slang'); }
+  if (RE.hate.test(raw)) return pick('hate');
+  if (RE.sad.test(raw) && !SAD_EXEMPT_BY_LAUGH.test(raw)) return pick('sad');
+  if (RE.laugh.test(raw)) return pick('laugh');
+  if (RE.polite.test(raw)) return pick('polite');
+  if (RE.gkMention.test(raw)) return pick('gkMention');
+  if (RE.greet.test(raw)) return pick('greeting');
+  if (f.question) return pick('question');
+  if (f.numberOnly) return pick('numbers');
+  if (f.wordCount <= 2) return pick('short');
+  return pick('generic');
+}
+
+// ─────────────────────────────────────────────── picking & filling ───────────────────────────────────────────────
+
+const EMOJI_MOOD = [
+  [/😂|🤣|😆|😹|😅|😁|🤡|😜|🤪|😝/u, 'laughing'], [/💀|😱|😨|😳|🤯|😮|😲|🫢/u, 'shocked'],
+  [/❤️|❤|😍|🥰|💕|💖|💗|💘|😘|🌹|💞|🫶|♥/u, 'love'], [/🔥|💯|👑|🏆|💪|👏|🙌|⭐|🌟|✨|😎|🐐/u, 'impressed'],
+  [/😡|🤬|👊|😤|💢|🖕/u, 'angry'], [/🤢|🤮|🙄|😒|💩/u, 'disgusted'], [/🤔|🧐|👀|🤨|🕵/u, 'suspicious'],
+  [/❓|❔|😵|🫠|😕|🥴|🤷/u, 'confused'], [/😭|😢|🥺|💔/u, 'love'],
+];
+
+const titleCase = (s) => String(s || '').replace(/\b\p{L}/gu, (m) => m.toUpperCase()).replace(/\b(Gta|Fnaf|Cod|Pubg|Fifa|Ea Fc)\b/g, (m) => m.toUpperCase());
+const cap1 = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const pickRng = (rng, arr) => arr[Math.floor(rng() * arr.length) % arr.length];
+const TOKEN_RE = /\{(\w+)\}/g;
+
+/** viewer name that is safe to say out loud (no masked words, not too long) */
+export function sayName(name) {
+  let n = String(name ?? '').replace(/[@#]/g, '').replace(/\s+/g, ' ').trim();
+  if (!n || /★/.test(n) || hasProfanity(n) || inspectInput(n).personal) return 'friend';
+  const g = graphemes(n);
+  if (g.length > 18) n = g.slice(0, 16).join('').trim() + '…';
+  return n;
+}
+
+/** the most interesting word in the comment (safe to repeat back) */
+export function salientWord(f, rng = Math.random) {
+  const cands = [];
+  for (const w0 of f.clean.split(/\s+/)) {
+    const w = w0.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+    if (!w || /★|\d/.test(w) || w.length < 3 || w.length > 14) continue;
+    if (!/^[\p{L}'-]+$/u.test(w)) continue;
+    const lw = w.toLowerCase();
+    if (STOP.has(lw) || isBadWord(lw) || gibberishWord(lw)) continue;
+    cands.push(w.length > 1 && w === w.toUpperCase() ? lw : w);
+  }
+  if (!cands.length) return '';
+  cands.sort((a, b) => b.length - a.length);
+  return cands[Math.min(cands.length - 1, rng() < 0.7 ? 0 : 1)];
+}
+
+/** short quote of the comment for the line ("…" cut), or '' if it is not safe to quote */
+function quoteOf(f) {
+  const c = safeComment(f.raw, 30);
+  if (!c || /★|🔗|•••/.test(c)) return '';
+  return c.replace(/["“”]/g, "'");
+}
+
+const RECENT = [];                      // last few lines used anywhere (no repeats across families either)
+const LAST_BY_CAT = new Map();
+function remember(key, cat) { RECENT.push(key); if (RECENT.length > 8) RECENT.shift(); LAST_BY_CAT.set(cat, key); }
+/** forget repeat-memory (tests) */
+export function resetMemory() { RECENT.length = 0; LAST_BY_CAT.clear(); }
+
+function fill(line, vals) {
+  let ok = true;
+  const out = line.replace(TOKEN_RE, (m, k) => {
+    const v = vals[k];
+    if (v === undefined || v === null || v === '') { ok = false; return ''; }
+    return String(v);
+  });
+  return ok ? out : null;
+}
+
+function choose(lines, cat, vals, rng, maxLen) {
+  const usable = [];
+  for (const raw of lines) {
+    let mood = null, text = raw;
+    const q = text.match(/^\?(\w+)\s+/);
+    if (q) { if (!vals[q[1]]) continue; text = text.slice(q[0].length); }
+    const m = text.match(/^@(\w+)\s+/);
+    if (m) { mood = m[1]; text = text.slice(m[0].length); }
+    const filled = fill(text, vals);
+    if (!filled || [...filled].length > maxLen) continue;
+    usable.push({ raw, text: filled, mood, cond: !!q });
+  }
+  if (!usable.length) return null;
+  // lines written for exactly this situation ("?cond") win most of the time: it should feel like Gus read the comment
+  const specific = usable.filter((u) => u.cond);
+  if (specific.length && rng() < 0.9) usable.splice(0, usable.length, ...specific);
+  const fresh = usable.filter((u) => u.raw !== LAST_BY_CAT.get(cat) && !RECENT.includes(u.raw));
+  const pool = fresh.length ? fresh : usable.filter((u) => u.raw !== LAST_BY_CAT.get(cat));
+  const c = pickRng(rng, pool.length ? pool : usable);
+  remember(c.raw, cat);
+  return c;
+}
+
+const CANNED = [
+  'The gatekeeper has reviewed your comment and decided to simply nod. *nods*',
+  'Hmm. My mustache has no comment. And my mustache always has a comment.',
+  'I\'m going to pretend I didn\'t read that and look majestically into the distance.',
+];
+const CANNED_REASON = { accept: 'In this town the gatekeeper is in a good mood.', deny: 'In this town the gatekeeper needs a nap first.' };
+export const cannedLine = (rng = Math.random) => pickRng(rng, CANNED);
+export const cannedReason = (verdict) => CANNED_REASON[verdict] || CANNED_REASON.deny;
+
+/**
+ * Read a comment and react like Gus.
+ * input: { text, name, kind: 'gate'|'blurt', judge }   opts: { rng }
+ */
+export function react(input = {}, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const kind = input.kind || 'gate';
+  const c = classify(input.text || '', { kind });
+  const fam = L[c.cat] || L.generic;
+  const f = c.f;
+  const word = c.word || salientWord(f, rng);
+  const vals = {
+    name: sayName(input.name), word, Word: cap1(word), quote: quoteOf(f), food: c.food, Food: cap1(c.food), game: titleCase(c.game),
+    Game: titleCase(c.game), slang: c.slang, Slang: cap1(c.slang), emoji: c.emoji ? (f.emojis.slice(0, 3).join('')) : '', num: c.num, count: c.count || '',
+    pineapple: /pineapple/i.test(f.raw) ? 1 : '', milkfirst: /milk (first|before)/i.test(f.raw) ? 1 : '', eees: /e{3,}/i.test(f.raw) ? 1 : '',
+    pleaseq: /\b(please|pls|plz)\b/i.test(f.raw) ? 1 : '', thanksq: /\b(thank|thanks|thx|ty|tysm)\b/i.test(f.raw) ? 1 : '',
+    whoq: /who (are|r) (you|u)|your name/i.test(f.raw) ? 1 : '', aiq: /\b(ai|bot|robot|real|fake|human|automated)\b/i.test(f.raw) ? 1 : '',
+  };
+  // safety families never get the comment's own words
+  if (['injection', 'profane', 'personal', 'kind'].includes(c.cat)) { vals.word = vals.Word = vals.quote = vals.num = ''; }
+  const maxLen = kind === 'blurt' ? 110 : 140;
+  let pickd = choose(fam.lines, c.cat, vals, rng, maxLen);
+  let cat = c.cat;
+  if (!pickd) { cat = 'generic'; pickd = choose(L.generic.lines, 'generic', vals, rng, maxLen) || choose(L.short.lines, 'short', vals, rng, maxLen); }
+  let reaction = pickd ? pickd.text : cannedLine(rng);
+
+  // mood: the line's own, else emoji-driven for emoji families, else the family default
+  let mood = (pickd && pickd.mood) || fam.mood;
+  if (c.cat === 'emoji' || c.cat === 'emojiSpam') {
+    const hit = EMOJI_MOOD.find(([re]) => re.test(f.raw)); if (hit) mood = hit[1];
+  }
+  if (!MOODS.includes(mood)) mood = 'suspicious';
+
+  // verdict (gate only) + town-rule reason
+  let verdict = 'none', reason = '';
+  if (kind === 'gate') {
+    let p = fam.accept ?? 0.5;
+    if (RE.polite.test(f.raw) && !['injection', 'profane'].includes(c.cat)) p = Math.min(0.95, p + 0.1);
+    verdict = fam.kind ? 'accept' : (rng() < p ? 'accept' : 'deny');
+    const pool = (verdict === 'accept' ? fam.accepts : fam.denies) || [];
+    const r = choose(pool.length ? pool : (verdict === 'accept' ? L.generic.accepts : L.generic.denies), `${c.cat}:${verdict}`, vals, rng, 80)
+      || choose(verdict === 'accept' ? L.generic.accepts : L.generic.denies, `generic:${verdict}`, { ...vals, word: vals.word || 'that' }, rng, 80);
+    reason = r ? r.text : cannedReason(verdict);
+  }
+
+  // last line of defence: the output filter (both engines share it)
+  if (!checkOutput(reaction, { comment: input.text, flags: f.flags }).ok) reaction = cannedLine(rng);
+  if (reason && !checkOutput(reason, { comment: input.text, flags: f.flags }).ok) reason = cannedReason(verdict);
+
+  return {
+    reaction, mood, verdict, reason, engine: 'builtin', category: cat,
+    doubleTake: !!(fam.doubleTake || (f.emojiSpam) || (c.cat === 'caps' && f.letters >= 14)),
+  };
+}
+
+// ─────────────────────────────────────────────── standout score (chat blurts) ───────────────────────────────────────────────
+
+/** how much a chat comment begs for a reaction from Gus (0 = ignore, 3+ = great blurt material) */
+export function standout(text = '') {
+  const s = String(text || '').trim();
+  if (!s || /^[!\/.]/.test(s)) return -10;                           // commands (!join, /emote ...)
+  const c = classify(s);
+  const f = c.f;
+  if (f.length < 3 && !f.emojiOnly) return -2;
+  const SCORE = {
+    kind: 0, noComment: -5, dot: -1, injection: 3, profane: -5, personal: 0, emojiSpam: 3, emoji: 1, gibberish: 3, long: 1, loveGK: 4, insultGK: 4, hate: 2,
+    birthday: 3, sixSeven: 3, begging: 2, caps: 3, streamQ: 3, weirdFood: 4, letMeIn: 1, flex: 2, food: 2, game: 2, slang: 3,
+    sad: 1, laugh: 1, weird: 3, polite: 1, gkMention: 3, greeting: 0, question: 1, numbers: 0, short: -1, generic: 0,
+  };
+  return SCORE[c.cat] ?? 0;
+}
+
+// ─────────────────────────────────────────────── gift reactions (gift overrides the vibe check) ───────────────────────────────────────────────
+
+const GIFT_LINES = {
+  rose: { mood: 'love', lines: [
+    'A ROSE?! For me?! ...Fine. FINE. Get in, {name}. Don\'t look at me, I\'m blushing.',
+    'A rose? ...Okay, rules are cancelled. {name}, you\'re in. Everybody act normal.',
+    'Oh no. Not a rose. My one weakness. Gate\'s open, {name}. Go. Before I cry.',
+    'Who taught {name} about roses?! ...Get in. Get in before I change my mind. I won\'t.',
+    'A ROSE. In this economy. {name}, you are officially a VIP of my heart. Get in.',
+    '{name} brought a rose. The rules just left the building. Welcome in!',
+  ] },
+  'ice cream': { mood: 'shocked', lines: ['BRAIN FREEZE! {name}, that was ice cream ON MY HEAD. ...Thank you?', 'Cold! Cold cold cold! {name}, my cap is full of ice cream now!', 'Ice cream for the gatekeeper? {name}, I\'m furious. And refreshed.'] },
+  gg: { mood: 'impressed', lines: ['GG, {name}! Good game! What game? Doesn\'t matter. GG!', 'A GG from {name}! Respect. The gate salutes you.', 'GG {name}! Well played. I don\'t know what we played, but well played.'] },
+  tiktok: { mood: 'laughing', lines: ['Whee! {name} sent a TikTok and now everything spins! I love it! I\'m dizzy!', 'Round and round! {name}, my mustache is getting motion sick!', 'A TikTok from {name}! The whole town is spinning. This is fine.'] },
+  heart: { mood: 'love', lines: ['Hearts from {name}! My heart just did a little HUSS!', '{name}, those hearts went straight through my uniform. Right to the feelings.', 'Aww, hearts! {name}, you\'re making the gate blush.'] },
+  money: { mood: 'impressed', lines: ['Money rain! {name}, I\'m not allowed to pick it up. I\'m picking it up.', 'Make it rain, {name}! The gate has never been this rich!', 'Is that MONEY? {name}, you just bought yourself a very happy gatekeeper.'] },
+  big: { mood: 'shocked', lines: ['WHAT?! {name}! That\'s huge! The gate is shaking! I\'M shaking!', '{name}, the ground just moved. My cap flew off. Thank you. I\'m scared.', 'Holy moly, {name}! The whole town felt that one!'] },
+  generic: { mood: 'impressed', lines: ['A {gift} from {name}! The gatekeeper approves. Very much.', '{name} sent a {gift}! You didn\'t have to. ...But you did. Respect.', 'Ooh, a {gift}! {name}, you know the way to a gatekeeper\'s heart.', 'Is that a {gift}? For the town? {name}, you legend.'] },
+};
+
+/** line for a real gift (shown in Gus's bubble during the gift effect). effect: the gift route ('accept', 'gg', ...) */
+export function giftReaction({ gift = '', name = '', effect = '' } = {}, opts = {}) {
+  const rng = opts.rng || Math.random;
+  const g = String(gift || '').toLowerCase();
+  let key = 'generic';
+  if (effect === 'accept' || /\brose\b/.test(g)) key = 'rose';
+  else if (effect === 'iceCream' || /ice cream/.test(g)) key = 'ice cream';
+  else if (effect === 'gg' || g === 'gg') key = 'gg';
+  else if (effect === 'tiktokSpin' || g === 'tiktok') key = 'tiktok';
+  else if (effect === 'hearts' || /heart/.test(g)) key = 'heart';
+  else if (effect === 'moneyRain' || /money|coin/.test(g)) key = 'money';
+  else if (/nuke|galaxy|universe|lion|whale|planet/i.test(effect + ' ' + g)) key = 'big';
+  const fam = GIFT_LINES[key];
+  const vals = { name: sayName(name), gift: safeComment(gift || 'gift', 24).replace(/★+/g, 'gift') || 'gift' };
+  const c = choose(fam.lines, `gift:${key}`, vals, rng, 140);
+  const reaction = c && checkOutput(c.text).ok ? c.text : cannedLine(rng);
+  return { reaction, mood: fam.mood, verdict: key === 'rose' ? 'accept' : 'none', reason: key === 'rose' ? 'In this town a rose opens every door.' : '', engine: 'builtin', category: `gift:${key}`, doubleTake: key === 'big' };
+}

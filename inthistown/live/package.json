@@ -9,12 +9,15 @@
     "start": "node server.js",
     "demo": "node server.js --demo",
     "tikfinity": "node server.js --tikfinity",
-    "test": "node --test test/server.test.mjs"
+    "test": "node --test test/server.test.mjs",
+    "test:ai": "node --test test/brain.test.mjs test/claude_mock.test.mjs",
+    "screens:ai": "node test/ai_screens.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@fontsource/luckiest-guy": "5.1.0",
     "@fontsource/nunito": "5.1.0",
     "three": "0.170.0",

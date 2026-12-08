@@ -81,6 +81,10 @@
   .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
   .demo-grid button { min-height: 52px; background: var(--panel2); font-size: 16px; }
   .demo-grid button.on { background: var(--purple); }
+  .demo-grid button small { display: block; font-size: 12px; opacity: .7; }
+  .fx-grid button { background: #3a2a55; }
+  .fx-grid button.nukey { background: #6b1f2a; }
+  .host-tag { display: inline-block; background: #ffd23f; color: #2a1a00; font: 900 11px "ITT Nunito", sans-serif; padding: 2px 6px; border-radius: 6px; margin-right: 6px; vertical-align: 2px; }
   .lock { background: #3a1d24; color: #ffc9c0; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; font-weight: 700; }
 
   /* log + pin */
@@ -106,6 +110,7 @@
     <span id="overlays" class="sub"></span>
   </div>
   <div id="statusLine" class="sub" style="margin:-4px 0 12px"></div>
+  <div id="aiLine" class="sub" style="margin:-6px 0 12px"></div>
 
   <div id="pinRow" class="pin">
     <span class="sub">Control PIN:</span>
@@ -138,13 +143,48 @@
       <button data-demo="viewer">+ Viewer (!join)</button>
       <button data-demo="burst">+10 viewers</button>
       <button data-demo="chat">Random comment</button>
-      <button data-demo="gift">Small gift</button>
-      <button data-demo="biggift">Big gift (party)</button>
+      <button data-demo="gift">Random gift</button>
+      <button data-demo="biggift">Random big gift</button>
       <button data-demo="like">Likes</button>
       <button data-demo="follow">Follow</button>
       <button data-demo="share">Share</button>
     </div>
+    <p class="note" style="margin-top:12px">Send a real gift name at its real coin value (demo viewer):</p>
+    <div class="demo-grid">
+      <button data-demo="gift" data-gift="Rose">🌹 Rose<small>1 · ACCEPT</small></button>
+      <button data-demo="gift" data-gift="Rose" data-count="10">🌹 ×10 Roses<small>ACCEPT + NUKE</small></button>
+      <button data-demo="gift" data-gift="GG">GG<small>1 · GG</small></button>
+      <button data-demo="gift" data-gift="GG" data-count="5">GG ×5<small>GG + MONEY RAIN</small></button>
+      <button data-demo="gift" data-gift="TikTok">TikTok<small>1 · SPIN</small></button>
+      <button data-demo="gift" data-gift="Ice Cream Cone">🍦 Ice Cream Cone<small>1 · ICE CREAM</small></button>
+      <button data-demo="gift" data-gift="Heart Me">💗 Heart Me<small>1 · HEARTS</small></button>
+      <button data-demo="gift" data-gift="Finger Heart">🫰 Finger Heart<small>5 · MONEY RAIN</small></button>
+      <button data-demo="gift" data-gift="Rosa">Rosa<small>10 · NUKE</small></button>
+      <button data-demo="gift" data-gift="Friendship Necklace">Friendship Necklace<small>10 · NUKE</small></button>
+      <button data-demo="gift" data-gift="Doughnut">🍩 Doughnut<small>30 · NUKE PARTY</small></button>
+      <button data-demo="gift" data-gift="Hand Hearts">Hand Hearts<small>100 · MEGA NUKE</small></button>
+      <button data-demo="gift" data-gift="Money Gun">Money Gun<small>500 · MONEY + MEGA</small></button>
+      <button data-demo="gift" data-gift="Galaxy">🌌 Galaxy<small>1000 · GALAXY NUKE</small></button>
+    </div>
     <p class="note">Demo events are only simulated. The overlay shows a big DEMO badge while this runs.</p>
+  </details>
+
+  <details id="fxBox">
+    <summary><span class="host-tag">HOST</span>Effect tests</summary>
+    <p class="note">Preview each gift effect. These are labelled “HOST · … TEST” on the overlay and never say “thank you” — only a real gift does that. Accept / money rain use the first person in line.</p>
+    <div class="demo-grid fx-grid">
+      <button data-action="fx_accept">HOST · Accept</button>
+      <button data-action="fx_gg">HOST · GG</button>
+      <button data-action="fx_tiktokSpin">HOST · TikTok spin</button>
+      <button data-action="fx_iceCream">HOST · Ice cream</button>
+      <button data-action="fx_hearts">HOST · Hearts</button>
+      <button data-action="fx_boost">HOST · Boost</button>
+      <button data-action="fx_moneyRain">HOST · Money rain</button>
+      <button class="nukey" data-action="fx_nuke">HOST · NUKE</button>
+      <button class="nukey" data-action="fx_nukeParty">HOST · Nuke party</button>
+      <button class="nukey" data-action="fx_megaNuke">HOST · Mega nuke</button>
+      <button class="nukey" data-action="fx_galaxyNuke">HOST · Galaxy nuke</button>
+    </div>
   </details>
 
   <div class="log" id="log"><div>Recent events show up here.</div></div>
@@ -217,6 +257,15 @@
     $('statusLine').classList.toggle('err', s.mode !== 'live' && s.mode !== 'demo' && !!s.error);
     $('overlays').textContent = s.overlays ? `Overlay open ✓ (${s.overlays})` : 'Overlay not open';
     $('overlays').style.color = s.overlays ? '#8fe3a8' : '#ffb3a8';
+    // Gus the gatekeeper: which engine writes his lines (never shows any key)
+    const ai = s.ai || {};
+    let aiText = '';
+    if (ai.provider === 'claude') {
+      aiText = ai.claudeReady ? `Gus: Claude (${ai.model}) · ${ai.calls || 0} calls · ≈$${(+ai.cost || 0).toFixed(3)} this session`
+        : `Gus: built-in brain (Claude is off${ai.disabled ? ': ' + ai.disabled : ''})`;
+    } else if (ai.provider) aiText = 'Gus: built-in brain (free, offline)';
+    if (aiText && ai.judge) aiText += ` · gate decided by ${ai.judge === 'ai' ? "Gus's vibe check" : ai.judge === 'mix' ? 'Gus and the town rules (alternating)' : 'the town rules'}`;
+    $('aiLine').textContent = aiText;
 
     // demo panel: locked while a real LIVE is connected
     const locked = s.demoAvailable === false;
@@ -260,7 +309,12 @@
     }
   }
   document.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => control(b.dataset.action, b)));
-  document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => send({ type: 'demo', action: b.dataset.demo })));
+  document.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
+    const m = { type: 'demo', action: b.dataset.demo };
+    // named demo gifts: the server fills in the real gift id + coin value
+    if (b.dataset.gift) m.gift = { name: b.dataset.gift, count: Number(b.dataset.count) || 1 };
+    send(m);
+  }));
 
   document.addEventListener('keydown', (e) => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
