@@ -1,0 +1,256 @@
+// The ONE neural voice (server side). Spawns tts/voice_server.py once (Kokoro 'am_fenrir' + youthify = the young,
+// bright "In this town" narrator from our videos), keeps it warm, and turns text into cached WAV files.
+//
+//   const nv = new NeuralVoice({ cfg: CONFIG.tts.neural, log, warn });
+//   nv.start();                       // spawn + load + warm up (never throws; state 'starting' → 'ready' | 'failed')
+//   await nv.render('Hi!', { speed }) // → { file, dur, cached, ms }   (rejects when the worker is not ready / fails)
+//   nv.status()                       // { state, reason, model, rtf, threads, renders, avgMs, cacheHits }
+//
+// Everything degrades: no Python, no packages, no model files, a crash → state 'failed' with a plain-English reason,
+// server.js then uses the Windows voices (and the overlay its browser voices). A crashed worker is restarted (at most
+// 3 times, with a pause); requests that were waiting fall back for that one line. The text never appears in a log.
+import { spawn as nodeSpawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));            // …/live/tts
+export const LIVE_DIR = path.resolve(HERE, '..');                     // …/live
+export const WORKER = path.join(HERE, 'voice_server.py');
+
+/** the voice recipe (kept in the cache key: a change in any of these renders fresh files) */
+export const VOICE_RECIPE = { voice: 'am_fenrir', speed: 1.05, lang: 'en-us', youth: [1.45, 1.12, 1.1], sr: 24000 };
+export const NEURAL_DEFAULTS = {
+  enabled: true,          // false = never start the worker (Windows voices / browser voices as before)
+  python: '',             // '' = live/tts/.venv's python, else python3 / python on PATH
+  modelDir: '',           // '' = live/tts/models, then ../models (the repo's models folder)
+  model: 'auto',          // 'auto' = the fast full model (kokoro-v1.0.onnx) when present, else the small int8 one
+  threads: 0,             // 0 = half the CPU cores (max 4), so the stream keeps the rest
+  f0: 'harvest',          // 'harvest' = the videos' exact recipe · 'dio' = cheaper pitch tracking for a very slow PC
+  readerSpeed: 1,         // the reader's speed factor on the voice (0.95..1.05: "the exact same voice, all around")
+  gusSpeed: 1,            // Gus's speed factor (same limits)
+  cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
+  timeoutSec: 30,         // one line may take this long before the worker is restarted
+  startTimeoutSec: 120,   // loading + warm-up may take this long (a slow laptop's first start)
+};
+const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
+
+/** clamp a requested speed factor to the "same voice" range */
+export const clampSpeed = (s) => Math.max(0.95, Math.min(1.05, Number(s) || 1));
+
+/** where the model files are: { model, voices, dir } or null (+ the folders searched) */
+export function findModels(cfg = {}, { exists = fs.existsSync } = {}) {
+  const dirs = [cfg.modelDir, path.join(HERE, 'models'), path.resolve(LIVE_DIR, '..', 'models')].filter(Boolean).map((d) => path.resolve(LIVE_DIR, d));
+  const want = String(cfg.model || 'auto').toLowerCase();
+  const order = want === 'int8' ? ['int8'] : want === 'full' || want === 'fp32' ? ['full'] : ['full', 'int8'];
+  const voicesAt = dirs.map((d) => path.join(d, MODEL_FILES.voices)).find((f) => exists(f));
+  for (const kind of order) for (const d of dirs) {
+    const m = path.join(d, MODEL_FILES[kind]);
+    if (exists(m) && voicesAt) return { model: m, voices: voicesAt, kind, dirs };
+  }
+  return { model: null, voices: voicesAt || null, kind: null, dirs };
+}
+
+/** the Python to run: config, then live/tts/.venv, then python3 / python on PATH */
+export function findPython(cfg = {}, { exists = fs.existsSync, platform = process.platform } = {}) {
+  // a path in config.json is relative to the live folder (a bare name like "py" / "python3" is looked up on PATH)
+  if (cfg.python) return { cmd: /[\\/]/.test(cfg.python) ? path.resolve(LIVE_DIR, cfg.python) : cfg.python, args: [], from: 'config' };
+  const venv = platform === 'win32' ? path.join(HERE, '.venv', 'Scripts', 'python.exe') : path.join(HERE, '.venv', 'bin', 'python');
+  if (exists(venv)) return { cmd: venv, args: [], from: 'venv' };
+  return { cmd: platform === 'win32' ? 'python' : 'python3', args: [], from: 'path' };
+}
+
+/** cache key of one line: text + every setting that changes the sound */
+export function cacheKey(text, { speed = 1, model = '', f0 = 'harvest' } = {}) {
+  return crypto.createHash('sha1').update(JSON.stringify([2, VOICE_RECIPE, path.basename(model || ''), f0, clampSpeed(speed).toFixed(3), String(text)])).digest('hex');
+}
+
+/**
+ * Which engine makes a /tts line: the neural voice whenever it is ready (and not switched off, and the request did not
+ * ask for ?engine=sapi), else Windows' own voices (System.Speech) on Windows, else none (the overlay then uses its
+ * browser voices).
+ */
+export function chooseEngine({ want = '', neural = 'off', platform = process.platform } = {}) {
+  if (String(want).toLowerCase() !== 'sapi' && neural === 'ready') return 'neural';
+  if (platform === 'win32') return 'windows';
+  return 'none';
+}
+/** one line for the server window / status.json: which voice is talking, and why */
+export function describeVoice(st = {}, platform = process.platform) {
+  if (st.state === 'ready') return `neural voice ready (${VOICE_RECIPE.voice} + youthify, ${st.model || 'model'}, ${st.threads || '?'} threads, ~${st.rtf ?? '?'}x real time)`;
+  if (st.state === 'starting') return 'neural voice loading… (a few seconds)';
+  if (st.state === 'off') return 'neural voice not started yet (it starts with the first spoken line)';
+  const fb = platform === 'win32' ? 'windows voices' : 'browser voices';
+  return `fallback: ${fb} because ${st.reason || 'the neural voice is off'}`;
+}
+
+/** seconds of a 16-bit mono PCM WAV at the voice's rate, from its size */
+export const wavSeconds = (bytes, sr = VOICE_RECIPE.sr) => Math.max(0, (bytes - 44) / 2 / sr);
+
+export class NeuralVoice extends EventEmitter {
+  /**
+   * @param opts.cfg      tts.neural settings (NEURAL_DEFAULTS)
+   * @param opts.spawn    child_process.spawn (tests pass a fake worker)
+   * @param opts.cacheDir where WAVs go (default live/tts/cache)
+   * @param opts.find     { models, python } overrides (tests)
+   */
+  constructor({ cfg = {}, log = () => {}, warn = () => {}, spawn = nodeSpawn, cacheDir = path.join(HERE, 'cache'), find = {} } = {}) {
+    super();
+    this.cfg = { ...NEURAL_DEFAULTS, ...(cfg || {}) };
+    this.log = log; this.warn = warn; this.spawnFn = spawn; this.cacheDir = cacheDir; this.find = find;
+    this.state = this.cfg.enabled === false ? 'disabled' : 'off';
+    this.reason = this.cfg.enabled === false ? 'tts.neural.enabled is false' : '';
+    this.info = null; this.proc = null; this.buf = '';
+    this.queue = []; this.current = null; this.seq = 0;
+    this.inflight = new Map();            // key → Promise (a prefetch and the real request share one render)
+    this.restarts = 0; this.renders = 0; this.totalMs = 0; this.cacheHits = 0; this.fails = 0;
+    this._settled = null;
+  }
+  get ready() { return this.state === 'ready'; }
+  /** resolves when start-up is over (ready / failed) or after `ms` */
+  whenSettled(ms = 30000) {
+    if (this.state !== 'starting') return Promise.resolve(this.state);
+    return Promise.race([new Promise((r) => this.once('settled', () => r(this.state))), new Promise((r) => setTimeout(() => r(this.state), ms).unref?.())]);
+  }
+  status() {
+    return { state: this.state, reason: this.reason || undefined, model: this.info?.model, voice: VOICE_RECIPE.voice, rtf: this.info?.rtf,
+      threads: this.info?.threads, warmMs: this.info?.warmMs, renders: this.renders, avgMs: this.renders ? Math.round(this.totalMs / this.renders) : undefined,
+      cacheHits: this.cacheHits, restarts: this.restarts };
+  }
+  _fail(reason) {
+    this.state = 'failed'; this.reason = reason;
+    this.emit('settled'); this.emit('status', this.status());
+    for (const j of this.queue.splice(0)) j.reject(new Error(reason));
+  }
+  /** spawn the worker (once; again after a crash). Never throws. */
+  start() {
+    if (this.state === 'disabled' || this.state === 'starting' || this.state === 'ready') return this;
+    const models = this.find.models || findModels(this.cfg);
+    if (!models.model) {
+      this._fail(models.voices ? 'the voice model file is missing (run: npm run setup-voice)' : 'the voice model files are not installed (run: npm run setup-voice)');
+      return this;
+    }
+    this.models = models;
+    const py = this.find.python || findPython(this.cfg);
+    try { fs.mkdirSync(this.cacheDir, { recursive: true }); } catch { /* render reports it */ }
+    this.prune();
+    this.state = 'starting'; this.reason = ''; this.buf = '';
+    const args = [...py.args, '-u', WORKER, '--model', models.model, '--voices', models.voices, '--threads', String(this.cfg.threads || 0), '--f0', this.cfg.f0 === 'dio' ? 'dio' : 'harvest'];
+    let p;
+    try {
+      p = this.spawnFn(py.cmd, args, { cwd: HERE, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+        env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+    } catch (e) { this._fail(`could not start Python (${e.code || e.message})`); return this; }
+    this.proc = p;
+    // the voice renders in the background: below-normal priority keeps the overlay and the stream encoder smooth
+    try { if (p.pid) os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* optional */ }
+    const startTimer = setTimeout(() => { if (this.state === 'starting' && this.proc === p) { this._fail('the voice took too long to load'); try { p.kill(); } catch { /* gone */ } } }, this.cfg.startTimeoutSec * 1000);
+    startTimer.unref?.();
+    let errTail = '';
+    p.stdout?.on('data', (d) => this._onData(d, p));
+    p.stderr?.on('data', (d) => { errTail = (errTail + d).slice(-600); });
+    p.on('error', (e) => {
+      clearTimeout(startTimer);
+      if (this.proc !== p) return;
+      this.proc = null;
+      this._fail(e.code === 'ENOENT' ? `Python was not found (${py.from === 'path' ? 'install Python 3, then run: npm run setup-voice' : 'run: npm run setup-voice'})` : `could not start Python (${e.code || e.message})`);
+    });
+    p.on('exit', (code) => {
+      clearTimeout(startTimer);
+      if (this.proc !== p) return;
+      this.proc = null;
+      const was = this.state;
+      const cur = this.current; this.current = null;
+      if (cur) cur.reject(new Error('the voice worker stopped'));
+      if (was === 'starting') {
+        if (this.state === 'starting') this._fail(this.fatal || `the voice worker stopped while loading (exit ${code}${errTail ? ': ' + lastLine(errTail) : ''})`);
+        return;
+      }
+      if (was === 'ready' && !this.stopping) {
+        this.restarts++;
+        if (this.restarts > 3) { this._fail('the voice worker crashed too often'); return; }
+        this.warn(`Neural voice stopped (exit ${code}); restarting it (${this.restarts}/3). Lines meanwhile use the fallback voice.`);
+        this.state = 'off';
+        for (const j of this.queue.splice(0)) j.reject(new Error('restarting'));
+        setTimeout(() => this.start(), 1500 * this.restarts).unref?.();
+      }
+    });
+    return this;
+  }
+  _onData(d, p) {
+    this.buf += d;
+    let i;
+    while ((i = this.buf.indexOf('\n')) >= 0) {
+      const line = this.buf.slice(0, i).trim(); this.buf = this.buf.slice(i + 1);
+      if (!line) continue;
+      let m; try { m = JSON.parse(line); } catch { continue; }
+      if (m.type === 'ready') {
+        this.info = m; this.state = 'ready'; this.reason = '';
+        this.emit('settled'); this.emit('status', this.status());
+        this._pump();
+      } else if (m.type === 'fatal') {
+        this.fatal = String(m.error || 'the voice worker failed');
+        if (this.state === 'starting') this._fail(this.fatal);
+      } else if (this.current && m.id === this.current.id) {
+        const job = this.current; this.current = null; clearTimeout(job.timer);
+        if (m.ok) { this.renders++; this.totalMs += Number(m.ms) || 0; job.resolve(m); } else { this.fails++; job.reject(new Error(String(m.error || 'render failed'))); }
+        this._pump();
+      }
+    }
+    void p;
+  }
+  _pump() {
+    if (this.current || !this.queue.length || this.state !== 'ready' || !this.proc) return;
+    const job = this.current = this.queue.shift();
+    job.timer = setTimeout(() => {
+      if (this.current !== job) return;
+      this.current = null; job.reject(new Error('the voice took too long'));
+      this.warn('Neural voice: a line took too long; restarting the worker.');
+      try { this.proc?.kill(); } catch { /* gone */ }
+    }, this.cfg.timeoutSec * 1000);
+    job.timer.unref?.();
+    try { this.proc.stdin.write(JSON.stringify({ id: job.id, text: job.text, speed: job.speed, out: job.out }) + '\n'); }
+    catch (e) { clearTimeout(job.timer); this.current = null; job.reject(e); this._pump(); }
+  }
+  /** text → { file, dur, cached, ms } (a cached WAV comes back at once) */
+  render(text, { speed = 1 } = {}) {
+    const t = String(text || '').trim().slice(0, 400);
+    if (!t) return Promise.reject(new Error('missing text'));
+    const sp = clampSpeed(speed);
+    const key = cacheKey(t, { speed: sp, model: this.models?.model || this.find.models?.model || '', f0: this.cfg.f0 });
+    const file = path.join(this.cacheDir, `${key}.wav`);
+    try {
+      const st = fs.statSync(file);
+      if (st.size > 44) { this.cacheHits++; try { fs.utimesSync(file, new Date(), new Date()); } catch { /* fine */ } return Promise.resolve({ file, dur: wavSeconds(st.size), cached: true, ms: 0, key }); }
+    } catch { /* not cached yet */ }
+    if (this.inflight.has(key)) return this.inflight.get(key);
+    if (this.state !== 'ready') return Promise.reject(new Error(this.reason || `voice ${this.state}`));
+    const p = new Promise((resolve, reject) => {
+      this.queue.push({ id: ++this.seq, text: t, speed: sp, out: file, key, resolve, reject });
+      this._pump();
+    }).then((m) => ({ file, dur: Number(m.dur) || 0, cached: false, ms: Number(m.ms) || 0, key }))
+      .finally(() => { this.inflight.delete(key); if (this.renders % 50 === 0) this.prune(); });
+    this.inflight.set(key, p);
+    return p;
+  }
+  /** keep the newest `cacheFiles` WAVs */
+  prune() {
+    try {
+      const files = fs.readdirSync(this.cacheDir).filter((f) => /^[0-9a-f]{40}\.wav$/.test(f))
+        .map((f) => { const p = path.join(this.cacheDir, f); try { return { p, t: fs.statSync(p).mtimeMs }; } catch { return null; } }).filter(Boolean)
+        .sort((a, b) => b.t - a.t);
+      for (const f of files.slice(Math.max(20, Number(this.cfg.cacheFiles) || 400))) fs.rm(f.p, { force: true }, () => {});
+    } catch { /* no cache yet */ }
+  }
+  stop() {
+    this.stopping = true;
+    const p = this.proc; this.proc = null;
+    if (p) { try { p.stdin.write('{"cmd":"quit"}\n'); } catch { /* gone */ } setTimeout(() => { try { p.kill(); } catch { /* gone */ } }, 800).unref?.(); }
+    for (const j of this.queue.splice(0)) j.reject(new Error('stopped'));
+    if (this.current) { clearTimeout(this.current.timer); this.current.reject(new Error('stopped')); this.current = null; }
+  }
+}
+const lastLine = (s) => String(s).trim().split(/\r?\n/).pop().slice(0, 200);

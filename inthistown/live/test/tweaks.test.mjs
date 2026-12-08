@@ -163,7 +163,7 @@ test('H. captions follow the real audio: begin on voice start, highlight from bo
   assert.match(game, /onEnd: \(\) => cap\.finish\?\.\(\)/);
   assert.match(audio, /u\.onstart = /, 'browser: speechSynthesis start event');
   assert.match(audio, /u\.onboundary = /, 'browser: word boundaries');
-  assert.match(audio, /engine: 'windows'/, 'windows: starts when the WAV plays');
+  assert.match(audio, /call\(onStart, \{ duration: dur, engine \}\)/, 'server voices (neural / windows): starts when the WAV plays');
   assert.match(audio, /prepare/, 'the next WAV is prefetched');
   assert.match(cer, /caption-start/, 'caption start is logged against the voice start (demo offset check)');
   assert.match(audio, /_afterSpeech\(/, 'SFX wait for the voice to end (or are skipped when stale)');

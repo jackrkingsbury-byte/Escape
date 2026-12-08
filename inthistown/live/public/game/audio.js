@@ -353,13 +353,21 @@ export function pickLightVoice(voices = [], { want = '', avoid = [] } = {}) {
  * Narrator. say() resolves when the line finished (or after a safety timeout, so the game never hangs if there is no
  * voice). With TTS off it resolves after a reading-time estimate, so the on-screen text still gets its time.
  *
- * Two engines (config.json tts.engine):
+ * Engines (config.json tts.engine, or ?narrator= in the overlay link):
+ *   'neural'   the ONE neural voice (server tts/voice_server.py: the young, bright "In this town" narrator from our
+ *              videos). EVERY line — the viewer's comment, Gus's answer, the priority-pass line, the thanks — is said
+ *              in this same voice (no per-voice pitch shift; speed varies by a few % at most: tts.neural.*Speed).
+ *              The server makes a WAV (GET /tts), played through WebAudio like the HUSS sample, so it reaches the
+ *              stream. Lines are fetched ahead (prepare()) while the visitor walks up / while the comment is read.
+ *   'windows'  the server's GET /tts as well: the neural voice whenever the server has it ready (so the streamer's
+ *              ?narrator=windows link gets it automatically), else Windows' own offline voices (System.Speech).
  *   'browser'  speechSynthesis. Simple, but in OBS the voice plays straight to the PC speakers, NOT through
  *              "Control audio via OBS", and some LIVE Studio / OBS builds have no voices at all.
- *   'windows'  the server's GET /tts (Windows' own offline voice, System.Speech) → a WAV played through WebAudio, i.e.
- *              exactly like the HUSS sample, so it reaches the stream. Lines are fetched a little ahead (prepare()).
- *   'auto'     (default) 'windows' inside OBS (window.obsstudio) when the server can speak; otherwise the browser
- *              voice if there is one; otherwise 'windows' if available.
+ *   'auto'     (default) the neural voice when the server has it (ready or loading); otherwise as before: 'windows'
+ *              inside OBS (window.obsstudio) when the server can speak, else the browser voice if there is one, else
+ *              'windows' if available.
+ * Fallbacks never break the overlay: a line the server cannot make is said by a browser voice (when there is one), or
+ * shown for its reading time.
  *
  * Every voice (announcer, viewers, Gus, Cousin Dez) shares ONE SpeechQueue: strictly one line at a time.
  */
@@ -374,7 +382,9 @@ export class Narrator {
     this.synth = (typeof window !== 'undefined' && window.speechSynthesis) || null;
     this.voice = null;
     this.engine = 'browser';
-    this.cache = new Map();     // text → Promise<AudioBuffer|null>   (windows engine)
+    this.cache = new Map();     // text → Promise<{buf, engine}|null>   (server engines: neural / windows)
+    this.neural = false;        // the server's neural voice is on (engine 'neural'): one voice for every line
+    this.failures = 0;          // server lines in a row that could not be made (3 → browser voices, if any)
     this.gen = 0;               // bumped by stop(), so a clip that arrives late is not played
     this.enabled = !!cfg.tts.enabled && !!this.synth;
     this.serverVoice = '';      // windows engine: the server voice this narrator asks for ('' = the server default)
@@ -411,6 +421,14 @@ export class Narrator {
   /** the announcer's default rate / pitch (viewer lines pass their own) */
   get baseRate() { return this.announcer ? Number(this.A.rate ?? 1.08) : Number(this.cfg.tts.rate ?? 1); }
   get basePitch() { return this.announcer ? Number(this.A.pitch ?? 1.18) : Number(this.cfg.tts.pitch ?? 1); }
+  /** the overlay gets its voice as WAVs from the server (neural voice, or Windows' voices) */
+  get server() { return this.engine === 'windows' || this.engine === 'neural'; }
+  /** neural voice: the speed factor of this voice on the ONE voice (reader 1, Gus tts.neural.gusSpeed; ±5 % at most) */
+  get neuralSpeed() {
+    const N = this.cfg.tts?.neural || {};
+    const s = Number(this.key === 'narrator' ? N.readerSpeed ?? 1 : N.gusSpeed ?? 1) || 1;
+    return Math.max(0.95, Math.min(1.05, s));
+  }
   /** Windows clips: the voice's own playback shift (announcer a little lighter, Gus deeper — from its pitch) */
   get baseShift() {
     if (this.announcer) return Number(this.A.wavShift ?? 1.05);
@@ -420,38 +438,46 @@ export class Narrator {
   async init() {
     try {
       const want = String(this.cfg.tts.engine || 'auto').toLowerCase();
-      let serverOk = null;
-      const server = async () => {
-        if (serverOk === null) {
-          try { const r = await fetch('/tts/voices', { cache: 'no-store' }); const j = await r.json(); serverOk = Array.isArray(j.voices) && j.voices.length > 0; }
-          catch { serverOk = false; }
+      // what the server can say: Windows voices (names) and/or the neural voice (ready, or still loading)
+      let info = null;
+      const serverInfo = async () => {
+        if (!info) {
+          try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); info = j && typeof j === 'object' ? j : {}; }
+          catch { info = {}; }
         }
-        return serverOk;
+        return info;
       };
+      const neuralOn = async () => { const st = (await serverInfo()).neural?.state; return st === 'ready' || st === 'starting'; };
+      const server = async () => (await neuralOn()) || ((await serverInfo()).voices || []).length > 0;
       this._server = server;
+      const N = this.cfg.tts?.neural || {};
+      const neuralOk = async () => N.enabled !== false && (await neuralOn());
       if (!this.cfg.tts.enabled) this.engine = 'browser';
       else if (want === 'browser') this.engine = 'browser';
-      else if (want === 'windows') this.engine = (await server()) ? 'windows' : 'browser';
+      // the streamer's ?narrator=windows link, ?narrator=neural and 'auto' all get the neural voice when the server has it
+      else if (await neuralOk()) this.engine = 'neural';
+      else if (want === 'windows' || want === 'neural') this.engine = (await server()) ? 'windows' : 'browser';
       else if (typeof window !== 'undefined' && window.obsstudio && (await server())) this.engine = 'windows';
       else if (await this.browserHasVoices(1500)) this.engine = 'browser';
       else this.engine = (await server()) ? 'windows' : 'browser';
-      this.enabled = !!this.cfg.tts.enabled && (this.engine === 'windows' || !!this.synth);
-      if (this.engine === 'windows') {
-        try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); this.serverVoices = (j.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean); }
-        catch { this.serverVoices = []; }
+      this.neural = this.engine === 'neural';
+      this.enabled = !!this.cfg.tts.enabled && (this.server || !!this.synth);
+      if (this.server) {
+        // Windows voice names are still picked (the server's fallback when the neural voice cannot make a line)
+        this.serverVoices = ((await serverInfo()).voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean);
         // the announcer: a light / female Windows voice (Zira, Hazel, Aria…) unless tts.announcer.voice / tts.voice names one
         if (this.announcer) { const v = pickLightVoice(this.serverVoices, { want: this.A.voice || this.cfg.tts.voice || '' }); this.serverVoice = v ? v.name : ''; }
       }
-      if (this.announcer) console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}${this.voiceName() ? ' · announcer ' + this.voiceName() : ''}`);
+      if (this.announcer) console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}${this.neural ? ' · ONE voice for every line (' + (info?.neural?.line || 'neural') + ')' : this.voiceName() ? ' · announcer ' + this.voiceName() : ''}`);
     } finally { this._ready(); }
   }
   /** the voices this engine can use (browser: speechSynthesis voices; windows: the server's installed voice names) */
   voices() {
-    if (this.engine === 'windows') return this.serverVoices || [];
+    if (this.server) return this.serverVoices || [];
     try { return this.synth ? this.synth.getVoices() : []; } catch { return []; }
   }
   /** the name of the voice this narrator speaks with (browser voice or the server voice it asks for) */
-  voiceName() { return this.engine === 'windows' ? String(this.serverVoice || this.cfg.tts.voice || '') : (this.voice ? this.voice.name : ''); }
+  voiceName() { return this.server ? String(this.serverVoice || this.cfg.tts.voice || '') : (this.voice ? this.voice.name : ''); }
   browserHasVoices(ms) {
     return new Promise((resolve) => {
       if (!this.synth) return resolve(false);
@@ -460,7 +486,7 @@ export class Narrator {
       poll();
     });
   }
-  setEnabled(on) { this.enabled = !!on && (this.engine === 'windows' || !!this.synth); if (!this.enabled) this.stop({ all: true }); }
+  setEnabled(on) { this.enabled = !!on && (this.server || !!this.synth); if (!this.enabled) this.stop({ all: true }); }
   /**
    * Stop THIS voice: its waiting lines are dropped and its line playing now is cut. A viewer's gate comment (a
    * protected line) is never cut by another voice stopping (number one rule) — only { all: true } (the host's SKIP,
@@ -475,19 +501,35 @@ export class Narrator {
     try { this.clip && this.clip.stop(); } catch { /* ignore */ }
     this.clip = null;
   }
-  /** windows engine: start fetching a line now so it is ready when it is said */
-  prepare(text, opts = {}) { if (text && this.enabled && this.engine === 'windows') this._wav(text, opts); }
-  /** windows engine: a per-viewer voice / speed (opts.voiceName, opts.rate) is passed to the server; System.Speech
-   *  has no pitch control, so a viewer's pitch offset is applied as a small playback shift (opts.wavShift, ±8 %) */
+  /** server engines: start fetching a line now so it is ready when it is said */
+  prepare(text, opts = {}) { if (text && this.enabled && this.server) this._wav(text, opts); }
+  /**
+   * server engines → Promise<{ buf, engine } | null>. Neural: the ONE voice, only the small speed factor of this voice
+   * is sent (a viewer's own voice / pitch does not exist there). Windows (also the server's fallback when the neural
+   * voice cannot make a line): a per-viewer voice / speed (opts.voiceName, opts.rate); System.Speech has no pitch
+   * control, so a viewer's pitch offset is applied as a small playback shift (opts.wavShift, ±8 %).
+   */
   _wav(text, { voiceName = null, rate = null } = {}) {
     const voice = voiceName || this.serverVoice || this.cfg.tts.voice || '';
     const r = String(rate ?? this.baseRate ?? 1);
-    const key = `${voice}|${r}|${text}`;
+    const speed = this.neural ? this.neuralSpeed.toFixed(3) : '';
+    // neural: the same text is the same clip for every voice (reader and Gus share one voice), so one fetch serves both
+    const key = this.neural ? `neural|${speed}|${text}` : `${voice}|${r}|${text}`;
     let p = this.cache.get(key);
     if (!p) {
       const q = new URLSearchParams({ text, rate: r });
       if (voice) q.set('voice', voice);
-      p = fetch('/tts?' + q).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b && this.sound ? this.sound.decode(b) : null)).catch(() => null);
+      if (speed) q.set('speed', speed);
+      const t0 = performance.now();
+      p = fetch('/tts?' + q).then(async (res) => {
+        if (!res.ok) return null;
+        const engine = res.headers?.get?.('X-TTS-Engine') || (this.neural ? 'neural' : 'windows');
+        const b = await res.arrayBuffer();
+        const buf = b && this.sound ? await this.sound.decode(b) : null;
+        if (buf) audioLog({ type: 'tts-ready', voice: this.key, engine, ms: Math.round(performance.now() - t0), cached: res.headers?.get?.('X-TTS-Cached') === '1', text: String(text).slice(0, 60) });
+        return buf ? { buf, engine } : null;
+      }).catch(() => null);
+      p.then((x) => { if (!x) this.cache.delete(key); });          // a failed line may be tried again later
       this.cache.set(key, p);
       while (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
     }
@@ -541,27 +583,48 @@ export class Narrator {
       call(onStart, { duration: d, engine: 'none' });
       return new Promise((r) => setTimeout(() => { call(onEnd); r(); }, d * 1000));
     }
-    if (this.engine === 'windows') {
+    if (this.server) {
       return new Promise((resolve) => {
         const gen = this.gen;
         let done = false, safety = null;
         const finish = () => { if (!done) { done = true; clearTimeout(safety); audioLog({ type: 'voice-end', voice: this.key }); call(onEnd); resolve(); } };
-        safety = setTimeout(finish, (est * 1.8 + 6) * 1000);   // safety net (includes the time PowerShell needs)
+        // safety net (includes the time the server needs to make the clip: the neural voice may be loading)
+        safety = setTimeout(finish, (est * 1.8 + (this.neural ? 20 : 6)) * 1000);
         const t0 = performance.now();
-        this._wav(text, { voiceName, rate: rate ?? this.baseRate }).then((buf) => {
-          if (done || gen !== this.gen || !buf) return finish();
+        this._wav(text, { voiceName, rate: rate ?? this.baseRate }).then((clip) => {
+          if (done || gen !== this.gen) return finish();
+          if (!clip) {
+            // the server could not make this line: a browser voice says it instead (when there is one), never silence
+            this.failures++;
+            if (this.synth && this.synth.getVoices().length) {
+              if (this.failures >= 3 && this.announcer) console.warn('[overlay] the server voice keeps failing: browser voices take over');
+              if (this.failures >= 3) { this.engine = 'browser'; this.neural = false; }
+              clearTimeout(safety); done = true;
+              return this._speakBrowser(text, { rate, pitch, voiceName, minTime, onStart, onBoundary, onEnd }).then(resolve);
+            }
+            return finish();
+          }
+          this.failures = 0;
+          const { buf, engine } = clip;
           const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
-          // viewers: their pitch offset; announcer / Gus / Dez: their own shift (lighter / deeper)
-          const shift = Math.max(0.9, Math.min(1.1, Number(wavShift ?? this.baseShift) || 1));
+          // neural: the ONE voice, played as made (no shift). Windows: viewers their pitch offset; announcer / Gus / Dez
+          // their own shift (lighter / deeper)
+          const shift = engine === 'neural' ? 1 : Math.max(0.9, Math.min(1.1, Number(wavShift ?? this.baseShift) || 1));
           const dur = buf.duration / shift;
           // once it plays, the safety net is the clip's real length
           clearTimeout(safety); safety = setTimeout(finish, (dur + 1.5) * 1000);
-          audioLog({ type: 'voice-start', voice: this.key, engine: 'windows', dur: Math.round(dur * 100) / 100, fetchMs: Math.round(performance.now() - t0), text: String(text).slice(0, 60) });
-          call(onStart, { duration: dur, engine: 'windows' });
+          audioLog({ type: 'voice-start', voice: this.key, engine, dur: Math.round(dur * 100) / 100, fetchMs: Math.round(performance.now() - t0), text: String(text).slice(0, 60) });
+          call(onStart, { duration: dur, engine });
           this.clip = this.sound.playVoice(buf, vol, finish, shift);
         });
       });
     }
+    return this._speakBrowser(text, { rate, pitch, voiceName, minTime, onStart, onBoundary, onEnd });
+  }
+  /** speechSynthesis path of _speak (also the per-line fallback when the server cannot make a clip) */
+  _speakBrowser(text, { rate, pitch, voiceName = null, minTime = 0, onStart = null, onBoundary = null, onEnd = null } = {}) {
+    const est = Narrator.estimate(text);
+    const call = (f, x) => { try { f && f(x); } catch (e) { console.warn('[narrator] hook', e); } };
     return new Promise((resolve) => {
       let done = false, started = 0, safety = null;
       const r = Number(rate ?? this.baseRate) || 1;

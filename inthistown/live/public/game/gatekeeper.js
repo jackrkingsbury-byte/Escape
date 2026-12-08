@@ -60,8 +60,9 @@ export class GusVoice extends Narrator {
   }
   async _initVoice() {
     await super.init();
-    // server (Windows) voices: a voice that differs from the announcer's (and Gus's, for Dez), unless ai.voice names one
-    if (this.engine === 'windows') {
+    // server voices: with the neural voice everyone shares the ONE voice; the Windows voice names are still picked (a
+    // voice that differs from the announcer's, and Gus's for Dez, unless ai.voice names one) for the server's fallback
+    if (this.server) {
       try {
         await Promise.race([this.narrator?.ready, new Promise((r) => setTimeout(r, 4000))]);
         for (const o of this.avoidVoices) await Promise.race([o?.picked || o?.ready, new Promise((r) => setTimeout(r, 6000))]);

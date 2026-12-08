@@ -50,6 +50,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { ReactionService, AI_DEFAULTS } from './ai/index.js';
+import { NeuralVoice, NEURAL_DEFAULTS, chooseEngine, describeVoice, clampSpeed } from './tts/neural.js';
 
 // ───────────────────────────────────────────────────────────────────────────── paths
 const HERE = path.dirname(fileURLToPath(import.meta.url));          // …/inthistown/live
@@ -104,10 +105,12 @@ const DEFAULTS = {
   tikfinity: { enabled: false, url: 'ws://localhost:21213/' },
   signApiKey: '',                      // optional Euler Stream key (NOT a TikTok login)
   // Game settings below are read by the overlay (public/game/config.js has the full list + defaults).
-  // The server only passes them on; it uses tts.voice / tts.rate itself for the optional /tts endpoint.
+  // The server only passes them on; it uses tts.voice / tts.rate / tts.neural itself for the /tts endpoint.
   joinMode: 'any',
   joinCommand: '!join',
-  tts: { enabled: true, engine: 'auto', voice: '', rate: 1.02 },
+  // tts.neural: the ONE neural voice (tts/voice_server.py: Kokoro + youthify = the "In this town" narrator). /tts uses
+  // it whenever it is ready; Windows' own voices are the fallback (see README → "The voice").
+  tts: { enabled: true, engine: 'auto', voice: '', rate: 1.02, neural: NEURAL_DEFAULTS },
   demo: { autoEvents: true, viewersPerMinute: 14, chatPerMinute: 30, giftsPerMinute: 2, likesPerMinute: 20, followsPerMinute: 1 },
   // Gus the gatekeeper: who decides at the gate ('auto' = 'ai' when Claude is set up, else 'rules'), and which engine
   // writes his lines ('builtin' = free offline brain, 'claude' = Anthropic API; see README → AI reactions)
@@ -165,6 +168,26 @@ function normalizeUsername(u) {
 
 const CONFIG = loadConfig();
 
+// ───────────────────────────────────────────────────────────────────────────── the ONE neural voice (see handleTts)
+const NEURAL_CFG = { ...NEURAL_DEFAULTS, ...(CONFIG.tts?.neural || {}) };
+const neural = new NeuralVoice({ cfg: NEURAL_CFG, log, warn });
+let lastVoiceLine = '';
+neural.on('status', () => {
+  const line = describeVoice(neural.status());
+  if (line === lastVoiceLine) return;
+  lastVoiceLine = line;
+  (neural.state === 'ready' ? log : warn)(`Voice: ${line}`);
+  try { broadcastStatus(); } catch { /* not started yet */ }
+});
+/** start the worker once (at start-up, or on the first /tts request); never throws */
+function ensureNeural() { if (neural.state === 'off' && CONFIG.tts?.enabled !== false) neural.start(); }
+function voiceStatus() {
+  const st = neural.status();
+  const engine = st.state === 'ready' ? 'neural' : process.platform === 'win32' ? 'windows' : 'browser';
+  return { engine, state: st.state, line: describeVoice(st), model: st.model, rtf: st.rtf };
+}
+
+
 /** What the browser is allowed to see: everything except secrets. */
 function publicConfig() {
   const { controlPin, signApiKey, _readme, ai: aiCfg, ...rest } = CONFIG;
@@ -172,7 +195,10 @@ function publicConfig() {
   const a = aiCfg || {};
   const ai = { provider: a.provider === 'claude' ? 'claude' : 'builtin', voice: a.voice, rate: a.rate, pitch: a.pitch, blurts: a.blurts,
     guest: a.guest, maxWords: a.maxWords, giftLines: a.giftLines };
-  return { ...rest, ai, aiStatus: aiService.status(), pinRequired: !!controlPin, demoOnly: ARGS.demo };
+  // the neural voice: the overlay only needs the speed factors (no local paths)
+  const n = rest.tts?.neural || {};
+  const tts = rest.tts ? { ...rest.tts, neural: { enabled: n.enabled !== false, readerSpeed: clampSpeed(n.readerSpeed), gusSpeed: clampSpeed(n.gusSpeed) } } : rest.tts;
+  return { ...rest, tts, ai, aiStatus: aiService.status(), voiceStatus: voiceStatus(), pinRequired: !!controlPin, demoOnly: ARGS.demo };
 }
 
 // ───────────────────────────────────────────────────────────────────────────── shared state
@@ -218,6 +244,7 @@ function currentStatus() {
   };
   s.overlays = countClients('overlay');
   s.ai = aiService.status();
+  s.voice = voiceStatus();
   return s;
 }
 
@@ -272,7 +299,7 @@ function safeJoin(base, rel) {
   return full;
 }
 
-function sendFile(res, file, method) {
+function sendFile(res, file, method, extra = null) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return notFound(res);
     res.writeHead(200, {
@@ -280,6 +307,7 @@ function sendFile(res, file, method) {
       'Content-Length': st.size,
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
+      ...(extra || {}),
     });
     if (method === 'HEAD') return res.end();
     fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
@@ -318,7 +346,7 @@ function handleHttp(req, res) {
   if (pathname === '/control' || pathname === '/control/') return sendFile(res, path.join(PUBLIC_DIR, 'control.html'), req.method);
   if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
   if (pathname === '/config.json' || pathname === '/api/config') return sendJSON(res, publicConfig());
-  if (pathname === '/status.json') return sendJSON(res, { ...currentStatus(), overlayState: state.overlayState, counts: state.counts });
+  if (pathname === '/status.json') return sendJSON(res, { ...currentStatus(), overlayState: state.overlayState, counts: state.counts, voiceStats: neural.status() });
   if (pathname === '/tts') return handleTts(req, res);
   if (pathname === '/tts/voices') return handleTtsVoices(req, res);
 
@@ -370,11 +398,28 @@ const PS_VOICES = `Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 $s.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object { $_.VoiceInfo.Name }`;
 
+// ───────────────────────────────────────────────────────────────────────────── the ONE neural voice
+// tts/voice_server.py (Kokoro 'am_fenrir' + youthify: the young, bright "In this town" narrator from our videos) runs as
+// one persistent worker. Every spoken line — the viewer's comment, Gus's answer, the priority-pass line, the thanks —
+// comes out in that same voice. Not installed / crashed → Windows' voices (below) → the overlay's browser voices.
 async function handleTts(req, res) {
-  if (process.platform !== 'win32') return sendJSON(res, { error: 'The Windows narrator is only available on Windows. Use tts.engine "browser".' }, 501);
   const u = new URL(req.url, 'http://local');
   const text = String(u.searchParams.get('text') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 400);
   if (!text) return sendJSON(res, { error: 'missing text' }, 400);
+  const want = String(u.searchParams.get('engine') || '').toLowerCase();
+  if (want !== 'sapi') {
+    ensureNeural();
+    if (neural.state === 'starting') await neural.whenSettled(30000);
+    if (chooseEngine({ want, neural: neural.state }) === 'neural') {
+      try {
+        const r = await neural.render(text, { speed: u.searchParams.get('speed') });
+        return sendFile(res, r.file, req.method, { 'X-TTS-Engine': 'neural', 'X-TTS-Duration': r.dur.toFixed(3), 'X-TTS-Cached': r.cached ? '1' : '0' });
+      } catch (e) {
+        warn(`Neural voice could not say a line (${String(e.message).split('\n')[0]}); using the fallback voice for it.`);
+      }
+    }
+  }
+  if (process.platform !== 'win32') return sendJSON(res, { error: 'No server voice: the neural voice is not ready and Windows voices exist only on Windows.' }, 501);
   const voice = String(u.searchParams.get('voice') || CONFIG.tts.voice || '').slice(0, 80);
   const rate = Math.max(-10, Math.min(10, Math.round(((Number(u.searchParams.get('rate')) || CONFIG.tts.rate || 1) - 1) * 10)));
   const key = crypto.createHash('sha1').update(`${voice}|${rate}|${text}`).digest('hex');
@@ -389,17 +434,25 @@ async function handleTts(req, res) {
       ttsCache.set(key, file);
       while (ttsCache.size > 60) { const [k, f] = ttsCache.entries().next().value; ttsCache.delete(k); fs.rm(f, { force: true }, () => {}); }
     } else { ttsCache.delete(key); ttsCache.set(key, file); }
-    return sendFile(res, file, req.method);
+    return sendFile(res, file, req.method, { 'X-TTS-Engine': 'windows' });
   } catch (e) {
     warn('Windows narrator failed:', e.message.split('\n')[0]);
     return sendJSON(res, { error: e.message.split('\n')[0] }, 500);
   }
 }
 
+/** the server's voices: { voices: [Windows voice names], neural: { state, … }, engine: 'neural' | 'windows' | 'none' }.
+ *  The overlay picks its engine from this (a ready / loading neural voice wins: see public/game/audio.js init). */
+let sapiVoices = null;
 async function handleTtsVoices(req, res) {
-  if (process.platform !== 'win32') return sendJSON(res, { voices: [], note: 'Windows only' });
-  try { return sendJSON(res, { voices: (await runPowerShell(PS_VOICES, {})).split(/\r?\n/).map((s) => s.trim()).filter(Boolean) }); }
-  catch (e) { return sendJSON(res, { voices: [], error: e.message.split('\n')[0] }, 500); }
+  ensureNeural();
+  const nv = { ...neural.status(), line: describeVoice(neural.status()) };
+  const engine = chooseEngine({ neural: neural.state });
+  if (process.platform !== 'win32') return sendJSON(res, { voices: [], note: 'Windows voices: Windows only', neural: nv, engine });
+  try {
+    if (!sapiVoices) sapiVoices = (await runPowerShell(PS_VOICES, {})).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    return sendJSON(res, { voices: sapiVoices, neural: nv, engine });
+  } catch (e) { return sendJSON(res, { voices: [], error: e.message.split('\n')[0], neural: nv, engine }, neural.state === 'ready' || neural.state === 'starting' ? 200 : 500); }
 }
 
 // ───────────────────────────────────────────────────────────────────────────── WebSocket hub
@@ -1133,6 +1186,9 @@ if (!TEST_MODE) server.listen(CONFIG.port, HOST, () => {
   for (const ip of lan) console.log(`   Control page on your phone (same Wi-Fi):           http://${ip}:${p}/control`);
   if (CONFIG.controlPin) console.log('   Control PIN is ON (see config.json).');
   console.log(`   ${aiService.describe()}`);
+  // the neural voice loads in the background (a few seconds); the window says "Voice: neural voice ready" when done
+  if (CONFIG.tts?.enabled !== false && String(CONFIG.tts?.engine || 'auto').toLowerCase() !== 'browser') ensureNeural();
+  if (neural.state === 'starting') console.log(`   Voice: ${describeVoice(neural.status())}`);
   console.log('   Keep this window open while you stream. Press Ctrl+C to stop.');
   console.log('');
 
@@ -1155,6 +1211,7 @@ function shutdown() {
   tiktok.stop();
   tikfinity.stop();
   demo.stop('server stopping');
+  neural.stop();
   for (const ws of wss.clients) try { ws.close(1001, 'server stopping'); } catch {}
   server.close();
   setTimeout(() => process.exit(0), 600).unref();
@@ -1172,4 +1229,4 @@ if (!TEST_MODE) {
 }
 
 // Internals for the unit tests (test/server.test.mjs). Not used by the running server.
-export const __test = { CONFIG, state, aiService, publicConfig, demo, tiktok, tikfinity, wss, emitEvent, handleClientMessage, handleGift, normChat, normGift, normUser, normLike, currentStatus, isLiveConnected };
+export const __test = { CONFIG, state, aiService, neural, voiceStatus, handleTts, handleTtsVoices, publicConfig, demo, tiktok, tikfinity, wss, emitEvent, handleClientMessage, handleGift, normChat, normGift, normUser, normLike, currentStatus, isLiveConnected };

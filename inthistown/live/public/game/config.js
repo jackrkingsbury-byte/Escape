@@ -6,7 +6,7 @@
 // overlay keeps working if config.json is written by hand (see normalize()).
 //
 // URL overrides (handy for testing in a normal browser):
-//   ?tts=0|1  ?narrator=auto|browser|windows  ?voice=Samantha  ?volume=0.8  ?shadows=0  ?bloom=1  ?scale=0.75 (3D render scale)  ?pr=1.5 (pixel-ratio cap)
+//   ?tts=0|1  ?narrator=auto|neural|windows|browser  ?voice=Samantha  ?volume=0.8  ?shadows=0  ?bloom=1  ?scale=0.75 (3D render scale)  ?pr=1.5 (pixel-ratio cap)
 //   ?ws=ws://host:port/ws  ?debug=1 (fps counter)  ?turn=12-18 (seconds between gate calls)  ?bg=#203040 (page bg)
 
 export const DEFAULTS = {
@@ -54,7 +54,12 @@ export const DEFAULTS = {
   emotes: { enabled: true, cooldown: 5, idleChance: 0.6, entry: true, denied: true, vip: true },
   tts: {
     enabled: true,            // narrator voice on/off
-    engine: 'auto',           // 'auto' | 'browser' (speechSynthesis) | 'windows' (server /tts → into the stream audio) — see audio.js
+    // 'auto' (default) = the ONE neural voice when the server has it (tts/voice_server.py, the "In this town" narrator)
+    // | 'neural' | 'windows' (server /tts → into the stream audio: the neural voice when ready, else Windows' voices)
+    // | 'browser' (speechSynthesis) — see audio.js
+    engine: 'auto',
+    // the neural voice: reader / Gus speed factors on the ONE voice (0.95..1.05 — "the exact same voice, all around")
+    neural: { enabled: true, readerSpeed: 1, gusSpeed: 1 },
     voice: '',                // part of a voice name, e.g. "Google UK English Male", "David", "Zira" ('' = default)
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 240,            // a comment is read IN FULL (TikTok allows ~150 characters); never less than 240
@@ -292,7 +297,7 @@ function urlOverrides() {
   const o = { tts: {}, graphics: {}, timings: {}, sound: {} };
   if (q.has('tts')) o.tts.enabled = q.get('tts') !== '0';
   if (q.has('voice')) o.tts.voice = q.get('voice');
-  if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|browser|windows
+  if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|neural|windows|browser
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
   if (q.has('preset')) o.graphics.preset = ['low', 'high', 'sharp'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
   if (q.has('fps')) o.graphics.maxFps = Math.max(15, Math.min(240, +q.get('fps') || 30));                               // ?fps=60

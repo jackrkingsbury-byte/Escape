@@ -4,3 +4,8 @@
 !.env.example
 node_modules/
 *.log
+# neural voice (npm run setup-voice): Python venv, downloaded model files, rendered line cache
+tts/.venv/
+tts/models/
+tts/cache/
+__pycache__/

@@ -1,0 +1,343 @@
+// The ONE neural voice (tts/neural.js + server /tts + the overlay's Narrator), with the Python worker MOCKED:
+// engine choice, fallback reasons, same voice for every line, cache keys, crash / restart.
+// The real worker is covered by test/neural_smoke.test.mjs (skipped when Python or the model files are missing).
+//
+//   node --test test/neural_voice.test.mjs        (also part of `npm test`)
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { Writable } from 'node:stream';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NeuralVoice, chooseEngine, describeVoice, cacheKey, findModels, findPython, clampSpeed, wavSeconds, VOICE_RECIPE, NEURAL_DEFAULTS } from '../tts/neural.js';
+import { applyConfig } from '../public/game/config.js';
+
+/** the overlay's config for a page URL query (config.js reads location.search) */
+function cfgFor(search) {
+  const keep = globalThis.location;
+  globalThis.location = { search: '?' + search };
+  try { return applyConfig({}); } finally { globalThis.location = keep; }
+}
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'itt-neural-'));
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** a tiny valid 16-bit mono WAV of `sec` seconds at 24 kHz */
+function wav(sec = 0.5) {
+  const n = Math.round(sec * 24000), b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+  return b;
+}
+
+/** a fake `spawn`: a worker that answers like tts/voice_server.py (ready, then one reply per request) */
+function fakeSpawn({ mode = 'ok', delay = 5 } = {}) {
+  const calls = [];
+  const spawn = (cmd, args, opts) => {
+    const p = new EventEmitter();
+    p.stdout = new EventEmitter(); p.stderr = new EventEmitter(); p.pid = undefined; p.requests = [];
+    p.kill = () => setImmediate(() => p.emit('exit', null));
+    p.stdin = {
+      write(s) {
+        for (const line of String(s).split('\n').filter(Boolean)) {
+          const m = JSON.parse(line);
+          if (m.cmd) continue;
+          p.requests.push(m);
+          setTimeout(() => {
+            fs.writeFileSync(m.out, wav(0.5));
+            p.stdout.emit('data', JSON.stringify({ id: m.id, ok: true, out: m.out, dur: 0.5, ms: 42 }) + '\n');
+          }, delay);
+        }
+        return true;
+      },
+    };
+    calls.push({ cmd, args, opts, p });
+    setTimeout(() => {
+      if (mode === 'enoent') { const e = new Error('spawn python3 ENOENT'); e.code = 'ENOENT'; p.emit('error', e); return; }
+      if (mode === 'fatal') { p.stdout.emit('data', '{"type":"fatal","error":"missing Python package (No module named \'pyworld\'). Run: npm run setup-voice"}\n'); p.emit('exit', 2); return; }
+      if (mode === 'die') { p.stderr.emit('data', 'Traceback...\nMemoryError\n'); p.emit('exit', 1); return; }
+      p.stdout.emit('data', JSON.stringify({ type: 'ready', model: 'kokoro-v1.0.onnx', voice: 'am_fenrir', threads: 2, rtf: 0.3, loadMs: 900, warmMs: 400 }) + '\n');
+    }, delay);
+    return p;
+  };
+  spawn.calls = calls;
+  return spawn;
+}
+const MODELS = { model: '/m/kokoro-v1.0.onnx', voices: '/m/voices-v1.0.bin', kind: 'full' };
+const PY = { cmd: 'python3', args: [], from: 'path' };
+const make = (spawn, extra = {}) => new NeuralVoice({ cfg: { ...extra }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 'c')), find: { models: MODELS, python: PY }, ...(extra.opts || {}) });
+
+// ── engine choice ────────────────────────────────────────────────────────────────────────────────────────────────
+test('engine: the neural voice whenever it is ready; else Windows voices on Windows, else the browser voices', () => {
+  assert.equal(chooseEngine({ neural: 'ready', platform: 'win32' }), 'neural');
+  assert.equal(chooseEngine({ neural: 'ready', platform: 'linux' }), 'neural');
+  assert.equal(chooseEngine({ want: 'sapi', neural: 'ready', platform: 'win32' }), 'windows', '?engine=sapi asks for Windows voices');
+  for (const st of ['off', 'starting', 'failed', 'disabled']) {
+    assert.equal(chooseEngine({ neural: st, platform: 'win32' }), 'windows', st);
+    assert.equal(chooseEngine({ neural: st, platform: 'linux' }), 'none', st);
+  }
+});
+
+test('health line: says which voice is active and why it fell back', () => {
+  assert.match(describeVoice({ state: 'ready', model: 'kokoro-v1.0.onnx', threads: 2, rtf: 0.31 }), /^neural voice ready \(am_fenrir \+ youthify, kokoro-v1\.0\.onnx, 2 threads, ~0\.31x real time\)$/);
+  assert.match(describeVoice({ state: 'starting' }), /^neural voice loading/);
+  assert.equal(describeVoice({ state: 'failed', reason: 'Python was not found' }, 'win32'), 'fallback: windows voices because Python was not found');
+  assert.equal(describeVoice({ state: 'disabled', reason: 'tts.neural.enabled is false' }, 'linux'), 'fallback: browser voices because tts.neural.enabled is false');
+});
+
+// ── finding things ───────────────────────────────────────────────────────────────────────────────────────────────
+test('model files: live/tts/models first, then ../models; the fast full model before the small int8 one', () => {
+  const live = path.join(ROOT, 'tts', 'models'), repo = path.resolve(ROOT, '..', 'models');
+  const has = (set) => ({ exists: (f) => set.includes(f) });
+  let m = findModels({}, has([path.join(repo, 'voices-v1.0.bin'), path.join(repo, 'kokoro-v1.0.int8.onnx')]));
+  assert.equal(m.model, path.join(repo, 'kokoro-v1.0.int8.onnx'), 'the repo models folder is used when live/tts/models is empty');
+  m = findModels({}, has([path.join(repo, 'voices-v1.0.bin'), path.join(repo, 'kokoro-v1.0.int8.onnx'), path.join(live, 'kokoro-v1.0.onnx')]));
+  assert.equal(m.model, path.join(live, 'kokoro-v1.0.onnx'), 'auto = the full model when it exists anywhere');
+  m = findModels({ model: 'int8' }, has([path.join(repo, 'voices-v1.0.bin'), path.join(repo, 'kokoro-v1.0.int8.onnx'), path.join(live, 'kokoro-v1.0.onnx')]));
+  assert.equal(m.kind, 'int8', 'tts.neural.model = "int8" forces the small model');
+  m = findModels({}, has([path.join(live, 'kokoro-v1.0.onnx')]));
+  assert.equal(m.model, null, 'no voices file = not installed');
+});
+
+test('python: config, then live/tts/.venv, then python on PATH', () => {
+  assert.equal(findPython({ python: 'C:/Py/python.exe' }).from, 'config');
+  const venvWin = path.join(ROOT, 'tts', '.venv', 'Scripts', 'python.exe');
+  assert.deepEqual(findPython({}, { exists: (f) => f === venvWin, platform: 'win32' }), { cmd: venvWin, args: [], from: 'venv' });
+  assert.equal(findPython({}, { exists: () => false, platform: 'win32' }).cmd, 'python');
+  assert.equal(findPython({}, { exists: () => false, platform: 'linux' }).cmd, 'python3');
+});
+
+// ── cache keys / same voice ──────────────────────────────────────────────────────────────────────────────────────
+test('cache key: changes with the text, speed, model and pitch tracker — never with who says it', () => {
+  const k = (t, o) => cacheKey(t, { model: '/a/kokoro-v1.0.onnx', ...o });
+  assert.equal(k('Hello there'), k('Hello there'));
+  assert.notEqual(k('Hello there'), k('Hello there!'));
+  assert.notEqual(k('Hi', { speed: 1 }), k('Hi', { speed: 1.04 }));
+  assert.notEqual(k('Hi'), cacheKey('Hi', { model: '/a/kokoro-v1.0.int8.onnx' }));
+  assert.notEqual(k('Hi'), k('Hi', { f0: 'dio' }));
+  assert.equal(k('Hi', { speed: 1.5 }), k('Hi', { speed: 1.05 }), 'speed is clamped to ±5 % (the same voice)');
+  assert.equal(cacheKey('Hi', { model: '/x/kokoro-v1.0.onnx' }), cacheKey('Hi', { model: '/y/kokoro-v1.0.onnx' }), 'only the model file name counts');
+  assert.deepEqual([clampSpeed(0.5), clampSpeed(2), clampSpeed('x')], [0.95, 1.05, 1]);
+  assert.equal(wavSeconds(44 + 48000), 1);
+});
+
+test('the worker IS the videos\' narrator recipe: am_fenrir, speed 1.05, en-us, youthify(1.45, 1.12, 1.1)', () => {
+  const py = fs.readFileSync(path.join(ROOT, 'tts', 'voice_server.py'), 'utf8');
+  assert.match(py, /VOICE = 'am_fenrir'/);
+  assert.match(py, /BASE_SPEED = 1\.05/);
+  assert.match(py, /YOUTH = \(1\.45, 1\.12, 1\.1\)/);
+  assert.match(py, /lang='en-us'|LANG = 'en-us'/);
+  assert.doesNotMatch(py, /^\s*(from|import)\s+\S*(audio|youth)|sys\.path\.(insert|append)/m, 'youthify is copied in, not imported from ../audio');
+  assert.deepEqual(VOICE_RECIPE, { voice: 'am_fenrir', speed: 1.05, lang: 'en-us', youth: [1.45, 1.12, 1.1], sr: 24000 });
+  assert.deepEqual([NEURAL_DEFAULTS.readerSpeed, NEURAL_DEFAULTS.gusSpeed], [1, 1], 'reader and Gus: the exact same voice by default');
+});
+
+// ── the worker life cycle (mocked) ───────────────────────────────────────────────────────────────────────────────
+test('worker: starts, renders a line to a WAV, the second time it comes from the disk cache at once', async () => {
+  const spawn = fakeSpawn();
+  const nv = make(spawn);
+  const statuses = []; nv.on('status', (s) => statuses.push(s.state));
+  nv.start();
+  assert.equal(nv.state, 'starting');
+  assert.equal(await nv.whenSettled(2000), 'ready');
+  assert.deepEqual(statuses, ['ready']);
+  const { args } = spawn.calls[0];
+  assert.ok(args.includes('--model') && args.includes(MODELS.model) && args.includes('--voices'), args.join(' '));
+  const a = await nv.render('In this town, we wait our turn.');
+  assert.equal(a.cached, false); assert.ok(fs.existsSync(a.file)); assert.equal(a.dur, 0.5);
+  const b = await nv.render('In this town, we wait our turn.');
+  assert.equal(b.cached, true); assert.equal(b.file, a.file);
+  assert.equal(spawn.calls[0].p.requests.length, 1, 'one render, then the cache');
+  assert.equal(nv.status().cacheHits, 1);
+  nv.stop();
+});
+
+test('worker: a prefetch and the real request share ONE render; lines are made one at a time, in order', async () => {
+  const spawn = fakeSpawn({ delay: 20 });
+  const nv = make(spawn).start();
+  await nv.whenSettled(2000);
+  const [x, y, z] = await Promise.all([nv.render('Comment line'), nv.render('Comment line'), nv.render('Gus answer line', { speed: 1.02 })]);
+  assert.equal(x.file, y.file);
+  const reqs = spawn.calls[0].p.requests;
+  assert.deepEqual(reqs.map((r) => r.text), ['Comment line', 'Gus answer line']);
+  assert.deepEqual(reqs.map((r) => r.speed), [1, 1.02]);
+  assert.notEqual(z.file, x.file);
+  nv.stop();
+});
+
+test('fallback: no model files → failed with "run npm run setup-voice" (worker never spawned)', () => {
+  let spawned = 0;
+  const nv = new NeuralVoice({ spawn: () => { spawned++; }, cacheDir: path.join(tmp, 'x'), find: { models: { model: null, voices: null } } });
+  nv.start();
+  assert.equal(nv.state, 'failed'); assert.equal(spawned, 0);
+  assert.match(nv.reason, /not installed \(run: npm run setup-voice\)/);
+  assert.match(describeVoice(nv.status(), 'win32'), /^fallback: windows voices because the voice model files are not installed/);
+});
+
+test('fallback: Python missing (ENOENT) / a missing package (fatal) / a crash while loading → failed, with the reason', async () => {
+  const a = make(fakeSpawn({ mode: 'enoent' })).start();
+  assert.equal(await a.whenSettled(2000), 'failed');
+  assert.match(a.reason, /^Python was not found \(install Python 3, then run: npm run setup-voice\)/);
+  const b = make(fakeSpawn({ mode: 'fatal' })).start();
+  assert.equal(await b.whenSettled(2000), 'failed');
+  assert.match(b.reason, /missing Python package .*npm run setup-voice/);
+  const c = make(fakeSpawn({ mode: 'die' })).start();
+  assert.equal(await c.whenSettled(2000), 'failed');
+  assert.match(c.reason, /stopped while loading \(exit 1: MemoryError\)/);
+  await assert.rejects(c.render('hello'), /stopped while loading/, 'a line asked meanwhile is refused (the server falls back)');
+});
+
+test('disabled in config: never starts', () => {
+  const nv = new NeuralVoice({ cfg: { enabled: false }, spawn: () => assert.fail('spawned') });
+  nv.start();
+  assert.equal(nv.state, 'disabled');
+  assert.match(describeVoice(nv.status(), 'win32'), /because tts\.neural\.enabled is false/);
+});
+
+test('crash after ready: the line in progress is refused (it falls back), the worker restarts and is ready again', async () => {
+  const spawn = fakeSpawn({ delay: 50 });
+  const warns = [];
+  const nv = new NeuralVoice({ spawn, warn: (m) => warns.push(m), cacheDir: fs.mkdtempSync(path.join(tmp, 'r')), find: { models: MODELS, python: PY } }).start();
+  await nv.whenSettled(2000);
+  const line = nv.render('a line that will be cut');
+  spawn.calls[0].p.emit('exit', 139);
+  await assert.rejects(line, /stopped/);
+  assert.equal(nv.state, 'off'); assert.equal(nv.status().restarts, 1);
+  assert.match(warns[0], /restarting it \(1\/3\)/);
+  await sleep(1700);
+  assert.equal(spawn.calls.length, 2, 'spawned again');
+  assert.equal(await nv.whenSettled(2000), 'ready');
+  assert.equal((await nv.render('after the restart')).cached, false);
+  nv.stop();
+});
+
+test('a line that hangs is timed out and the worker restarted (never blocks the queue forever)', async () => {
+  const spawn = (cmd, args) => {
+    const p = new EventEmitter(); p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    p.stdin = { write() { return true; } };                 // never answers a request
+    p.kill = () => setImmediate(() => p.emit('exit', null));
+    setTimeout(() => p.stdout.emit('data', '{"type":"ready","model":"m","threads":1,"rtf":1}\n'), 5);
+    void cmd; void args; return p;
+  };
+  const nv = new NeuralVoice({ cfg: { timeoutSec: 0.2 }, spawn, cacheDir: fs.mkdtempSync(path.join(tmp, 't')), find: { models: MODELS, python: PY } }).start();
+  await nv.whenSettled(2000);
+  const alive = setTimeout(() => {}, 3000);            // the worker's timers are unref'd (they never hold the server open)
+  try { await assert.rejects(nv.render('stuck'), /took too long/); } finally { clearTimeout(alive); nv.stop(); }
+});
+
+// ── the server's /tts route ──────────────────────────────────────────────────────────────────────────────────────
+process.env.ITT_TEST = '1';
+const { __test: S } = await import('../server.js');
+after(() => { try { S.demo.stop('test'); S.wss.close(); S.neural.stop(); } catch { /* fine */ } });
+function fakeRes() {
+  const chunks = [];
+  const res = new Writable({ write(c, _e, cb) { chunks.push(c); cb(); } });
+  res.headers = {}; res.code = 0;
+  res.writeHead = (code, h) => { res.code = code; Object.assign(res.headers, h || {}); return res; };
+  res.setHeader = (k, v) => { res.headers[k] = v; };
+  const end = res.end.bind(res);
+  res.end = (c, ...a) => { if (c) chunks.push(Buffer.from(c)); return end(...a); };
+  res.done = new Promise((r) => res.on('finish', r));
+  res.body = () => Buffer.concat(chunks);
+  return res;
+}
+
+test('server /tts: the neural voice makes every line (reader, Gus, priority pass, thanks) with the SAME voice', async () => {
+  const N = S.neural, saved = { state: N.state, render: N.render };
+  const f = path.join(tmp, 'line.wav'); fs.writeFileSync(f, wav(1));
+  const asked = [];
+  N.state = 'ready';
+  N.render = async (text, o) => { asked.push({ text, speed: o.speed }); return { file: f, dur: 1, cached: false, ms: 10 }; };
+  try {
+    for (const [text, speed] of [['viewer comment', '1.000'], ['In this town, nobody skips.', '1.000'], ['Ava has a priority pass! Straight to the front!', '1.000'], ['Thanks for the gift, Ava!', '1.000']]) {
+      const res = fakeRes();
+      await S.handleTts({ url: '/tts?' + new URLSearchParams({ text, speed, voice: 'Microsoft David Desktop', rate: '1.2' }), method: 'GET' }, res);
+      await res.done;
+      assert.equal(res.code, 200); assert.equal(res.headers['X-TTS-Engine'], 'neural'); assert.equal(res.body().length, 44 + 48000);
+    }
+    assert.deepEqual(asked.map((a) => a.text), ['viewer comment', 'In this town, nobody skips.', 'Ava has a priority pass! Straight to the front!', 'Thanks for the gift, Ava!']);
+    assert.ok(asked.every((a) => a.speed === '1.000'), 'a Windows voice name / rate in the request does not change the neural voice');
+    const st = S.voiceStatus();
+    assert.equal(st.engine, 'neural');
+  } finally { N.state = saved.state; N.render = saved.render; }
+});
+
+test('server /tts: neural fails for a line → the fallback (Windows voices on Windows; 501 elsewhere: the overlay uses its browser voices)', async () => {
+  const N = S.neural, saved = { state: N.state, render: N.render };
+  N.state = 'ready'; N.render = async () => { throw new Error('the voice took too long'); };
+  try {
+    if (process.platform === 'win32') return;
+    const res = fakeRes();
+    await S.handleTts({ url: '/tts?text=hello', method: 'GET' }, res);
+    await res.done;
+    assert.equal(res.code, 501);
+    assert.match(res.body().toString(), /neural voice is not ready/);
+  } finally { N.state = saved.state; N.render = saved.render; }
+});
+
+test('server /tts/voices + status: report the voice engine; config sent to the browser holds no paths', async () => {
+  const N = S.neural, saved = { state: N.state, reason: N.reason };
+  N.state = 'failed'; N.reason = 'Python was not found (install Python 3, then run: npm run setup-voice)';
+  try {
+    const res = fakeRes();
+    await S.handleTtsVoices({ url: '/tts/voices', method: 'GET' }, res);
+    await res.done;
+    const j = JSON.parse(res.body().toString());
+    assert.equal(j.neural.state, 'failed');
+    assert.match(j.neural.line, /^fallback: (windows|browser) voices because Python was not found/);
+    assert.match(S.currentStatus().voice.line, /^fallback: /);
+    const pub = JSON.stringify(S.publicConfig());
+    assert.doesNotMatch(pub, /modelDir|"python"|\.onnx|\.venv/, 'no file paths in the browser config');
+  } finally { N.state = saved.state; N.reason = saved.reason; }
+});
+
+// ── the overlay side (public/game/audio.js) ──────────────────────────────────────────────────────────────────────
+test('overlay: ?narrator=windows (the streamer\'s link) gets the neural voice when the server has it; Gus shares it', async () => {
+  const { Narrator } = await import('../public/game/audio.js');
+  const { GusVoice } = await import('../public/game/gatekeeper.js');
+  const keep = globalThis.fetch, log = console.log; console.log = () => {};
+  const urls = [];
+  try {
+    globalThis.fetch = async (u) => {
+      urls.push(String(u));
+      if (String(u).startsWith('/tts/voices')) return { ok: true, json: async () => ({ voices: ['Microsoft David Desktop', 'Microsoft Zira Desktop'], neural: { state: 'ready', line: 'neural voice ready' } }) };
+      return { ok: true, headers: { get: (h) => ({ 'X-TTS-Engine': 'neural', 'X-TTS-Cached': '0' })[h] ?? null }, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    const cfg = cfgFor('narrator=windows');
+    cfg.tts.enabled = true;
+    assert.equal(cfg.tts.engine, 'windows');
+    const played = [];
+    const sound = { decode: async () => ({ duration: 1.2 }), playVoice: (buf, vol, done, shift) => { played.push(shift); setTimeout(done, 5); return { stop() {} }; }, setSpeaking() {} };
+    const n = new Narrator(cfg, sound), gus = new GusVoice(cfg, sound, n);
+    await Promise.all([n.init(), gus.init()]);
+    assert.equal(n.engine, 'neural'); assert.equal(gus.engine, 'neural');
+    const starts = [];
+    await n._speak('Kayla says: let me in', { onStart: (x) => starts.push(x) });
+    await gus._speak('In this town, we knock first.', { wavShift: 0.8, onStart: (x) => starts.push(x) });
+    assert.deepEqual(played, [1, 1], 'the neural clip plays as made: no per-voice pitch shift');
+    assert.deepEqual(starts.map((s) => s.engine), ['neural', 'neural']);
+    const tts = urls.filter((u) => u.startsWith('/tts?')).map((u) => new URLSearchParams(u.slice(5)));
+    assert.deepEqual(tts.map((q) => q.get('speed')), ['1.000', '1.000'], 'reader and Gus ask for the same voice');
+    // a neural engine also takes ?narrator=neural
+    assert.equal(cfgFor('narrator=neural').tts.engine, 'neural');
+  } finally { globalThis.fetch = keep; console.log = log; }
+});
+
+test('overlay: the server has no neural voice → ?narrator=windows keeps the Windows voices (old behaviour)', async () => {
+  const { Narrator } = await import('../public/game/audio.js');
+  const keep = globalThis.fetch, log = console.log; console.log = () => {};
+  try {
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'failed', line: 'fallback: windows voices because …' } }) });
+    const cfg = cfgFor('narrator=windows'); cfg.tts.enabled = true;
+    const n = new Narrator(cfg, null); await n.init();
+    assert.equal(n.engine, 'windows'); assert.equal(n.neural, false);
+    const off = structuredClone(cfg); off.tts.neural = { enabled: false };
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'ready' } }) });
+    const m = new Narrator(off, null); await m.init();
+    assert.equal(m.engine, 'windows', 'tts.neural.enabled=false in config.json keeps the Windows voices');
+  } finally { globalThis.fetch = keep; console.log = log; }
+});
