@@ -67,7 +67,7 @@ await sleep(1500);
 await shot('00_idle');
 const t0 = Date.now();
 let rosaAt = 0, vipAt = 0, denyForced = false, lateJoin = 0;
-while (Date.now() - t0 < (PEEK ? 60000 : 260000)) {
+while (Date.now() - t0 < (PEEK ? 60000 : 340000)) {
   const s = await state(); const el = (Date.now() - t0) / 1000;
   if (!s.gifts && !s.rosa) {
     if (s.ph === 'speak' && (s.f === 'message' || s.f === 'gate')) { await sleep(450); await shot('01_gate_viewer_speaking'); }
