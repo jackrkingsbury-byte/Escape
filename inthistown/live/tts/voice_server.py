@@ -12,6 +12,10 @@ A persistent worker: server.js spawns it once, it loads the model once, warms up
                                       {"id": 1, "ok": false, "error": "..."}
                                       {"type": "fatal", "error": "..."}    (then it exits; server.js falls back)
 
+Cloud mode (--engine cloud, for a PC too slow for Kokoro, e.g. a 2-core Celeron): the raw am_fenrir voice comes from
+a hosted Kokoro-82M (an OpenAI-style /audio/speech endpoint, default DeepInfra), and ONLY youthify runs here. The API
+key is read from the environment (VOICE_CLOUD_KEY, else DEEPINFRA_API_KEY) and is never printed or sent anywhere else.
+
 "speed" is a small factor on the voice's own speed (clamped to 0.95..1.05: the streamer wants "the exact same voice,
 all around"). Text is rendered sentence by sentence (a sentence cache makes repeated bits like "Straight to the
 front!" free). Emoji / symbols are dropped, masked words arrive as "beep", unicode is handled; nothing here ever
@@ -61,11 +65,13 @@ import warnings
 # pyworld 0.3.5 imports pkg_resources (setuptools < 81, installed by setup-voice): its deprecation note is just noise
 warnings.filterwarnings('ignore', message='pkg_resources is deprecated')
 
+ENGINE = 'cloud' if arg('engine', 'local') == 'cloud' else 'local'
 try:
     import numpy as np
     import pyworld as pw
-    import onnxruntime as rt
-    from kokoro_onnx import Kokoro
+    if ENGINE == 'local':
+        import onnxruntime as rt
+        from kokoro_onnx import Kokoro
 except Exception as e:  # missing packages: say so once, clearly, and stop (server.js falls back to Windows voices)
     emit({'type': 'fatal', 'error': f'missing Python package ({type(e).__name__}: {e}). Run: npm run setup-voice'})
     sys.exit(2)
@@ -161,9 +167,74 @@ def has_words(s):
     return any(unicodedata.category(c)[0] in ('L', 'N') for c in s)
 
 
+# ───────────────────────────────────────────── the cloud half (cloud mode only)
+class CloudKokoro:
+    """the raw am_fenrir voice from a hosted Kokoro-82M (OpenAI-style /audio/speech). Returns float32 mono at SR."""
+
+    def __init__(self, url, model, key, timeout=15.0):
+        if not key:
+            raise RuntimeError('no cloud voice key: put DEEPINFRA_API_KEY=... in live/.env')
+        self.url, self.model, self.key, self.timeout = url, model, key, timeout
+
+    def create(self, text, speed):
+        import io
+        import urllib.request
+        import urllib.error
+        body = json.dumps({'model': self.model, 'input': text, 'voice': VOICE, 'speed': round(float(speed), 3),
+                           'response_format': 'wav'}).encode('utf-8')
+        last = None
+        for attempt in range(2):                      # one quick retry: a dropped connection mid-stream is common
+            req = urllib.request.Request(self.url, data=body, method='POST', headers={
+                'Authorization': 'Bearer ' + self.key, 'Content-Type': 'application/json', 'Accept': 'audio/wav'})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    data = r.read()
+                return decode_wav(data)
+            except urllib.error.HTTPError as e:
+                # never echo the request (it holds the key); the provider's short error text is enough
+                try:
+                    msg = e.read(300).decode('utf-8', 'replace')
+                except Exception:
+                    msg = ''
+                last = RuntimeError(f'cloud voice HTTP {e.code}: {re.sub(r"[^ -~]", " ", msg)[:160]}')
+                if e.code in (400, 401, 402, 403, 404, 422):
+                    break                             # a wrong key / voice / model: retrying will not help
+            except Exception as e:
+                last = RuntimeError(f'cloud voice: {type(e).__name__}: {str(e)[:120]}')
+        raise last
+
+
+def decode_wav(data):
+    """WAV bytes (16-bit / 32-bit float, any rate, mono or stereo) → float32 mono at SR"""
+    import io
+    if data[:4] != b'RIFF':
+        raise RuntimeError('cloud voice did not send a WAV')
+    with wave.open(io.BytesIO(data), 'rb') as w:
+        ch, sw, rate, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
+        frames = w.readframes(n)
+    if sw == 2:
+        y = np.frombuffer(frames, dtype='<i2').astype(np.float32) / 32768.0
+    elif sw == 4:
+        y = np.frombuffer(frames, dtype='<i4').astype(np.float32) / 2147483648.0
+    else:
+        raise RuntimeError(f'cloud voice WAV has {sw * 8}-bit samples')
+    if ch > 1:
+        y = y.reshape(-1, ch).mean(axis=1)
+    if rate != SR and len(y):
+        x_new = np.linspace(0, len(y) - 1, int(round(len(y) * SR / rate)))
+        y = np.interp(x_new, np.arange(len(y)), y).astype(np.float32)
+    return y
+
+
 # ───────────────────────────────────────────── the voice
 class Voice:
-    def __init__(self, model, voices, threads=0, f0='harvest'):
+    def __init__(self, model, voices, threads=0, f0='harvest', cloud=None):
+        self.cache = OrderedDict()
+        self.f0 = f0 if f0 in ('harvest', 'dio') else 'harvest'
+        self.cloud = cloud
+        if cloud is not None:
+            self.k = None; self.load_ms = 0; self.threads = 1
+            return
         so = rt.SessionOptions()
         cpus = os.cpu_count() or 2
         n = int(threads) if threads and int(threads) > 0 else max(1, min(2, cpus // 2))
@@ -176,8 +247,6 @@ class Voice:
         self.style = self.k.get_voice_style(VOICE)
         self.load_ms = int((time.time() - t) * 1000)
         self.threads = n
-        self.f0 = f0 if f0 in ('harvest', 'dio') else 'harvest'
-        self.cache = OrderedDict()
 
     def sentence(self, text, speed):
         key = (text, round(speed, 3), self.f0)
@@ -185,15 +254,30 @@ class Voice:
         if hit is not None:
             self.cache.move_to_end(key)
             return hit, True
-        raw, sr = self.k.create(text, voice=self.style, speed=speed, lang=LANG)
-        raw = np.asarray(raw, dtype=np.float32)
-        if sr != SR:  # pragma: no cover - kokoro is 24 kHz
-            raise RuntimeError(f'unexpected sample rate {sr}')
+        raw = self.raw(text, speed)
         y = trim(youthify(raw, SR, *YOUTH, f0=self.f0)) if len(raw) > SR * 0.05 else raw
         self.cache[key] = y
         while len(self.cache) > SENT_CACHE:
             self.cache.popitem(last=False)
         return y, False
+
+    def raw(self, text, speed):
+        if self.cloud is not None:
+            return self.cloud.create(text, speed)
+        raw, sr = self.k.create(text, voice=self.style, speed=speed, lang=LANG)
+        if sr != SR:  # pragma: no cover - kokoro is 24 kHz
+            raise RuntimeError(f'unexpected sample rate {sr}')
+        return np.asarray(raw, dtype=np.float32)
+
+    def prefetch(self, sents, speed):
+        """cloud mode: ask for every new sentence of a line at once (network waits overlap), youthify one by one"""
+        todo = [t for t in dict.fromkeys(sents) if (t, round(speed, 3), self.f0) not in self.cache]
+        if self.cloud is None or len(todo) < 2:
+            return {}
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(4, len(todo))) as ex:
+            futs = {t: ex.submit(self.cloud.create, t, speed) for t in todo}
+        return {t: f for t, f in futs.items()}
 
     def render(self, text, speed_factor=1.0):
         f = max(0.95, min(1.05, float(speed_factor or 1.0)))
@@ -202,10 +286,18 @@ class Voice:
         chunks = []
         n = reused = 0
         if has_words(s):
-            for sent in sentences(s):
-                if not has_words(sent):
-                    continue
-                y, hit = self.sentence(sent, speed)
+            sents = [t for t in sentences(s) if has_words(t)]
+            got = self.prefetch(sents, speed)
+            for sent in sents:
+                if sent in got:   # fetched in parallel: youthify it now (an error surfaces here, like a local one)
+                    raw = got.pop(sent).result()
+                    key = (sent, round(speed, 3), self.f0)
+                    y = trim(youthify(raw, SR, *YOUTH, f0=self.f0)) if len(raw) > SR * 0.05 else raw
+                    self.cache[key] = y; hit = False
+                    while len(self.cache) > SENT_CACHE:
+                        self.cache.popitem(last=False)
+                else:
+                    y, hit = self.sentence(sent, speed)
                 n += 1; reused += 1 if hit else 0
                 if chunks:
                     chunks.append(np.zeros(int(SENT_PAUSE * SR), dtype=np.float32))
@@ -230,23 +322,42 @@ def write_wav(path, y):
 
 def main():
     model = arg('model'); voices = arg('voices')
-    if not model or not os.path.isfile(model) or not voices or not os.path.isfile(voices):
+    cloud = None
+    if ENGINE == 'cloud':
+        key = os.environ.get('VOICE_CLOUD_KEY') or os.environ.get('DEEPINFRA_API_KEY') or ''
+        try:
+            cloud = CloudKokoro(arg('cloud-url', 'https://api.deepinfra.com/v1/openai/audio/speech'),
+                                arg('cloud-model', 'hexgrad/Kokoro-82M'), key)
+        except Exception as e:
+            emit({'type': 'fatal', 'error': str(e)})
+            return 2
+        model = 'cloud:' + cloud.model
+    elif not model or not os.path.isfile(model) or not voices or not os.path.isfile(voices):
         emit({'type': 'fatal', 'error': 'voice model files not found. Run: npm run setup-voice'})
         return 2
     try:
-        v = Voice(model, voices, threads=int(arg('threads', '0') or 0), f0=arg('f0', 'harvest'))
-        t = time.time()
-        warm, _, _ = v.render('In this town, we warm up first. Welcome!')
-        warm_ms = int((time.time() - t) * 1000)
-        rtf = (warm_ms / 1000) / max(0.1, len(warm) / SR)
-        v.cache.clear()
+        want_f0 = arg('f0', 'harvest')
+        v = Voice(model, voices, threads=int(arg('threads', '0') or 0),
+                  f0='harvest' if want_f0 == 'auto' else want_f0, cloud=cloud)
+
+        def warm_up():
+            t = time.time()
+            w, _, _ = v.render('In this town, we warm up first. Welcome!')
+            ms = int((time.time() - t) * 1000)
+            v.cache.clear()
+            return ms, (ms / 1000) / max(0.1, len(w) / SR)
+
+        warm_ms, rtf = warm_up()
+        if want_f0 == 'auto' and v.f0 == 'harvest' and rtf > 0.8:
+            v.f0 = 'dio'                      # a slow PC: the ~3x cheaper pitch tracker keeps the voice live
+            warm_ms, rtf = warm_up()
         # the fixed half of every "<name> has a priority pass! Straight to the front!" is made now, so on the night
         # only the name half is new (the sentence cache)
         v.render('Straight to the front!')
     except Exception as e:
         emit({'type': 'fatal', 'error': f'{type(e).__name__}: {e}'})
         return 3
-    emit({'type': 'ready', 'model': os.path.basename(model), 'voice': VOICE, 'speed': BASE_SPEED, 'youth': list(YOUTH),
+    emit({'type': 'ready', 'model': model if cloud else os.path.basename(model), 'engine': ENGINE, 'voice': VOICE, 'speed': BASE_SPEED, 'youth': list(YOUTH),
           'f0': v.f0, 'threads': v.threads, 'sr': SR, 'loadMs': v.load_ms, 'warmMs': warm_ms, 'rtf': round(rtf, 3),
           'python': sys.version.split()[0]})
     for line in sys.stdin:

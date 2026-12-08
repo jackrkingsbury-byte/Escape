@@ -29,7 +29,13 @@ export const NEURAL_DEFAULTS = {
   modelDir: '',           // '' = live/tts/models, then ../models (the repo's models folder)
   model: 'auto',          // 'auto' = the fast full model (kokoro-v1.0.onnx) when present, else the small int8 one
   threads: 0,             // 0 = 2 ONNX threads (1 on a 2-core PC): the browser source + LIVE Studio keep the rest
-  f0: 'harvest',          // 'harvest' = the videos' exact recipe · 'dio' = cheaper pitch tracking for a very slow PC
+  engine: 'auto',         // 'auto' = 'cloud' when a cloud voice key is in live/.env, else 'local' · 'local' · 'cloud'
+                          // cloud: the raw am_fenrir voice comes from a hosted Kokoro-82M (DeepInfra), only youthify
+                          // runs on this PC — for a PC too slow for Kokoro (e.g. a 2-core Celeron). Costs ~$1 / 1M chars.
+  cloudUrl: 'https://api.deepinfra.com/v1/openai/audio/speech',
+  cloudModel: 'hexgrad/Kokoro-82M',
+  f0: 'auto',             // 'harvest' = the videos' exact recipe · 'dio' = ~3x cheaper pitch tracking for a very slow PC
+                          // 'auto' = harvest, or dio when harvest can't keep up on this PC (checked at start-up)
   readerSpeed: 1,         // the reader's speed factor on the voice (0.95..1.05: "the exact same voice, all around")
   gusSpeed: 1,            // Gus's speed factor (same limits)
   cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
@@ -39,6 +45,15 @@ export const NEURAL_DEFAULTS = {
                           // the worker is stopped and every line uses the fallback voice (0 = never give up)
 };
 const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
+
+/** the cloud voice key's NAME in the environment (live/.env), or '' — the value itself never leaves this process' env */
+export const cloudKeyName = (env = process.env) => (env.VOICE_CLOUD_KEY ? 'VOICE_CLOUD_KEY' : env.DEEPINFRA_API_KEY ? 'DEEPINFRA_API_KEY' : '');
+/** 'local' or 'cloud' for this config + environment */
+export function pickBackend(cfg = {}, env = process.env) {
+  const e = String(cfg.engine || 'auto').toLowerCase();
+  if (e === 'cloud' || e === 'local') return e;
+  return cloudKeyName(env) ? 'cloud' : 'local';
+}
 
 /** clamp a requested speed factor to the "same voice" range */
 export const clampSpeed = (s) => Math.max(0.95, Math.min(1.05, Number(s) || 1));
@@ -82,6 +97,7 @@ export function chooseEngine({ want = '', neural = 'off', platform = process.pla
 }
 /** one line for the server window / status.json: which voice is talking, and why */
 export function describeVoice(st = {}, platform = process.platform) {
+  if (st.state === 'ready' && st.backend === 'cloud') return `neural voice ready (cloud ${VOICE_RECIPE.voice} + youthify on this PC, pitch ${st.f0 || '?'}, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'ready') return `neural voice ready (${VOICE_RECIPE.voice} + youthify, ${st.model || 'model'}, ${st.threads || '?'} threads, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'starting') return 'neural voice loading… (a few seconds)';
   if (st.state === 'off') return 'neural voice not started yet (it starts with the first spoken line)';
@@ -99,8 +115,9 @@ export class NeuralVoice extends EventEmitter {
    * @param opts.cacheDir where WAVs go (default live/tts/cache)
    * @param opts.find     { models, python } overrides (tests)
    */
-  constructor({ cfg = {}, log = () => {}, warn = () => {}, spawn = nodeSpawn, cacheDir = path.join(HERE, 'cache'), find = {} } = {}) {
+  constructor({ cfg = {}, log = () => {}, warn = () => {}, spawn = nodeSpawn, cacheDir = path.join(HERE, 'cache'), find = {}, env = null } = {}) {
     super();
+    this.env = env;                       // tests pass their own; else process.env (live/.env is loaded into it)
     this.cfg = { ...NEURAL_DEFAULTS, ...(cfg || {}) };
     this.log = log; this.warn = warn; this.spawnFn = spawn; this.cacheDir = cacheDir; this.find = find;
     this.state = this.cfg.enabled === false ? 'disabled' : 'off';
@@ -118,7 +135,8 @@ export class NeuralVoice extends EventEmitter {
     return Promise.race([new Promise((r) => this.once('settled', () => r(this.state))), new Promise((r) => setTimeout(() => r(this.state), ms).unref?.())]);
   }
   status() {
-    return { state: this.state, reason: this.reason || undefined, model: this.info?.model, voice: VOICE_RECIPE.voice, rtf: this.info?.rtf,
+    return { state: this.state, reason: this.reason || undefined, backend: this.backend || pickBackend(this.cfg, this.env || process.env),
+      model: this.info?.model, voice: VOICE_RECIPE.voice, rtf: this.info?.rtf, f0: this.info?.f0,
       threads: this.info?.threads, warmMs: this.info?.warmMs, renders: this.renders, avgMs: this.renders ? Math.round(this.totalMs / this.renders) : undefined,
       cacheHits: this.cacheHits, restarts: this.restarts };
   }
@@ -130,7 +148,12 @@ export class NeuralVoice extends EventEmitter {
   /** spawn the worker (once; again after a crash). Never throws. */
   start() {
     if (this.state === 'disabled' || this.state === 'starting' || this.state === 'ready') return this;
-    const models = this.find.models || findModels(this.cfg);
+    this.backend = pickBackend(this.cfg, this.env || process.env);
+    if (this.backend === 'cloud' && !cloudKeyName(this.env || process.env)) {
+      this._fail('tts.neural.engine is "cloud" but there is no DEEPINFRA_API_KEY in live/.env');
+      return this;
+    }
+    const models = this.backend === 'cloud' ? { model: 'cloud:' + this.cfg.cloudModel, voices: '' } : (this.find.models || findModels(this.cfg));
     if (!models.model) {
       this._fail(models.voices ? 'the voice model file is missing (run: npm run setup-voice)' : 'the voice model files are not installed (run: npm run setup-voice)');
       return this;
@@ -140,11 +163,14 @@ export class NeuralVoice extends EventEmitter {
     try { fs.mkdirSync(this.cacheDir, { recursive: true }); } catch { /* render reports it */ }
     this.prune();
     this.state = 'starting'; this.reason = ''; this.buf = '';
-    const args = [...py.args, '-u', WORKER, '--model', models.model, '--voices', models.voices, '--threads', String(this.cfg.threads || 0), '--f0', this.cfg.f0 === 'dio' ? 'dio' : 'harvest'];
+    const f0 = ['dio', 'harvest'].includes(this.cfg.f0) ? this.cfg.f0 : 'auto';
+    const args = this.backend === 'cloud'
+      ? [...py.args, '-u', WORKER, '--engine', 'cloud', '--cloud-url', this.cfg.cloudUrl, '--cloud-model', this.cfg.cloudModel, '--f0', f0]
+      : [...py.args, '-u', WORKER, '--model', models.model, '--voices', models.voices, '--threads', String(this.cfg.threads || 0), '--f0', f0];
     let p;
     try {
       p = this.spawnFn(py.cmd, args, { cwd: HERE, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
+        env: { ...(this.env || process.env), PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
     } catch (e) { this._fail(`could not start Python (${e.code || e.message})`); return this; }
     this.proc = p;
     // the voice renders in the background: below-normal priority keeps the overlay and the stream encoder smooth
@@ -232,7 +258,7 @@ export class NeuralVoice extends EventEmitter {
     const t = String(text || '').trim().slice(0, 400);
     if (!t) return Promise.reject(new Error('missing text'));
     const sp = clampSpeed(speed);
-    const key = cacheKey(t, { speed: sp, model: this.models?.model || this.find.models?.model || '', f0: this.cfg.f0 });
+    const key = cacheKey(t, { speed: sp, model: this.models?.model || this.find.models?.model || '', f0: this.info?.f0 || this.cfg.f0 });
     const file = path.join(this.cacheDir, `${key}.wav`);
     try {
       const st = fs.statSync(file);

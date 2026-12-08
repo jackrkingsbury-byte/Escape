@@ -781,6 +781,24 @@ If something is missing the window says why, e.g. `Voice: fallback: windows voic
 (install Python 3, then run: npm run setup-voice)`, and the overlay uses the Windows voices (then the browser
 voices) exactly as before — it never goes silent. `http://127.0.0.1:8787/status.json` shows the same (`voice`).
 
+### A slow PC: the cloud voice (same voice, made online)
+
+On a slow PC (e.g. an Intel Celeron with 2 cores) Kokoro itself is far too slow to talk live (~20x real time). The
+server notices at start-up (`tts.neural.maxRtf`, 1.5) and switches to the Windows voice by itself, so nothing waits.
+To keep the narrator voice anyway, let a hosted Kokoro-82M make the raw `am_fenrir` voice; only the light youthify
+step runs on your PC:
+
+1. Make an account at **deepinfra.com**, add a little credit, and create an API key (about **$1 per 1 million
+   characters**: a 3-hour stream reads roughly 200,000, so about 20 cents).
+2. Open `live\.env` in Notepad (copy `.env.example` to `.env` if it isn't there) and put the key on its own line:
+   `DEEPINFRA_API_KEY=your-key`. Never put it in config.json, chat or the overlay.
+3. `npm run setup-voice` once (Python packages; the model files are not needed for the cloud voice), then
+   `npm start`. The window says **`Voice: neural voice ready (cloud am_fenrir + youthify on this PC, pitch …)`**.
+
+`tts.neural.engine` is `"auto"` (cloud when the key is in `.env`, else local); `"local"` / `"cloud"` force one. The
+key stays in the server's environment: it is never logged, put in status.json or sent to the browser. A line that
+fails online (no internet, a wrong key) falls back to the Windows voice for that line.
+
 ### Never laggy, never late
 
 * The voice runs as a separate process at **below-normal priority** with **2** ONNX threads (1 on a 2-core PC),
