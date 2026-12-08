@@ -244,7 +244,11 @@ export class UI {
       const { t } = it, w = t.w, h = t.h;
       const l = clampN(it.x - w / 2, 12, W - 12 - w);
       const top0 = it.y - h;                                   // default: bottom of the pill on the head point
-      const top = [top0, top0 - h - 2, top0 + h + 2].find((y) => !hit(l, y, w, h) && (it.prio < 2 || !onStage(l, y, w, h)));
+      // (a gifter / the performer's own tag never steps aside; the gate visitor's tag tries a few more heights to clear
+      // a performer and stays where it is if none does; the line's tags hide instead)
+      const tries = it.prio === 0 ? [top0, top0 - h - 2, top0 + h + 2, top0 - 2 * (h + 2), top0 + 2 * (h + 2)] : [top0, top0 - h - 2, top0 + h + 2];
+      let top = tries.find((y) => !hit(l, y, w, h) && (it.prio === 1 || !onStage(l, y, w, h)));
+      if (top === undefined && it.prio === 0) top = tries.find((y) => !hit(l, y, w, h));
       if (top === undefined) { hide(t); if (it.queue) hiddenQ++; continue; }
       placed.push({ l, t: top, r: l + w, b: top + h });
       t.el.style.transform = `translate(${l.toFixed(1)}px, ${top.toFixed(1)}px)`;
