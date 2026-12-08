@@ -75,23 +75,40 @@ export const DEFAULTS = {
   judge: 'ai',
   // provider/model/limits live on the server (ai/index.js); the overlay only needs Gus's voice and the chat blurts
   // guest: Cousin Dez sometimes answers instead of Gus ("Ina dis town…"), ~1 visitor in `every`, never twice in a row
-  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, guest: { enabled: true, every: 8, voice: '', rate: 1.0, pitch: 1.2 }, blurts: { enabled: true, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
+  // maxWords: Gus's answer is ONE short "In this town, …" line (first sentence kept when it fits) · giftLines: Gus's
+  // extra speech bubble about a gift ("A ROSE?! …fine") · blurts: Gus reacting to chat while nobody is at the gate
+  ai: { provider: 'builtin', voice: '', rate: 1.08, pitch: 0.7, maxWords: 12, giftLines: false, guest: { enabled: true, every: 8, voice: '', rate: 1.0, pitch: 1.2 }, blurts: { enabled: false, minGap: 10, perUser: 60, speak: true, minScore: 2 } },
   aiStatus: null,             // filled by the server: { provider, claudeReady, judge }
   // HUD v2 (hud.js): pinned gift bar, counters, status line, comment prompt, Rose/Rosa pops. Positions are px of the
   // 1080×1920 stage; safeRight keeps everything left of TikTok's like/share buttons. giftBar null = the built-in
   // Rose/Rosa-first bar (hud.js DEFAULT_GIFT_BAR): [{ gift, icon, coins, label, sub, big, min, max }].
   // mentionCorner: 'top-left' (under the status line) | 'bottom-left' (just above TikTok's comments) | 'top-right'.
+  // SIMPLE by default (the streamer's "main things only"): the entry card, the big captions, the stamp + outcome and the
+  // gift ANIMATIONS stay; every extra panel below is OFF and can be switched back on in config.json "hud"
+  // (README "Turning extra panels back on"). cardTop / mentionTop / statusTop null = placed automatically (the card
+  // moves up to just under TikTok's top bar when the gift bar + counters are off).
   hud: {
-    enabled: true, safeRight: 140, top: 184, countersTop: 300, cardTop: 362, statusTop: 728, dockTop: 1000,
-    mentionCorner: 'top-left', mentionTop: 806, mentionSeconds: 1.5, bannerTop: 820, pendingTop: 1000,
+    enabled: true, safeRight: 140, top: 184, countersTop: 300, cardTop: null, statusTop: null, dockTop: 1000,
+    mentionCorner: 'top-left', mentionTop: null, mentionSeconds: 1.5, bannerTop: 820, pendingTop: 1000,
+    showGiftBar: false,       // the pinned top gift bar (people can see the prices in TikTok's own gift panel)
+    showCounters: false,      // In line / Citizens / In jail counters
+    showStatus: false,        // the "NOW AT THE GATE: @name" / "NEXT UP:" line under the card
+    waitingChip: false,       // the "+N waiting" chip over the line
+    lineNames: false,         // name pills over people waiting in line (false = only the person at the gate, + a gifter for a moment)
+    rosaBanner: false,        // Rosa: the big "SKIPPED THE QUEUE!" banner (false = the same one short pop as every gift)
+    comingIn: false,          // Rosa: the second "IS COMING IN!" banner
+    bigThanks: false,         // 100+ coin gifts: the big gold THANK YOU banner (false = the one short pop)
+    shareBanner: false,       // "@name shared the town!" strip
+    chips: { rush: false, rule: false, rose: false, skip: false, party: false },   // small dock chips (the HOST TEST chip always shows)
     rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
     promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
     giftBar: null,
-    goal: { enabled: true, label: '100 ROSES = TOWN PARTY', target: 100, icon: 'rose' },
+    goal: { enabled: false, label: '100 ROSES = TOWN PARTY', target: 100, icon: 'rose' },
   },
   // the gate card + captions (ceremony.js): card height, where the karaoke captions end (px from the top), their font
   // size, the message/avatar zoom moves, how long the passport stays big in the middle, rose petals on Rosa/VIP cards
-  ceremony: { cardHeight: 356, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true },
+  // speakerTags: the small "GATEKEEPER" / "GUEST" word in the caption's name pill (off = just the name)
+  ceremony: { cardHeight: 356, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true, speakerTags: false },
   // the 3D town extras (town.js): the jail at the back of the square, role signs over citizens, the launcher that
   // throws denied people out ('auto' alternates spring/cannon), Gus's stamp desk, gate fanfare lights, camera kick
   town: {
@@ -181,7 +198,8 @@ export function normalize(raw = {}) {
   if (['auto', 'ai', 'rules', 'mix'].includes(r.judge)) out.judge = r.judge;
   if (isObj(r.ai)) {
     const a = r.ai;
-    out.ai = { provider: a.provider === 'claude' ? 'claude' : (a.provider ? 'builtin' : undefined), voice: typeof a.voice === 'string' ? a.voice : undefined, rate: num(a.rate, undefined), pitch: num(a.pitch, undefined) };
+    out.ai = { provider: a.provider === 'claude' ? 'claude' : (a.provider ? 'builtin' : undefined), voice: typeof a.voice === 'string' ? a.voice : undefined, rate: num(a.rate, undefined), pitch: num(a.pitch, undefined),
+      maxWords: a.maxWords === undefined ? undefined : Math.max(6, Math.min(18, Math.round(num(a.maxWords, 12)))), giftLines: a.giftLines === undefined ? undefined : a.giftLines === true };
     if (a.guest === false || a.guest === true) out.ai.guest = { enabled: a.guest };
     else if (isObj(a.guest)) out.ai.guest = { enabled: a.guest.enabled, every: a.guest.every === undefined ? undefined : Math.max(2, Math.round(num(a.guest.every, 8))),
       voice: typeof a.guest.voice === 'string' ? a.guest.voice : undefined, rate: num(a.guest.rate, undefined), pitch: num(a.guest.pitch, undefined) };
@@ -194,6 +212,9 @@ export function normalize(raw = {}) {
       if (r.hud[k] !== undefined) out.hud[k] = num(r.hud[k], undefined);
     if (r.hud.giftBar !== undefined) out.hud.giftBar = Array.isArray(r.hud.giftBar) ? r.hud.giftBar.filter((x) => isObj(x) && x.gift) : null;
     if (r.hud.goal === false) out.hud.goal = { enabled: false };
+    if (r.hud.goal === true) out.hud.goal = { enabled: true };
+    if (r.hud.chips === false || r.hud.chips === true) out.hud.chips = Object.fromEntries(['rush', 'rule', 'rose', 'skip', 'party'].map((k) => [k, r.hud.chips]));
+    else if (r.hud.chips !== undefined && !isObj(r.hud.chips)) delete out.hud.chips;
     if (!['top-left', 'bottom-left', 'top-right', undefined].includes(out.hud.mentionCorner)) delete out.hud.mentionCorner;
     for (const k of Object.keys(out.hud)) if (k.startsWith('_')) delete out.hud[k];
   }
@@ -277,5 +298,22 @@ export function applyConfig(raw) {
   T.ruleHold = Math.max(0.6, num(T.ruleHold, 1.8)); T.checkBeat = Math.max(0, num(T.checkBeat, 0.8));
   T.rushAt = Math.max(1, num(T.rushAt, 6)); T.rushTypeMax = Math.max(0.5, num(T.rushTypeMax, 1.5));
   T.pairAt = Math.max(0, num(T.pairAt, 12)); T.tonightTurns = Math.max(0, Math.round(num(T.tonightTurns, 4)));
+  placeHud(cfg);
+  return cfg;
+}
+
+/**
+ * Automatic HUD placement (keys left null): with the top gift bar, counters and goal OFF the entry card sits right
+ * under TikTok's top bar (190 px) instead of under the bar (362 px); the gift pops go just under the card, the
+ * (optional) status line under the card too. Explicit numbers in config.json always win.
+ */
+export function placeHud(cfg) {
+  const H = cfg.hud = { ...(cfg.hud || {}) };      // a copy: never write into DEFAULTS.hud
+  const topStuff = H.showGiftBar === true || H.showCounters === true || H.goal?.enabled === true;
+  const cardH = num(cfg.ceremony?.cardHeight, 356);
+  if (!Number.isFinite(+H.cardTop) || H.cardTop === null || H.cardTop === '') H.cardTop = topStuff ? 362 : 190;
+  const under = +H.cardTop + cardH;
+  if (!Number.isFinite(+H.statusTop) || H.statusTop === null || H.statusTop === '') H.statusTop = under + 10;
+  if (!Number.isFinite(+H.mentionTop) || H.mentionTop === null || H.mentionTop === '') H.mentionTop = under + (H.showStatus === true ? 88 : 18);
   return cfg;
 }

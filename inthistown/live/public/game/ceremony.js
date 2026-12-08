@@ -635,7 +635,8 @@ export class Ceremony {
     if (who === 'viewer') pill.appendChild(avatarEl(o.avatarUrl, o.name));
     else pill.appendChild(iconEl(who === 'gus' ? 'star' : 'heart', 'badge')).style.cssText = 'width:56px;height:56px;margin-left:6px';
     pill.appendChild(h('b', '', who === 'viewer' ? at(o.name, 18) : cut(o.name || (who === 'gus' ? 'Gus' : 'Cousin'), 20)));
-    const tag = o.tag ?? (who === 'gus' ? 'GATEKEEPER' : who === 'guest' ? 'GUEST' : o.rosa ? 'ROSA' : '');
+    // the small word next to the name ('GATEKEEPER' / 'GUEST' / 'ROSA') only with ceremony.speakerTags (simple: off)
+    const tag = o.tag ?? (this.C.speakerTags !== true ? '' : who === 'gus' ? 'GATEKEEPER' : who === 'guest' ? 'GUEST' : o.rosa ? 'ROSA' : '');
     if (tag) pill.appendChild(h('span', 'tagw', tag));
     replay(pill, 'pop');
     // words → pages of at most 2 lines (measured with the real font and width). The whole page is on screen at once
@@ -653,6 +654,18 @@ export class Ceremony {
     };
     const chars = words.map((w) => graphemes(w).length + 1);
     let pages = [];
+    // a short line (<= 16 words) that needs 3+ lines at full size shrinks (to 62% at most) so the WHOLE sentence fits on one page (Gus's
+    // "In this town, …" answer is always read in one go); anything longer is paged as before
+    const baseSize = Number(this.C.captionSize) || 76;
+    cap.style.setProperty('--cap-size', baseSize + 'px');
+    if (words.length && words.length <= 16 && lineCount(0, words.length) > 2) {
+      let fit = false;
+      for (const k of [0.84, 0.72, 0.62]) {
+        cap.style.setProperty('--cap-size', Math.round(baseSize * k) + 'px');
+        if (lineCount(0, words.length) <= 2) { fit = true; break; }
+      }
+      if (!fit) cap.style.setProperty('--cap-size', baseSize + 'px');
+    }
     if (words.length) {
       const total0 = lineCount(0, words.length);
       for (let P = Math.max(1, Math.ceil(total0 / 2)); P <= words.length; P++) {

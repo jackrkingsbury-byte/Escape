@@ -170,7 +170,8 @@ function publicConfig() {
   const { controlPin, signApiKey, _readme, ai: aiCfg, ...rest } = CONFIG;
   // the overlay only gets Gus's voice + blurt settings; model, limits and anything credential-like stay here
   const a = aiCfg || {};
-  const ai = { provider: a.provider === 'claude' ? 'claude' : 'builtin', voice: a.voice, rate: a.rate, pitch: a.pitch, blurts: a.blurts };
+  const ai = { provider: a.provider === 'claude' ? 'claude' : 'builtin', voice: a.voice, rate: a.rate, pitch: a.pitch, blurts: a.blurts,
+    guest: a.guest, maxWords: a.maxWords, giftLines: a.giftLines };
   return { ...rest, ai, aiStatus: aiService.status(), pinRequired: !!controlPin, demoOnly: ARGS.demo };
 }
 

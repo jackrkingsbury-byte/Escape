@@ -244,13 +244,18 @@ export class Hud {
     set('--btop', H.bannerTop + 'px'); set('--lgtop', H.mentionTop + 'px');
     if (!this.enabled) r.style.display = 'none';
     (rootEl || document.body).appendChild(r);
+    // SIMPLE by default: the top gift bar, the counters / goal row and the status line only when switched on
+    // (config hud.showGiftBar / showCounters / goal.enabled / showStatus; the elements exist either way)
+    this.show = { bar: H.showGiftBar === true, counters: H.showCounters === true, goal: H.goal?.enabled === true, status: H.showStatus === true };
 
     // gift bar
     this.bar = h('div', 'hg-bar'); r.appendChild(this.bar);
+    if (!this.show.bar) this.bar.style.display = 'none';
     this.tiles = [];
     this.giftBar(Array.isArray(H.giftBar) && H.giftBar.length ? H.giftBar : DEFAULT_GIFT_BAR);
     // counters + goal
     const row = h('div', 'hc-row'); r.appendChild(row);
+    if (!this.show.counters && !this.show.goal) row.style.display = 'none';
     this.counters = {};
     for (const [key, cls, ico, label] of [['inLine', 'line', 'line', 'IN LINE'], ['citizens', 'cit', 'house', 'CITIZENS'], ['jailed', 'jail', 'jail', 'IN JAIL']]) {
       const c = h('div', 'hc ' + cls);
@@ -259,6 +264,7 @@ export class Hud {
       col.append(h('div', 'k', label), num);
       c.append(iconEl(ico), col);
       row.appendChild(c);
+      if (!this.show.counters) c.style.display = 'none';
       this.counters[key] = { el: c, num, val: 0 };
     }
     this.goalEl = h('div', 'hgoal');
@@ -287,7 +293,7 @@ export class Hud {
   update() { /* CSS-driven; kept for the shared contract */ }
   _sfx(n) { try { this.sound?.[n]?.(); } catch { /* optional */ } }
   /** the counter elements (Ceremony.setCounterTarget(hud.counterEl('citizens'))) */
-  counterEl(key = 'citizens') { return this.counters[key]?.el || null; }
+  counterEl(key = 'citizens') { return this.show.counters ? this.counters[key]?.el || null : null; }
 
   // ── gift bar ─────────────────────────────────────────────────────────────────────────────────────────────────────
   /** (re)build the pinned gift bar. items: [{ gift, icon?, coins?, label, sub?, big?, min?, max? }] (Rose + Rosa first, big) */
@@ -367,6 +373,7 @@ export class Hud {
   gate(p) {
     if (!p) { this.status.classList.remove('on'); this.commentPrompt(true); return; }
     this.commentPrompt(false);
+    if (!this.show.status) { this.status.classList.remove('on'); return; }
     const s = this.status; s.textContent = '';
     s.className = 'hs on' + (p.kind === 'rosa' ? ' rosa' : p.kind === 'vip' ? ' vip' : '');
     s.append(h('div', 'dot'), h('div', 'k', p.kind === 'rosa' ? 'ROSA · NOW AT THE GATE:' : p.label || 'NOW AT THE GATE:'), avatarEl(p.avatarUrl, p.name), h('div', 'n', at(p.name, 20)));
@@ -374,7 +381,7 @@ export class Hud {
   /** a free-text status line ("THE GATE IS PAUSED", "MASS APPROVAL!"); '' hides it */
   statusText(text, kind = '') {
     const s = this.status;
-    if (!text) { s.classList.remove('on'); return; }
+    if (!text || !this.show.status) { s.classList.remove('on'); return; }
     s.textContent = ''; s.className = 'hs on ' + kind; s.append(h('div', 'dot'), h('div', 'k', text));
   }
   /** the big animated "COMMENT WHY YOU SHOULD ENTER THE TOWN 👇" (shown while the gate is empty) */
@@ -408,7 +415,7 @@ export class Hud {
   /** small thank-you pop (1-99 coins) or a big gold banner with confetti (100+). Never more than 2 small ones visible. */
   thanks(o = {}) {
     const coins = Number(o.coins) || 0;
-    if (coins >= 100) return this._banner('thanks', o);
+    if (coins >= 100 && this.H.bigThanks === true) return this._banner('thanks', o);
     this._pop({ kind: 'thanks', key: `t|${o.name}|${normGiftName(o.gift)}`, o, dur: 2.2 });
     return Promise.resolve(true);
   }
@@ -466,9 +473,14 @@ export class Hud {
 
   // ── ROSA: SKIPPED THE QUEUE + is coming in! + PENDING card ───────────────────────────────────────────────────────
   /** full-width pink banner "@name / SKIPPED THE QUEUE!" with a petal burst. Queued; resolves when it has left. */
-  skipQueue(o = {}) { return this._banner('rosa', o); }
+  skipQueue(o = {}) {
+    if (this.H.rosaBanner === true) return this._banner('rosa', o);
+    // simple: the same one short pop as every gift ("@name sent a Rosa · SKIPS THE LINE!")
+    this._pop({ kind: 'gift', key: `${o.name}|rosa-skip`, o: { ...o, gift: o.gift || 'Rosa', icon: 'rosa', text: `${cut(o.gift || 'Rosa', 12)} · SKIPS THE LINE!` }, dur: Number(this.H.mentionSeconds) || 1.5 });
+    return wait(900).then(() => true);
+  }
   /** "@name IS COMING IN!" banner (the arrival). Resolves when it has left. */
-  comingIn(o = {}) { return this._banner('coming', o); }
+  comingIn(o = {}) { return this.H.comingIn === true ? this._banner('coming', o) : Promise.resolve(false); }
   /** Rosa in one call: SKIPPED THE QUEUE, then is coming in! */
   async rosa(o = {}) { const a = this.skipQueue(o); const b = this.comingIn(o); await a; return b; }
 

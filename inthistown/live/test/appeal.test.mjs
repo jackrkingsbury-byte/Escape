@@ -298,3 +298,50 @@ test('gate scheduler: the person who would be called next being mid-arrival hold
   assert.equal(gateCanCall({ queue: line('x'), clock: 10, current: {} }), false);
   assert.equal(gateCanCall({ queue: line('x'), clock: 10, giftHolds: true }), false);
 });
+
+// ── SIMPLE by default (the streamer: "the main things only") ───────────────────────────────────────────────────
+test('simple HUD: extra panels OFF by default (DEFAULTS + config.json), card moves up, all still switchable', async () => {
+  globalThis.location ||= { search: '' };
+  const { applyConfig, placeHud } = await import('../public/game/config.js');
+  const cfgJson = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'config.json'), 'utf8'));
+  for (const c of [applyConfig({}), applyConfig(cfgJson)]) {
+    const H = c.hud;
+    for (const k of ['showGiftBar', 'showCounters', 'showStatus', 'waitingChip', 'lineNames', 'rosaBanner', 'comingIn', 'bigThanks', 'shareBanner'])
+      assert.equal(H[k], false, `hud.${k} off by default`);
+    assert.equal(H.goal.enabled, false, 'community goal off');
+    for (const k of ['rush', 'rule', 'rose', 'skip', 'party']) assert.equal(H.chips[k], false, `chip ${k} off`);
+    assert.equal(c.ceremony.speakerTags, false);
+    assert.equal(c.ai.blurts.enabled, false, 'no blurts: one thing talking at a time');
+    assert.equal(c.ai.giftLines, false);
+    assert.equal(c.ai.maxWords, 12);
+    assert.equal(H.cardTop, 190, 'card sits right under TikTok\'s top bar');
+    assert.ok(H.mentionTop > H.cardTop + 356 && H.mentionTop < 700, 'gift pop just under the card');
+    assert.ok(H.enabled && c.ceremony.focusZoom !== false && c.tts.readComments, 'card, captions and read-out stay ON');
+  }
+  // switching extras back on (README "Turning extra panels back on")
+  const on = applyConfig({ hud: { showGiftBar: true, showCounters: true, goal: true, chips: true } });
+  assert.equal(on.hud.showGiftBar, true); assert.equal(on.hud.goal.enabled, true); assert.equal(on.hud.chips.rush, true);
+  assert.equal(on.hud.cardTop, 362, 'card goes back under the gift bar');
+  assert.equal(applyConfig({ hud: { cardTop: 250 } }).hud.cardTop, 250, 'an explicit cardTop wins');
+  assert.equal(placeHud({ hud: { cardTop: null }, ceremony: {} }).hud.cardTop, 190);
+});
+
+test('Gus: every built-in town line is ONE short "In this town, …" answer (<= 12 words)', () => {
+  const src = fs.readFileSync(path.join(HERE, '..', 'public', 'game', 'brain.js'), 'utf8');
+  const lines = [...src.matchAll(/'((?:\?\w+ )?In this town[^'\\]*(?:\\.[^'\\]*)*)'/g)].map((m) => m[1].replace(/\\'/g, "'").replace(/^\?\w+ /, ''));
+  assert.ok(lines.length > 100, 'found the templates');
+  for (const l of lines) {
+    const a = inThisTown(l.replace(/\{\w+\}/g, 'pizza'), { verdict: 'deny' });
+    assert.match(a, /^In this town, /, a);
+    assert.ok(words(a) <= 12, `${words(a)} words: ${a}`);
+  }
+  // long engine replies: first sentence kept when it fits, a single long sentence is never cut mid-thought
+  assert.equal(inThisTown('In this town, geese run the bakery. Also the mayor is a goose and he is very tall.'), 'In this town, geese run the bakery.');
+  for (const text of COMMENTS) for (let k = 0; k < 4; k++) {
+    const r = react({ text, name: 'Kayla' }, { rng: seq([0.1 * k, 0.37, 0.71, 0.93]) });
+    const a = inThisTown(r.reason || r.reaction, { verdict: r.verdict });
+    assert.match(a, /^In this town, /); assert.ok(words(a) <= 18, a);
+  }
+  const claude = fs.readFileSync(path.join(HERE, '..', 'ai', 'claude.js'), 'utf8');
+  assert.match(claude, /ALWAYS starts with "In this town"[^\n]*at most 12 words/, 'the AI prompt asks for one short line');
+});

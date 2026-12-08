@@ -149,18 +149,31 @@
   },
 
   "hud": {
-    "_readme": "Gift bar, counters, status line, Rose/Rosa pops (README 'HUD: gift bar, counters, Rose/Rosa pops'). Positions are px of the 1080x1920 stage. legend=false because the streamer shows his own coin panel. giftBar null = built-in Rose/Rosa-first bar.",
+    "_readme": "SIMPLE by default: the entry card, big captions, stamp and gift animations + one short gift pop. Every extra panel is here, OFF; set it to true to bring it back (README 'Turning extra panels back on'). Positions are px of the 1080x1920 stage; cardTop/mentionTop null = automatic (the card moves up under TikTok's top bar when the gift bar and counters are off). giftBar null = built-in Rose/Rosa-first bar.",
     "enabled": true,
     "safeRight": 140,
+    "cardTop": null,
+    "mentionTop": null,
     "mentionCorner": "top-left",
     "mentionSeconds": 1.5,
+    "showGiftBar": false,
+    "showCounters": false,
+    "showStatus": false,
+    "waitingChip": false,
+    "lineNames": false,
+    "rosaBanner": false,
+    "comingIn": false,
+    "bigThanks": false,
+    "shareBanner": false,
+    "chips": { "rush": false, "rule": false, "rose": false, "skip": false, "party": false },
     "legend": false,
     "giftBar": null,
-    "goal": { "enabled": true, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" }
+    "goal": { "enabled": false, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" }
   },
 
   "ceremony": {
-    "_readme": "The gate card + big captions (README 'Gate card, stamps & captions').",
+    "_readme": "The gate card + big captions (README 'Gate card, stamps & captions'). speakerTags: the small GATEKEEPER/GUEST word next to the speaker's name.",
+    "speakerTags": false,
     "captionBottom": 1330,
     "captionSize": 76,
     "focusZoom": true,
@@ -187,7 +200,7 @@
   "judge": "ai",
 
   "ai": {
-    "_readme": "Gus the gatekeeper (README 'AI reactions'). provider: \"builtin\" = free offline brain, \"claude\" = Anthropic API (sign in once with `ant auth login`, or put ANTHROPIC_API_KEY in live/.env, NEVER in this file). judge (above): auto | ai | rules | mix. Cheaper models: claude-sonnet-5-5 or claude-haiku-5-5.",
+    "_readme": "Gus the gatekeeper (README 'AI reactions'). provider: \"builtin\" = free offline brain, \"claude\" = Anthropic API (sign in once with `ant auth login`, or put ANTHROPIC_API_KEY in live/.env, NEVER in this file). judge (above): auto | ai | rules | mix. maxWords: Gus answers with ONE short \"In this town, ...\" line. giftLines: Gus's extra bubble about a gift. blurts: Gus reacting to chat between turns (off = one thing talking at a time). Cheaper models: claude-sonnet-5-5 or claude-haiku-5-5.",
     "provider": "builtin",
     "model": "claude-opus-5-5",
     "timeoutMs": 4000,
@@ -198,6 +211,8 @@
     "voice": "",
     "rate": 1.08,
     "pitch": 0.7,
+    "maxWords": 12,
+    "giftLines": false,
     "guest": {
       "_readme": "Cousin Dez, Gus's original cousin, sometimes answers instead ('Ina dis town...'): about 1 visitor in 'every', never twice in a row, never swears. enabled false = only Gus. voice = part of a voice name ('' = auto).",
       "enabled": true,
@@ -207,7 +222,7 @@
       "pitch": 1.2
     },
     "blurts": {
-      "enabled": true,
+      "enabled": false,
       "minGap": 10,
       "perUser": 60,
       "speak": true,

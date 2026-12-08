@@ -166,7 +166,7 @@ test('Gus: ai_react from the overlay gets one ai_reaction back (built-in brain);
   assert.equal(eventsTo(overlay).length, 0, 'a reaction is never a chat/gift event');
   // the browser config carries Gus's voice + status, never model limits or keys
   const pc = publicConfig();
-  assert.deepEqual(Object.keys(pc.ai).sort(), ['blurts', 'pitch', 'provider', 'rate', 'voice']);
+  assert.deepEqual(Object.keys(pc.ai).sort(), ['blurts', 'giftLines', 'guest', 'maxWords', 'pitch', 'provider', 'rate', 'voice']);
   assert.equal(pc.aiStatus.provider, 'builtin');
   assert.ok(!/sk-ant|apiKey|ANTHROPIC/i.test(JSON.stringify(pc)));
   assert.equal(currentStatus().ai.claudeReady, false);

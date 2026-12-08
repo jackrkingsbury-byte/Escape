@@ -194,35 +194,69 @@ wall on the right (`node test/polish_screens.mjs`, DEMO mode, 1080×1920):
 | ![Walk-in](docs/screens/polish/04_walkin_midstride.png) | ![Rosa](docs/screens/polish/05_rosa_arrival.png) | ![VIP](docs/screens/polish/06_vip_red_carpet.png) | ![Denied](docs/screens/polish/07_denied_launch.png) |
 | Walking up to the gate | Rosa arrival | VIP red carpet | DENIED: launched |
 
-### The gate card, big captions and the HUD (new look)
+### Simple by default: the talking, the answer, the gift moment
 
-Everything is big, bold and readable on a phone. Top to bottom (inside TikTok's safe area; nothing goes under the
-like/share buttons on the right):
+The screen shows **only the main things**, one at a time, so a viewer understands it in a second:
 
-- **Gift bar** pinned under TikTok's top bar: 🌹 **Rose +1** (move up one spot) and 🌷 **Rosa SKIP THE LINE** are the
-  two big tiles; ⭐ 50 **VIP**, 🫶 **Hand Heart PARTY**, 😎 Sunglasses **JAILBREAK**, 💸 Money Gun **MONEY RAIN** and
-  🌌 Galaxy **NUKE** are small (the Hand Heart tile names the gift). The tile pops when someone sends that gift.
-- **Counters**: IN LINE · CITIZENS · IN JAIL (numbers roll), and the community goal bar ("100 ROSES = TOWN PARTY").
-- **The entry card** for whoever is at the gate: their profile picture, name, **REASON FOR ENTRY:** (their comment,
-  typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*, the same every time for the same comment).
-  The stamp slams across it: ACCEPTED · DENIED · TOWN JAIL · K.O. · VIP · BAILED OUT. Accepted cards flip into a
-  **TOWN PASSPORT** with the big real avatar, sit in the middle for a moment, then fly into the Citizens counter.
-  A nuke gets one **MASS APPROVAL** sheet instead of ten cards.
-- **Status line**: "NOW AT THE GATE: @name". When nobody is at the gate, a big **COMMENT WHY YOU SHOULD ENTER THE TOWN 👇**.
-- **Captions**: whoever is talking (the viewer, Gus, or his guest cousin) gets a coloured name pill and huge
-  subtitles in the lower middle. The **whole line (up to 2 lines) is on screen at once** and the word being spoken
-  lights up yellow; a long line is split into even pages, so you never see a single lonely word. A finished line
-  fades a few seconds later so it never sits on top of the next banner. One speaker at a time.
-- **Rose**: a quick "@name +1 🌹" pop on the left. **Rosa**: a full-width pink "**@name SKIPPED THE QUEUE!**" banner, then
-  "**@name IS COMING IN!**", and a PENDING card on the right ("wants to become a <role>").
-- The **DEMO** badge sits just under the captions on the left, so it never hides a stamp or a banner.
+1. **The viewer talks.** Their **entry card** sits right under TikTok's top bar: profile picture, name,
+   **REASON FOR ENTRY:** (their comment, typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*).
+   Their comment is read out in their own voice, with **big captions** (the whole sentence, the spoken word lit up).
+2. **Gus answers.** Always one short line that starts with **"In this town…"** ("In this town, we don't do that."),
+   in his own voice and big captions. Then the **stamp** slams across the card (ACCEPTED · DENIED · TOWN JAIL ·
+   K.O. · VIP) and the outcome plays: confetti and a passport, the launcher, the jail.
+3. **Gifts = animations.** 🌹 Rose: you **hop forward** one place. 🌷 Rosa: you **sprint / drop in** to the front of
+   the line. ⭐ 50–99 coins: **red carpet** to the gate, guaranteed in. Bigger gifts: dance party, jailbreak, money
+   rain, nuke. Each gift gets **one short pop** on the left ("@name · Rose +1", "@name · Rosa · SKIPS THE LINE!").
+   (Gift prices: viewers already see them in TikTok's own gift panel.)
+4. **Nobody at the gate?** A big **COMMENT WHY YOU SHOULD ENTER THE TOWN 👇**.
+
+The **DEMO** badge always shows in test mode. Nothing covers the two characters' faces, and only one thing talks at a time
+(Gus doesn't blurt at chat between visits, and he has no extra gift speech bubble).
 
 | | | | |
 |---|---|---|---|
-| ![Comment prompt](docs/screens/appeal/ui_01_gate_empty_prompt.png) | ![Card](docs/screens/appeal/ui_03_card_reason_typed.png) | ![Stamp](docs/screens/appeal/ui_06_stamp_accepted.png) | ![Passport](docs/screens/appeal/ui_07_passport_big.png) |
-| Empty gate: comment prompt | The entry card, reason typed out | ACCEPTED stamp | The passport, big |
-| ![Rose](docs/screens/appeal/ui_02_rose_plus1_pops.png) | ![Rosa](docs/screens/appeal/ui_08_rosa_skipped_queue.png) | ![Coming in](docs/screens/appeal/ui_09_rosa_coming_in.png) | ![Jail](docs/screens/appeal/ui_11_jail_mugshot.png) |
-| Rose +1 pops | Rosa: SKIPPED THE QUEUE! | is coming in + PENDING card | TOWN JAIL mugshot |
+| ![Idle prompt](docs/screens/polish/simple_idle_prompt.png) | ![Viewer speaking](docs/screens/polish/simple_viewer_speaking.png) | ![Gus answers + stamp](docs/screens/polish/simple_gus_answer_stamp.png) | ![Rosa drop-in](docs/screens/polish/simple_rosa_dropin.png) |
+| Empty gate: comment prompt | The viewer talks (card + captions) | Gus answers "In this town…" + stamp | Rosa: drop-in at the front |
+
+(`node test/simple_screens.mjs` takes these four through the real server in DEMO mode.)
+
+### Turning extra panels back on
+
+Everything from the busier look is still there, just **off**. Set any of these to `true` in `config.json` →
+`"hud"` (or `"ceremony"` / `"ai"`), save, restart the server and refresh the overlay:
+
+| Key | Default | What it brings back |
+|---|---|---|
+| `hud.showGiftBar` | `false` | the pinned top **gift bar** (🌹 Rose +1 · 🌷 Rosa SKIP THE LINE · ⭐ 50 VIP · 🫶 Hand Heart PARTY · 😎 Sunglasses JAILBREAK · 💸 Money Gun MONEY RAIN · 🌌 Galaxy NUKE). `hud.giftBar` = your own tiles. |
+| `hud.showCounters` | `false` | the **IN LINE · CITIZENS · IN JAIL** counters (passports then fly into Citizens) |
+| `hud.goal.enabled` | `false` | the community goal bar ("100 ROSES = TOWN PARTY"; `"goal": true` works too) |
+| `hud.showStatus` | `false` | the "NOW AT THE GATE: @name" / "NEXT UP:" line under the card |
+| `hud.chips` | all `false` | the small chips: `rush` (⚡ RUSH HOUR · N waiting; rush pacing still runs without it), `rule` (TONIGHT'S RULE), `rose` (Rose #N tonight), `skip` (spam skipped), `party`. `"chips": true` = all on. The HOST TEST chip always shows. |
+| `hud.waitingChip` | `false` | the "+N waiting" chip over the line |
+| `hud.lineNames` | `false` | name pills over everyone in line and citizens walking in (off: only the person at the gate, plus a gifter for a moment) |
+| `hud.rosaBanner` | `false` | Rosa: the full-width pink "SKIPPED THE QUEUE!" banner instead of the short pop |
+| `hud.comingIn` | `false` | Rosa: the second "@name IS COMING IN!" banner |
+| `hud.bigThanks` | `false` | 100+ coin gifts: the big gold THANK YOU banner instead of the short pop |
+| `hud.shareBanner` | `false` | the "@name shared the town!" strip |
+| `ceremony.speakerTags` | `false` | the small GATEKEEPER / GUEST word in the caption's name pill |
+| `ai.blurts.enabled` | `false` | Gus reacting to stand-out chat comments between visits |
+| `ai.giftLines` | `false` | Gus's extra speech bubble about a gift ("A ROSE?! …fine") |
+| `ai.maxWords` | `12` | how long Gus's "In this town…" answer may be (6–18) |
+
+With the gift bar or the counters on, the card moves back down under them by itself (`hud.cardTop` `null` = automatic;
+a number = your own position in px of 1920).
+
+#### Reference: every HUD piece
+
+- **Gift bar** (off by default) pinned under TikTok's top bar: Rose and Rosa big, the rest small; a tile pops when its gift is sent.
+- **Counters** and the community **goal** bar (off by default).
+- **The entry card**: see above. Accepted cards flip into a **TOWN PASSPORT** with the big real avatar, sit in the middle for a
+  moment, then fly into the Citizens counter (or up and away when the counters are off). A nuke gets one **MASS APPROVAL** sheet.
+- **Captions**: a coloured name pill and huge subtitles in the lower middle. The **whole line (up to 2 lines) is on screen
+  at once** and the word being spoken lights up yellow; a short line that would need 3 lines shrinks a little so it fits on one
+  page (Gus's answer is always read in one go); longer lines are split into even pages, never a single lonely word.
+- **Rose**: a quick "@name +1 🌹" pop on the left. **Rosa**: one short pop (or, with `hud.rosaBanner`, the big pink banner).
+- The **DEMO** badge sits just under the captions on the left, so it never hides a stamp or a banner.
 
 Try every piece on its own (no LIVE, no 3D) at **http://127.0.0.1:8787/ui-test.html** (it loops through all of it;
 add `?frame=1` to shade the areas TikTok covers, `?speed=2` to go faster).
@@ -237,7 +271,7 @@ Settings in `config.json` (all optional):
 | `hud.mentionSeconds` | `1.5` | how long a +1 pop stays |
 | `hud.legend` | `false` | a side list of what each gift does (off: you show your own coin panel) |
 | `hud.giftBar` | `null` | your own gift bar: `[{ "gift": "Rose", "icon": "rose", "coins": 1, "label": "+1", "big": true }, …]` |
-| `hud.goal` | 100 Roses = town party | `{ "enabled", "label", "target", "icon" }` (only real gifts count while live) |
+| `hud.goal` | off · 100 Roses = town party | `{ "enabled", "label", "target", "icon" }` (only real gifts count while live) |
 | `hud.promptText` / `promptSub` | see config.js | the empty-gate prompt text |
 | `ceremony.captionBottom` / `captionSize` | `1330` / `76` | where the captions end (px from the top of 1920) and their size |
 | `ceremony.focusZoom` | `true` | the card zooms in on the message, then on the avatar |
@@ -487,7 +521,8 @@ Gus guards the gate. When a visitor walks up:
 5. then the verdict.
 
 **Gifts always win.** A 🌹 Rose means ACCEPTED, whatever Gus thought, and Gus reacts to the gift instead.
-Between visits he sometimes **blurts** at an especially funny chat comment (you can turn that off, see below).
+His answer is always **one short line starting with "In this town"** (`ai.maxWords`, default 12). Between visits he
+can **blurt** at an especially funny chat comment (off by default so only one thing talks at a time; see below).
 
 ### Two engines: free built-in brain, or Claude
 
@@ -587,7 +622,9 @@ estimates too; the **Usage** page in the Claude Console shows the real bill.
 | `ai.useClaudeInDemo` | `false` | Let DEMO mode use Claude (costs money). |
 | `ai.voice` | `""` | Part of a voice name for Gus. Empty: any voice that's different from the narrator's. |
 | `ai.rate` / `ai.pitch` | `1.08` / `0.7` | Gus's speaking speed and pitch (lower = deeper). |
-| `ai.blurts.enabled` | `true` | Gus reacts to stand-out chat comments between visits. `?blurts=0` on the overlay link turns them off. |
+| `ai.blurts.enabled` | `false` | Gus reacts to stand-out chat comments between visits (`?blurts=1` on the overlay link turns them on for a test). |
+| `ai.maxWords` | `12` | Gus's "In this town…" answer: one short punchy line (the first sentence is kept when it fits). |
+| `ai.giftLines` | `false` | Gus's extra speech bubble about a gift. |
 | `ai.blurts.minGap` | `10` | Seconds between two blurts. |
 | `ai.blurts.perUser` | `60` | Seconds before Gus blurts at the same viewer again. |
 | `ai.blurts.speak` | `true` | `false`: blurts are shown but not spoken. |
@@ -884,6 +921,7 @@ live/
   public/game/emotes.js     29 procedural emotes (IK, squash & stretch, faces, sounds), crown + sparkle trail, chat commands
   test/server.test.mjs  unit tests for the server's safety rules (npm test)
   test/polish_screens.mjs  head-height camera / walk-in / VIP / Rosa / deny screenshots (docs/screens/polish/)
+  test/simple_screens.mjs  the 4 simple-HUD screenshots (idle prompt, viewer speaking, Gus + stamp, Rosa drop-in)
   test/e2e_screens.mjs  end-to-end run in headless Chrome; writes docs/screens/*.png
   test/emote_lab.mjs    contact sheets of every emote + a smoothness check (developer tool)
   test/brain.test.mjs   built-in brain on 87 comments (PRINT=1 prints every line)

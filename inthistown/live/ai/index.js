@@ -193,8 +193,8 @@ export class ReactionService {
     if (req.kind === 'blurt') result = { ...result, verdict: 'none', reason: '' };
     if (req.kind === 'gate' && judge === 'rules') result = { ...result, verdict: 'none' };
     if (result.verdict === 'none') result.reason = '';
-    // every answer starts with "In this town" and stays short (<= 18 words), whatever the engine returned
-    else result = { ...result, reason: inThisTown(result.reason, { verdict: result.verdict }) };
+    // every answer starts with "In this town" and is one short punchy line (ai.maxWords, default 12), whatever the engine returned
+    else result = { ...result, reason: inThisTown(result.reason, { verdict: result.verdict, maxWords: Math.max(6, Math.min(18, Number(this.cfg?.maxWords) || 12)) }) };
 
     this.cache.set(ckey, { at: this.now(), result });
     if (this.cache.size > 300) this.cache.delete(this.cache.keys().next().value);

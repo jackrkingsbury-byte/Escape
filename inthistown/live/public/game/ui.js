@@ -213,7 +213,8 @@ export class UI {
     const q = this.el.queueMore;
     // only people NOT drawn are counted (fewer little names: a drawn visitor without a tag is still visible)
     const more = moreInfo ? moreInfo.count : 0;
-    if (moreInfo && moreInfo.at && more > 0) {
+    const H = this.cfg.hud || {}, simple = document.body.classList.contains('hud2');
+    if (moreInfo && moreInfo.at && more > 0 && (!simple || H.waitingChip !== false)) {
       const p = this.project(moreInfo.at, camera);
       const txt = `+${more} waiting`;
       if (q.textContent !== txt) { q.textContent = txt; q._w = 0; }
@@ -230,6 +231,9 @@ export class UI {
       if (!actor.ready || /\bhidden\b/.test(t.cls) || (citizen && !emote && now > t.showUntil)) { hide(t); continue; }
       // fewer little names: in the line only the next ~3 (and anyone just boosted by a gift / doing an emote) get a tag
       if (!citizen && !gate && !emote && t.rank >= 3 && now >= t.boostUntil) { hide(t); continue; }
+      // simple HUD (hud.lineNames false): no name pills on the line or resting citizens, only the person at the gate
+      // (and a gifter for a moment while their Rose / Rosa plays)
+      if (simple && H.lineNames === false && !gate && now >= t.boostUntil) { hide(t); continue; }
       const p = this.project(actor.headWorld(_p, 0.18), camera);
       if (p.behind || p.x < -100 || p.x > W + 100 || p.y < -50 || p.y > H + 50) { hide(t); continue; }
       if (!t.shown) { t.el.style.display = ''; t.shown = true; }
@@ -326,6 +330,7 @@ export class UI {
   /** persistent chip in the dock ('host' | 'party' | 'rule'); text null/'' removes it */
   chip(id, text, cls = '') {
     let e = this.chipEls.get(id);
+    if (this.cfg.hud?.chips?.[id] === false) text = null;     // switched off in config (hud.chips); 'host' always shows
     if (!text) { if (e) { e.remove(); this.chipEls.delete(id); } return; }
     if (!e) { e = document.createElement('div'); this.el.chips.appendChild(e); this.chipEls.set(id, e); }
     e.className = `chip ${id} ${cls}`.trim();

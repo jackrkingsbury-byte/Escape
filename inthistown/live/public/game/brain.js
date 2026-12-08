@@ -146,7 +146,7 @@ const L = {
     '@suspicious {name} walks up, says hi, keeps eye contact. Bold strategy. I respect it.',
     '@laughing Oh hey {name}! Sorry, I only have two greetings and I already used both on the pigeons.',
     'Hey {name}! Welcome to the gate. Please keep your arms inside the vibe at all times.',
-  ], accepts: ['In this town a good "hello" opens doors. Literally this one.', 'In this town we let in people who say hi to the guard.'],
+  ], accepts: ['In this town a good "hello" opens doors. Literally this one.', 'In this town we let in people who say hi.'],
   denies: ['In this town "hi" is a start. It is not a password.', 'In this town we need more than a hello. Bring a sandwich next time.'] },
 
   question: { mood: 'confused', accept: 0.5, lines: [
@@ -203,7 +203,7 @@ const L = {
     '@impressed {name} pressed the emoji button {count} times. That\'s dedication. Or a stuck thumb.',
     '@shocked I blinked and {name} filled my whole screen with {emoji}. The gate is impressed and afraid.',
   ], accepts: ['In this town we accept anyone who throws an emoji parade.'],
-  denies: ['In this town emoji spam gets you a nap in the slow lane.', 'In this town {count} emojis is {count} too many.'] },
+  denies: ['In this town emoji spam gets you the slow lane.', 'In this town {count} emojis is {count} too many.'] },
 
   gibberish: { mood: 'confused', accept: 0.3, doubleTake: true, lines: [
     '"{quote}"... {name}, did your cat walk across the keyboard? Tell the cat hi.',
@@ -247,7 +247,7 @@ const L = {
     'That\'s going on the gate\'s official list of mean comments. It\'s a short list. You\'re on top, {name}.',
     'I\'m not mad, {name}. I\'m just disappointed. And a little bit mad.',
   ], accepts: ['In this town we forgive. Barely. Get in before I change my mind.'],
-  denies: ['In this town we don\'t accept people who are mean to the guard.', 'In this town the gate remembers. And the gate holds grudges.'] },
+  denies: ['In this town we don\'t do mean. DENIED!', 'In this town the gate remembers. And the gate holds grudges.'] },
 
   hate: { mood: 'disgusted', accept: 0.3, lines: [
     '"{quote}"? {name}, that\'s the grumpiest thing I\'ve read since the mayor\'s speech.',
@@ -268,7 +268,7 @@ const L = {
     'In my professional gatekeeper opinion, {food} is a solid life choice, {name}.',
     '@laughing Anybody who talks about {food} at a gate is clearly a visionary. Respect, {name}.',
   ], accepts: ['In this town anyone who talks about {food} is family.', 'In this town {food} is basically a passport.'],
-  denies: ['In this town we don\'t accept people who mention {food} and don\'t share.', 'In this town you can\'t bring {food} without enough for the guard.'] },
+  denies: ['In this town {food} must be shared. You didn\'t.', 'In this town you can\'t bring {food} without enough for the guard.'] },
 
   weirdFood: { mood: 'disgusted', accept: 0.15, doubleTake: true, lines: [
     '?pineapple Pineapple on pizza? {name}, the gate just locked itself. On purpose.',
@@ -302,7 +302,7 @@ const L = {
     '@confused Somebody translate "{slang}" for me. The pigeons are laughing and I don\'t get it.',
     '@suspicious {name}, say "{slang}" one more time and I\'m going full sigma and just staring at you.',
   ], accepts: ['In this town {slang} is an official language now. Apparently.', 'In this town we let in people with maximum aura.'],
-  denies: ['In this town we don\'t accept people who say "{slang}" to the guard.', 'In this town your aura needs a recharge first.'] },
+  denies: ['In this town we don\'t say "{slang}" to the guard.', 'In this town your aura needs a recharge first.'] },
 
   sixSeven: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
     'SIX SEVEN?! {name}, my hands are doing the thing. Make it stop.',
@@ -367,7 +367,7 @@ const L = {
     'New here, {name}? Type in chat, wait in line, survive my judgement. Easy. Mostly.',
     '@love This, {name}, is the most important gate on the whole internet. ...Top five, at least.',
   ], accepts: ['In this town newcomers get a warm welcome. And a cold stamp.'],
-  denies: ['In this town you have to watch one round before you get in. House rules.'] },
+  denies: ['In this town you watch one round first. House rules.'] },
 
   gkMention: { mood: 'impressed', accept: 0.6, lines: [
     '{name} knows my name! Somebody call the newspaper. Gus is famous.',
@@ -394,7 +394,7 @@ const L = {
     '{name}, the gate is officially sending you good vibes. It\'s bad at it, but it\'s trying.',
     'Sending you one free smile from Gus, {name}. Non-refundable. Valid forever.',
     '@angry Sad? At MY gate? Not on my watch, {name}. Here, look at my mustache wiggle.',
-  ], accepts: ['In this town nobody waits outside sad. Come in.'], denies: ['In this town you get a hug first and a ticket next round.'] },
+  ], accepts: ['In this town nobody waits outside sad. Come in.'], denies: ['In this town you get a hug first. Ticket next round.'] },
 
   weird: { mood: 'shocked', accept: 0.5, doubleTake: true, lines: [
     'Wait, what? {name}, did you just say {word}? At my gate? Out loud?',
@@ -404,7 +404,7 @@ const L = {
     '@laughing That\'s the weirdest thing I\'ve heard since the pigeon asked for a library card.',
     '@confused {name}, you\'re either a genius or a very confused banana. Possibly both.',
   ], accepts: ['In this town weird is welcome. Extremely welcome.', 'In this town anyone who mentions {word} gets the special lane.'],
-  denies: ['In this town we don\'t accept people who bring up {word} at the gate.', 'In this town that was one weird too many.'] },
+  denies: ['In this town we don\'t bring up {word} at the gate.', 'In this town that was one weird too many.'] },
 
   numbers: { mood: 'confused', accept: 0.5, lines: [
     '{num}? Is that your score? Your age? Your lucky number? Talk to me, {name}.',
@@ -423,7 +423,7 @@ const L = {
     '@confused No speech, {name}? Nothing prepared? Fine, I\'ll judge your vibe. Your vibe is... loading.',
     '{name}, you didn\'t say anything. That\'s the most powerful move at this gate.',
   ], accepts: ['In this town quiet people get in. Shh.', 'In this town {name} is a perfectly good password.'],
-  denies: ['In this town you have to say at least one word to the guard.', 'In this town silence is golden, but the gate is not.'] },
+  denies: ['In this town you have to say one word to the guard.', 'In this town silence is golden, but the gate is not.'] },
 
   dot: { mood: 'confused', accept: 0.4, lines: [
     '{name} sent... a dot. Just punctuation. I\'ve never felt so seen and so confused.',
@@ -441,7 +441,7 @@ const L = {
     '"{quote}"... I\'ll be thinking about that one all shift, {name}.',
     '@laughing Short and sweet, {name}. Like me. Well. Like my patience.',
     '@impressed Wow, {name}. "{quote}." Poetry. Somebody put that on a mug.',
-  ], accepts: ['In this town we like people who keep it short.'], denies: ['In this town you need more than one word to get past Gus.'] },
+  ], accepts: ['In this town we like people who keep it short.'], denies: ['In this town one word won\'t get you past Gus.'] },
 
   generic: { mood: 'suspicious', accept: 0.5, lines: [
     '{name} said "{quote}". Twelve years at this gate and I\'ve never heard that. Until today.',
@@ -453,7 +453,7 @@ const L = {
     '@love The way you said "{word}"... {name}, I felt that. Not sure what I felt, but I felt it.',
     '@impressed I\'ve heard a lot at this gate, {name}, but "{quote}" is a new one. Respect.',
   ], accepts: ['In this town "{word}" is basically the password.', 'In this town the gatekeeper\'s mustache said yes.'],
-  denies: ['In this town we don\'t let in people who say "{word}" at the gate.', 'In this town the gatekeeper\'s mustache twitched. That\'s a no.'] },
+  denies: ['In this town we don\'t say "{word}" at the gate.', 'In this town the gatekeeper\'s mustache twitched. That\'s a no.'] },
 
   // ── the series catchphrase ──
   huss: { mood: 'impressed', accept: 0.85, lines: [
@@ -465,7 +465,7 @@ const L = {
     '@laughing HUSS HUSS, {name}! I am not allowed to dance on duty. I am dancing a little.',
     '@suspicious You can\'t just say HUSS at me, {name}. ...HUSS! HUSS! Okay, now we\'re even.',
   ], accepts: ['In this town HUSS is the password. You said the password.', 'In this town a good HUSS opens every gate.'],
-  denies: ['In this town your HUSS needs more stomp. Practice and come back.', 'In this town you HUSS with your whole chest or not at all.'] },
+  denies: ['In this town your HUSS needs more stomp. Practice and come back.', 'In this town you HUSS with your whole chest.'] },
 
   // ── one-letter verdicts from chat: W, L, GG ──
   winLoss: { mood: 'suspicious', accept: 0.6, lines: [
@@ -552,7 +552,7 @@ const L = {
     '@impressed Noted, {name}! You\'re in my good-people notebook. It had three names. Now four.',
     'Great to have you here, {name}. Grab a spot in line. The line is the best part. That\'s a lie.',
   ], accepts: ['In this town everybody gets a fair shot. Yours hit.', 'In this town friendly faces get in.'],
-  denies: ['In this town the gate says "not yet" to everyone at least once.', 'In this town the gate is grumpy today. Try again next round.'] },
+  denies: ['In this town the gate says "not yet" at least once.', 'In this town the gate is grumpy today. Try again next round.'] },
 
   // "I'm the mayor" / "I am a wizard": a job or title claim (whitelisted titles only, never identity words)
   claim: { mood: 'suspicious', accept: 0.55, lines: [
@@ -987,7 +987,7 @@ export function giftReaction({ gift = '', name = '', effect = '' } = {}, opts = 
 
 // ════════════════════════════ "In this town…" answers + the occasional guest gatekeeper ════════════════════════════
 // The streamer's rule: the viewer's comment is read FIRST, then Gus answers, and his answer ALWAYS starts with
-// "In this town…", says why, and is short (<= ~18 words). inThisTown() enforces that on any line (builtin, Claude or a
+// "In this town…", says why, and is short (one punchy sentence, ~12 words). inThisTown() enforces that on any line (builtin, Claude or a
 // fallback). Gus's cousin COUSIN DEZ (our own character) sometimes answers instead, in a warm Caribbean-patois-flavoured
 // line that always starts "Ina dis town…". Family-friendly, never mocking, no swear words.
 
@@ -1010,14 +1010,27 @@ export function shortWords(text, maxWords = 18) {
  * Make any reply a proper town answer: starts with "In this town, " (guest: "Ina dis town, "), <= maxWords words,
  * passes the output filter (else a safe canned reason). verdict decides the fallback.
  */
-export function inThisTown(text, { guest = false, verdict = 'deny', maxWords = 18 } = {}) {
+export function inThisTown(text, { guest = false, verdict = 'deny', maxWords = 12 } = {}) {
   let body = String(text || '').replace(PREFIX, '').trim();
   if (!body || !checkOutput(body).ok || hasProfanity(body) || MEAN.test(body)) body = String(cannedReason(verdict === 'accept' ? 'accept' : 'deny')).replace(PREFIX, '').trim();
   body = body.replace(/^[,.…\s]+/, '');
   const lead = guest ? 'Ina dis town, ' : 'In this town, ';
   body = body.charAt(0).toLowerCase() + body.slice(1);
   if (/^(i|i'm|i'll|gus)\b/i.test(body)) body = body.charAt(0).toUpperCase() + body.slice(1);   // keep "I" capital
-  return shortWords(lead + body, maxWords);
+  return punchy(lead + body, maxWords);
+}
+
+/**
+ * Short and punchy: a line over `maxWords` keeps just its first sentence when that is a real one (5+ words, fits);
+ * one long sentence is never cut mid-thought below 18 words (shortWords' hard cap).
+ */
+export function punchy(text, maxWords = 12) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  const count = (x) => x.split(' ').filter(Boolean).length;
+  if (count(t) <= maxWords) return t;
+  const m = t.match(/^(.+?[.!?])(?=\s|$)/);
+  if (m && count(m[1]) <= maxWords && count(m[1]) >= 5) return m[1];
+  return shortWords(t, Math.max(maxWords, 18));
 }
 
 const GUEST_LINES = {

@@ -225,6 +225,7 @@ export class Game {
     if (!this.pendingShares.length) return;
     const names = [...new Set(this.pendingShares)]; this.pendingShares = [];
     this.lastShareBanner = this.clock;
+    if (this.hud && this.cfg.hud?.shareBanner === false) return;
     this.ui.banner('share', `${names.slice(0, 2).join(' & ')}${names.length > 2 ? ` +${names.length - 2}` : ''} shared the town! 📣`, '', { dur: 2.6 });
   }
 
@@ -938,11 +939,11 @@ export class Game {
     const guest = !T.override && !vip && !quick && !brisk && this.isGuestTurn();
     T.guest = guest;
     let answer;
-    if (T.override) answer = inThisTown(base === 'accept' ? 'the host decides, and the host says YES!' : 'the host decides, and the host says NO!', { verdict: base });
-    else if (vip) answer = inThisTown(`a gift like that is a golden ticket. Welcome, ${v.display}!`, { verdict: 'accept' });
+    if (T.override) answer = inThisTown(base === 'accept' ? 'the host decides, and the host says YES!' : 'the host decides, and the host says NO!', { verdict: base, maxWords: this.gusWords() });
+    else if (vip) answer = inThisTown(`a gift like that is a golden ticket. Welcome, ${v.display}!`, { verdict: 'accept', maxWords: this.gusWords() });
     else if (guest) answer = guestLine(outcome, { extra: this.guestCfg.lines });
-    else if (rosa && (!useGus || gus.verdict !== 'accept')) answer = inThisTown('a Rosa opens every door. Come on in!', { verdict: 'accept' });
-    else answer = inThisTown(useGus ? (gus.reason || gus.reaction) : pick ? pick.text : (gus?.reaction || ''), { verdict: outcome === 'accept' ? 'accept' : 'deny' });
+    else if (rosa && (!useGus || gus.verdict !== 'accept')) answer = inThisTown('a Rosa opens every door. Come on in!', { verdict: 'accept', maxWords: this.gusWords() });
+    else answer = inThisTown(useGus ? (gus.reason || gus.reaction) : pick ? pick.text : (gus?.reaction || ''), { verdict: outcome === 'accept' ? 'accept' : 'deny', maxWords: this.gusWords() });
     T.ruleText = answer;
     if (!T.decided || T.override) {
       T.phase = 'react'; T.gus = gus ? { mood: gus.mood, engine: gus.engine } : null; this.broadcast(true);
@@ -978,6 +979,9 @@ export class Game {
     } catch (e) { console.error('[overlay] verdict animation failed', e); if (T.actor && !T.actor.dead && v.state === 'gate') { v.state = 'denied'; this.removeActor(v); } }
     return this.endTurn(T, out === 'accept' ? 'accepted' : 'denied');
   }
+
+  /** Gus's answer length: one short punchy "In this town, …" line (config ai.maxWords, default 12) */
+  gusWords() { return Math.max(6, Math.min(18, Number(this.cfg.ai?.maxWords) || 12)); }
 
   /** the guest gatekeeper pops in: Gus swaps his blue cap for the cousin's green-gold one (and back) */
   guestSwap(on) {
@@ -1230,7 +1234,7 @@ export class Game {
     this.ui.showRule(`${v.display} has a VIP PASS!`, '★ VIP ★');
     this.ui.showWhy('vip', v.lastGift ? `Thank you for the ${v.lastGift}! 🎁` : 'Thank you for the gift! 🎁');
     // gifts override the vibe check; Gus's gift line comes after the ACCEPTED stamp has cleared
-    if (v.lastGift) this.wait(1.8).then(() => { if (this.current === T) this.gk.giftLine(v, v.lastGift, 'vip'); });
+    if (v.lastGift && this.cfg.ai?.giftLines) this.wait(1.8).then(() => { if (this.current === T) this.gk.giftLine(v, v.lastGift, 'vip'); });
     const partnerDone = T.partner ? this.partnerVerdict(T, true) : null;   // a VIP's partner tags along (lucky!)
     await this.accepted(T, { vip: true, sayName });
     if (partnerDone) await Promise.race([partnerDone, this.wait(4)]);

@@ -585,7 +585,7 @@ export class GiftDirector {
     if (variant === 'lantern') this.heartLantern(a);
     // Gus reacts to the gift instead of judging ("A ROSE?! …fine, get in"). Real gifts only, never the HOST test.
     // (it waits for the ACCEPTED stamp to clear, so the stamp never covers his line)
-    if (!job.host && G.gk) this.wait(1.8 * k).then(() => G.gk.giftLine(v, job.gift || 'Rose', 'accept'));
+    if (!job.host && G.gk && G.cfg.ai?.giftLines) this.wait(1.8 * k).then(() => G.gk.giftLine(v, job.gift || 'Rose', 'accept'));
     G.ui.stamp('vip', 'ACCEPTED'); this.wait(1.7 * k).then(() => G.ui.stampOut());
     this.cam.shake(0.35); this.cam.punch(V(0, 1.4, -3.4), 0.16, 0.6 * k);
     G.sound.stamp(); G.sound.hussTriplet(); G.ui.hussWords();
