@@ -8,12 +8,62 @@ import { SpeechQueue } from './speechqueue.js';
 
 const HUSS_URLS = ['/audio/sfx/huss_1.wav', '/audio/sfx/huss_2.wav', '/audio/sfx/huss_3.wav'];
 
+/**
+ * Sound defaults (config.json "sound"; every key optional). CALM by default — the streamer: "some of the sound effects
+ * are too much, like HUSS HUSS HUSS", "they shouldn't all be on top of each other":
+ *   volume      master volume (sound effects AND the Windows voice clips)
+ *   sfx         false = no sound effects at all (HUSS included)
+ *   sfxVolume   loudness of the sound effects under the master (0..1, default 0.45: quieter than the voices)
+ *   huss        the real HUSS sample on ACCEPTED (false = never)
+ *   hussEvery   at most one HUSS every this many seconds (default 20); never stacked or repeated in a burst
+ *   hussStyle   'one' (default: ONE short "huss") | 'triplet' (the old HUSS! HUSS! HUSS!, still rate-limited)
+ *   hussVolume  loudness of the HUSS (0..1, default 0.7)
+ *   duck        while anyone speaks, sound effects play at this share of their volume (default 0.2)
+ *   repeatGap   the same sound effect at most once per this many seconds (default 2)
+ *   minGap      any two sound effects at least this many seconds apart (default 0.6; a stamp / HUSS may cut in)
+ *   stingerWait a stamp / HUSS waits up to this many seconds for the voice to finish, else it is skipped (default 4)
+ *   emoteSfx    the emotes' little sounds (false by default: the dance moves are silent)
+ *   keyClicks   key clicks while a comment types out (false by default)
+ * Big gift moments (Rosa, VIP, party, jailbreak, money rain, nuke) play ONE sound each: they open a "moment" (see
+ * moment()) that keeps every other effect quiet while it runs.
+ */
+export const SOUND_DEFAULTS = {
+  volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7,
+  duck: 0.2, repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false,
+};
+/** the sound effects that may interrupt the "one at a time" spacing (the gate's verdict) but never a voice */
+const STINGERS = new Set(['stamp']);
+/** named effects on Sound that go through the gate (cue()) */
+const SOUND_CUES = ['ding', 'pop', 'boing', 'buzzer', 'whoosh', 'creak', 'thud', 'stamp', 'drumroll', 'fanfare', 'chime', 'partyBeat'];
+
+/** a hook for tests / the sound timeline tool: window.__ittAudioHook(event) gets every speech and sound event */
+export function audioLog(ev) {
+  try { const h = globalThis.__ittAudioHook; if (typeof h === 'function') h({ t: Math.round(performance.now()) / 1000, ...ev }); } catch { /* never breaks audio */ }
+}
+
 export class Sound {
-  constructor(cfg) {
+  /** opts.now: seconds clock (tests); default performance.now() */
+  constructor(cfg, { now = null } = {}) {
     this.cfg = cfg;
-    this.ctx = null; this.master = null; this.huss = [];
+    this.ctx = null; this.master = null; this.sfxBus = null; this.huss = [];
     this.muted = false;
+    this.now = now || (() => performance.now() / 1000);
+    this.speaking = false;
+    this.lastCue = new Map(); this.lastAny = -Infinity; this.lastHuss = -Infinity; this.hussIdx = 0;
+    this.momentUntil = -Infinity; this.momentName = ''; this._bypass = 0;
+    this.voiceSrc = null;
+    this.stats = { played: 0, suppressed: 0, huss: 0, hussSkipped: 0 };
+    // every named effect goes through cue(): spacing, repeats, moments, ducking, stingers wait for the voice
+    for (const name of SOUND_CUES) {
+      const orig = this[name].bind(this);
+      this[name] = (...a) => this.cue(name, () => orig(...a), { sting: STINGERS.has(name), prio: STINGERS.has(name) });
+    }
   }
+  /** the effective sound settings (config.json "sound" over SOUND_DEFAULTS) */
+  get S() { return { ...SOUND_DEFAULTS, ...(this.cfg.sound || {}) }; }
+  get sfxOn() { return this.S.sfx !== false; }
+  /** where sound effects go (the ducked effects bus; the master before init) */
+  get sfxOut() { return this.sfxBus || this.master; }
   /** create the AudioContext and preload the HUSS takes. Safe to call many times. */
   async init() {
     if (this.ctx) return;
@@ -21,59 +71,151 @@ export class Sound {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = this.cfg.sound.volume ?? 0.9;
+    this.master.gain.value = this.S.volume ?? 0.9;
     this.master.connect(this.ctx.destination);
+    this.sfxBus = this.ctx.createGain();
+    this.sfxBus.gain.value = this._sfxLevel();
+    this.sfxBus.connect(this.master);
     this.huss = await Promise.all(HUSS_URLS.map(async (u) => {
       try { const b = await (await fetch(u)).arrayBuffer(); return await this.ctx.decodeAudioData(b); } catch { return null; }
     }));
   }
+  _sfxLevel() { const S = this.S; return Math.max(0, Math.min(1, Number(S.sfxVolume ?? 0.45))) * (this.speaking ? Math.max(0, Math.min(1, Number(S.duck ?? 0.2))) : 1); }
+  /** the speech queue tells us when a voice starts / stops: effects duck under it */
+  setSpeaking(on) {
+    on = !!on;
+    if (on === this.speaking) return;
+    this.speaking = on;
+    if (this.sfxBus && this.ctx) {
+      const g = this.sfxBus.gain, t = this.ctx.currentTime;
+      try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(this._sfxLevel(), t + (on ? 0.08 : 0.35)); } catch { g.value = this._sfxLevel(); }
+    }
+    audioLog({ type: on ? 'duck-on' : 'duck-off' });
+  }
   get blocked() { return !!this.ctx && this.ctx.state === 'suspended'; }
   /** WAV/MP3 bytes → AudioBuffer (null on failure) */
   async decode(bytes) { if (!this.ctx || !bytes) return null; try { return await this.ctx.decodeAudioData(bytes); } catch { return null; } }
-  /** play a narrator clip through the same output as the sound effects (so OBS captures it). Returns the source. */
+  /** play a narrator clip through the same output as the sound effects (so OBS captures it). Returns the source.
+   *  Only ONE voice clip plays at a time: a clip still playing is stopped first (two voices never overlap). */
   playVoice(buf, gain = 1, onEnd = null, rate = 1) {
     if (!this.ctx || !buf) { onEnd && onEnd(); return null; }
+    this.stopVoice();
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    s.connect(g).connect(this.master); s.onended = () => onEnd && onEnd();
+    s.connect(g).connect(this.master);
+    s.onended = () => { if (this.voiceSrc === s) this.voiceSrc = null; onEnd && onEnd(); };
+    this.voiceSrc = s;
     s.start();
     return s;
   }
+  stopVoice() { const v = this.voiceSrc; this.voiceSrc = null; if (v) { try { v.onended = null; v.stop(); } catch { /* already done */ } } }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
-  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : (this.cfg.sound.volume ?? 0.9); }
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : (this.S.volume ?? 0.9); }
 
-  _buf(buf, when = 0, gain = 1, rate = 1) {
+  // ── the gate every sound effect goes through ──
+  /**
+   * Play the named effect `name` (fn makes the sound) if the calm rules allow it:
+   *   sfx off → never · inside a big gift moment → only its signature (or a prio cue) · the same effect again within
+   *   repeatGap → skipped · another effect less than minGap ago → skipped (prio cues may cut in) · sting (stamp):
+   *   waits for the voice to finish (stingerWait), skipped if it is still talking.
+   * Everything else plays ducked while someone speaks. Returns true when it played (or was scheduled after speech).
+   */
+  cue(name, fn, { prio = false, sting = false } = {}) {
+    const S = this.S, t = this.now();
+    const skip = (why) => { this.stats.suppressed++; audioLog({ type: 'sfx-skip', name, why }); return false; };
+    if (!this.sfxOn) return skip('sfx-off');
+    const bypass = this._bypass > 0;
+    if (!bypass && !prio && t < this.momentUntil) return skip('moment:' + this.momentName);
+    if (!bypass && t - (this.lastCue.get(name) ?? -Infinity) < Number(S.repeatGap ?? 2)) return skip('repeat');
+    if (!bypass && !prio && t - this.lastAny < Number(S.minGap ?? 0.6)) return skip('crowded');
+    if (sting && this.speaking) return this._afterSpeech(name, fn);
+    return this._play(name, fn);
+  }
+  _play(name, fn) {
+    const t = this.now();
+    this.lastCue.set(name, t); this.lastAny = t; this.stats.played++;
+    audioLog({ type: 'sfx', name, ducked: this.speaking });
+    try { fn(); } catch { /* audio not ready */ }
+    return true;
+  }
+  /** a stinger (stamp / HUSS) waits for the voice to finish — it never lands on top of a voice */
+  _afterSpeech(name, fn, wait = Number(this.S.stingerWait ?? 4)) {
+    const until = this.now() + Math.max(0, wait);
+    this.lastCue.set(name, this.now());     // no second copy while this one waits
+    audioLog({ type: 'sfx-wait', name });
+    const poll = () => {
+      if (!this.speaking) return this._play(name, fn);
+      if (this.now() >= until) { this.stats.suppressed++; audioLog({ type: 'sfx-skip', name, why: 'voice-still-talking' }); return; }
+      setTimeout(poll, 60);
+    };
+    setTimeout(poll, 60);
+    return true;
+  }
+  /**
+   * A big gift moment: for `sec` seconds only its signature sound plays (`signature` is played now, if given; or call
+   * signature() later, e.g. the nuke's BOOM). The gate's stamp may still cut in.
+   */
+  moment(label, sec, signature = null) {
+    this.momentUntil = Math.max(this.momentUntil, this.now() + Math.max(0, Number(sec) || 0));
+    this.momentName = String(label || 'moment');
+    audioLog({ type: 'moment', name: this.momentName, sec: Number(sec) || 0 });
+    if (signature) this.signature(this.momentName, signature);
+  }
+  /** play `fn` as the current moment's ONE sound (it may contain any named effects) */
+  signature(label, fn) {
+    if (!this.sfxOn) return false;
+    this._bypass++;
+    try { audioLog({ type: 'signature', name: String(label || '') }); fn(); } catch { /* audio optional */ } finally { this._bypass--; }
+    return true;
+  }
+
+  _buf(buf, when = 0, gain = 1, rate = 1, dest = null) {
     if (!this.ctx || !buf) return;
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    s.connect(g).connect(this.master); s.start(this.ctx.currentTime + when);
+    s.connect(g).connect(dest || this.sfxOut); s.start(this.ctx.currentTime + when);
   }
-  /** the meme triplet: HUSS! HUSS! HUSS! at 0, .21, .40 s (the reference rhythm from build_audio.py) */
-  hussTriplet(pitch = 1) {
-    if (!this.cfg.sound.huss) return;
-    [0, 0.21, 0.40].forEach((t, i) => this._buf(this.huss[i % 3], t, 1.0, pitch * [1, 1.02, 0.98][i]));
+  /**
+   * HUSS — at most ONE every `hussEvery` seconds (20 by default), never stacked: a call inside that window is skipped.
+   * Plays one short take (hussStyle 'one') or the old triplet ('triplet'). Waits for a voice to finish (never on top
+   * of speech). Returns true when it played (or will, right after the voice).
+   */
+  huss(pitch = 1) {
+    const S = this.S, t = this.now();
+    if (!this.sfxOn || S.huss === false) { audioLog({ type: 'sfx-skip', name: 'huss', why: 'off' }); return false; }
+    if (t - this.lastHuss < Math.max(0, Number(S.hussEvery ?? 20))) { this.stats.hussSkipped++; audioLog({ type: 'sfx-skip', name: 'huss', why: 'rate' }); return false; }
+    this.lastHuss = t; this.stats.huss++;
+    const vol = Math.max(0, Math.min(1, Number(S.hussVolume ?? 0.7)));
+    const play = () => {
+      if (S.hussStyle === 'triplet') [0, 0.21, 0.40].forEach((w, i) => this._buf(this.huss[i % 3], w, vol, pitch * [1, 1.02, 0.98][i]));
+      else this._buf(this.huss[this.hussIdx++ % 3], 0, vol, pitch);
+    };
+    if (this.speaking) return this._afterSpeech('huss', play, Math.min(2, Number(S.stingerWait ?? 4)));
+    return this._play('huss', play);
   }
-  hussOne(i = 0, pitch = 1) { if (this.cfg.sound.huss) this._buf(this.huss[i % 3], 0, 1, pitch); }
+  /** old names: both are ONE rate-limited huss now (sound.hussStyle 'triplet' brings the triplet back) */
+  hussTriplet(pitch = 1) { return this.huss(pitch); }
+  hussOne(i = 0, pitch = 1) { return this.huss(pitch); }
 
   // ── tiny synth helpers ──
   _tone({ type = 'sine', f0 = 440, f1 = f0, dur = 0.2, gain = 0.3, when = 0, attack = 0.005 } = {}) {
-    if (!this.ctx || !this.cfg.sound.sfx) return;
+    if (!this.ctx || !this.sfxOn) return;
     const t = this.ctx.currentTime + when;
     const o = this.ctx.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g).connect(this.sfxOut); o.start(t); o.stop(t + dur + 0.05);
   }
   _noise({ dur = 0.2, gain = 0.2, when = 0, freq = 2000, q = 1, type = 'bandpass' } = {}) {
-    if (!this.ctx || !this.cfg.sound.sfx) return;
+    if (!this.ctx || !this.sfxOn) return;
     const t = this.ctx.currentTime + when, n = Math.floor(this.ctx.sampleRate * dur);
     const b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
     const s = this.ctx.createBufferSource(); s.buffer = b;
     const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    s.connect(f).connect(g).connect(this.master); s.start(t);
+    s.connect(f).connect(g).connect(this.sfxOut); s.start(t);
   }
   ding() { this._tone({ type: 'triangle', f0: 1320, dur: 0.5, gain: 0.25 }); this._tone({ type: 'triangle', f0: 1760, dur: 0.6, gain: 0.18, when: 0.09 }); }
   pop() { this._tone({ type: 'sine', f0: 600, f1: 1200, dur: 0.09, gain: 0.25 }); }
@@ -88,7 +230,7 @@ export class Sound {
   chime() { [784, 988, 1175].forEach((f, i) => this._tone({ type: 'sine', f0: f, dur: 0.6, gain: 0.12, when: i * 0.07 })); }
   /** simple 4-on-the-floor party beat for `dur` seconds (kick + hat + a little bass riff) */
   partyBeat(dur = 10, bpm = 124) {
-    if (!this.ctx || !this.cfg.sound.sfx) return;
+    if (!this.ctx || !this.sfxOn) return;
     const b = 60 / bpm, riff = [55, 55, 82.4, 73.4];
     for (let i = 0, t = 0; t < dur; i++, t = i * b) {
       this._tone({ type: 'sine', f0: 150, f1: 42, dur: 0.22, gain: 0.55, when: t });
