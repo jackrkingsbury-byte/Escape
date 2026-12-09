@@ -578,8 +578,9 @@ If the overlay looks frozen or old after you change something, right-click the s
 
    Before that it says `LIVE not started yet — retrying in 30 s`. That's normal. It keeps trying by itself,
    and it reconnects by itself if the connection drops.
-5. Tell viewers: **"type !join to try to get into the town — a Rose gets you in, 10 coins nukes the gate!"** The
-   overlay shows this help text too.
+5. Tell viewers: **"comment why you should get into the town — a Rose moves you up, a Rosa skips the line, a
+   Galaxy nukes the town!"** (any comment joins the line; pin the gift list from
+   [What each gift does](#what-each-gift-does)). The overlay shows a help text too.
 6. When you're done, end the LIVE and press **Ctrl+C** in the window.
 
 ---
