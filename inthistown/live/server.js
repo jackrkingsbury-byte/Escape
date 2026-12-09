@@ -51,6 +51,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from 'ws';
 import { ReactionService, AI_DEFAULTS } from './ai/index.js';
 import { NeuralVoice, NEURAL_DEFAULTS, chooseEngine, describeVoice, clampSpeed } from './tts/neural.js';
+import { SapiVoice } from './tts/sapi.js';
 
 // ───────────────────────────────────────────────────────────────────────────── paths
 const HERE = path.dirname(fileURLToPath(import.meta.url));          // …/inthistown/live
@@ -177,8 +178,13 @@ neural.on('status', () => {
   if (line === lastVoiceLine) return;
   lastVoiceLine = line;
   (neural.state === 'ready' ? log : warn)(`Voice: ${line}`);
+  if (neural.state === 'failed' || neural.state === 'disabled') warmSapi();
   try { broadcastStatus(); } catch { /* not started yet */ }
 });
+// Windows' own voice, kept warm in ONE PowerShell (a fresh PowerShell per line took ~8 s on a slow laptop)
+const sapi = new SapiVoice({ warn });
+/** load the Windows voice ahead of time when it is going to be used (the neural voice is off / failed) */
+function warmSapi() { if (process.platform === 'win32' && !sapi.broken) sapi.whenReady().catch(() => {}); }
 /** start the worker once (at start-up, or on the first /tts request); never throws */
 function ensureNeural() { if (neural.state === 'off' && CONFIG.tts?.enabled !== false) neural.start(); }
 function voiceStatus() {
@@ -429,9 +435,13 @@ async function handleTts(req, res) {
     if (!file || !fs.existsSync(file)) {
       fs.mkdirSync(TTS_DIR, { recursive: true });
       file = path.join(TTS_DIR, `${key}.wav`);
-      const job = ttsChain.then(() => runPowerShell(PS_SPEAK, { ITT_TTS_TEXT: text, ITT_TTS_OUT: file, ITT_TTS_VOICE: voice, ITT_TTS_RATE: String(rate) }));
-      ttsChain = job.catch(() => {});
-      await job;
+      if (!sapi.broken) {
+        await sapi.speak({ text, out: file, voice, rate });            // the warm worker: well under a second a line
+      } else {                                                         // the old way: one PowerShell per line
+        const job = ttsChain.then(() => runPowerShell(PS_SPEAK, { ITT_TTS_TEXT: text, ITT_TTS_OUT: file, ITT_TTS_VOICE: voice, ITT_TTS_RATE: String(rate) }));
+        ttsChain = job.catch(() => {});
+        await job;
+      }
       ttsCache.set(key, file);
       while (ttsCache.size > 60) { const [k, f] = ttsCache.entries().next().value; ttsCache.delete(k); fs.rm(f, { force: true }, () => {}); }
     } else { ttsCache.delete(key); ttsCache.set(key, file); }
@@ -451,7 +461,8 @@ async function handleTtsVoices(req, res) {
   const engine = chooseEngine({ neural: neural.state });
   if (process.platform !== 'win32') return sendJSON(res, { voices: [], note: 'Windows voices: Windows only', neural: nv, engine });
   try {
-    if (!sapiVoices) sapiVoices = (await runPowerShell(PS_VOICES, {})).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!sapiVoices) sapiVoices = !sapi.broken ? await sapi.voices()
+      : (await runPowerShell(PS_VOICES, {})).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     return sendJSON(res, { voices: sapiVoices, neural: nv, engine });
   } catch (e) { return sendJSON(res, { voices: [], error: e.message.split('\n')[0], neural: nv, engine }, neural.state === 'ready' || neural.state === 'starting' ? 200 : 500); }
 }
@@ -1190,6 +1201,7 @@ if (!TEST_MODE) server.listen(CONFIG.port, HOST, () => {
   // the neural voice loads in the background (a few seconds); the window says "Voice: neural voice ready" when done
   if (CONFIG.tts?.enabled !== false && String(CONFIG.tts?.engine || 'auto').toLowerCase() !== 'browser') ensureNeural();
   if (neural.state === 'starting') console.log(`   Voice: ${describeVoice(neural.status())}`);
+  else if (neural.state !== 'ready') warmSapi();
   console.log('   Keep this window open while you stream. Press Ctrl+C to stop.');
   console.log('');
 
@@ -1213,6 +1225,7 @@ function shutdown() {
   tikfinity.stop();
   demo.stop('server stopping');
   neural.stop();
+  sapi.stop();
   for (const ws of wss.clients) try { ws.close(1001, 'server stopping'); } catch {}
   server.close();
   setTimeout(() => process.exit(0), 600).unref();

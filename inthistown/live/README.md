@@ -837,6 +837,9 @@ fails online (no internet, a wrong key) falls back to the Windows voice for that
   --narrator=neural`): Gus never waited for his answer (made 2.5 – 8 s before his turn), the second visitor's
   comment was ready before their turn; a priority pass / thank-you is heard ~1 – 1.6 s after it happens.
 * One voice at a time, through the same speech queue as before; captions start / end with the real audio.
+* The **Windows voice** (the fallback) also stays loaded: one PowerShell runs all the time and makes each line in
+  well under a second (starting a new PowerShell for every line took ~8 s on a 2-core Celeron). If that warm worker
+  keeps failing, the server goes back to one PowerShell per line by itself.
 
 ### Settings (`tts.neural` in config.json)
 
