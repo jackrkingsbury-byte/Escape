@@ -184,7 +184,10 @@ neural.on('status', () => {
 // Windows' own voice, kept warm in ONE PowerShell (a fresh PowerShell per line took ~8 s on a slow laptop)
 const sapi = new SapiVoice({ warn });
 /** load the Windows voice ahead of time when it is going to be used (the neural voice is off / failed) */
-function warmSapi() { if (process.platform === 'win32' && !sapi.broken) sapi.whenReady().catch(() => {}); }
+function warmSapi() {
+  if (process.env.ITT_TEST === '1') return;          // tests never start a real PowerShell ahead of time
+  if (process.platform === 'win32' && !sapi.broken) sapi.whenReady().catch(() => {});
+}
 /** start the worker once (at start-up, or on the first /tts request); never throws */
 function ensureNeural() { if (neural.state === 'off' && CONFIG.tts?.enabled !== false) neural.start(); }
 function voiceStatus() {

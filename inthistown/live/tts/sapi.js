@@ -77,6 +77,7 @@ export class SapiVoice {
         { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) { this._died(null, `could not start PowerShell (${e.code || e.message})`); return this; }
     this.proc = p;
+    this._hold();
     const t = setTimeout(() => { if (this.proc === p && !this.ready) { try { p.kill(); } catch { /* gone */ } } }, this.startTimeoutMs);
     t.unref?.();
     let err = '';
@@ -113,8 +114,17 @@ export class SapiVoice {
       }
     }
     void p;
+    this._hold();
+  }
+  /** an idle worker must never keep Node running (a test run hung on one for 25 min): the process and its pipes
+   *  only hold Node open while a line is queued or being made */
+  _hold() {
+    const p = this.proc; if (!p) return;
+    const f = this.current || this.queue.length ? 'ref' : 'unref';
+    for (const o of [p, p.stdin, p.stdout, p.stderr]) { try { o?.[f]?.(); } catch { /* not a handle */ } }
   }
   _pump() {
+    this._hold();
     if (this.current || !this.queue.length || !this.ready || !this.proc) return;
     const job = this.current = this.queue.shift();
     job.timer = setTimeout(() => {
@@ -123,6 +133,7 @@ export class SapiVoice {
       try { this.proc?.kill(); } catch { /* gone */ }     // a stuck worker is replaced
     }, this.timeoutMs);
     job.timer.unref?.();
+    this._hold();
     try { this.proc.stdin.write(JSON.stringify(job.msg) + '\n'); }
     catch (e) { clearTimeout(job.timer); this.current = null; job.reject(e); this._pump(); }
   }

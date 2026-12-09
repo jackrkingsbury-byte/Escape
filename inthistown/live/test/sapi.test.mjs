@@ -96,6 +96,28 @@ test('PowerShell missing → whenReady() is false, lines reject (fallback path)'
   assert.equal(await s.whenReady(), false);
 });
 
+test('an idle warm worker never keeps Node running (a real child process; no stop() call)', async () => {
+  const { spawn: realSpawn } = await import('node:child_process');
+  const sapiUrl = new URL('../tts/sapi.js', import.meta.url).href;
+  // the fake worker: a real Node process speaking the worker's protocol, that never exits by itself while stdin is open
+  const worker = `process.stdout.write('{"type":"ready"}\\n');
+    require('readline').createInterface({ input: process.stdin }).on('line', (l) => { const m = JSON.parse(l); process.stdout.write(JSON.stringify({ id: m.id, ok: true }) + '\\n'); });`;
+  const main = `import { SapiVoice } from ${JSON.stringify(sapiUrl)};
+    import { spawn } from 'node:child_process';
+    const s = new SapiVoice({ spawn: (cmd, args, o) => spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], o) });
+    await s.speak({ text: 'hi', out: 'x' });
+    console.log('spoke');`;
+  const child = realSpawn(process.execPath, ['--input-type=module', '-e', main], { stdio: ['ignore', 'pipe', 'pipe'] });
+  let out = '', err = '';
+  child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { err += d; });
+  const code = await new Promise((resolve) => {
+    const t = setTimeout(() => { child.kill(); resolve('hung'); }, 15000);
+    child.on('exit', (c) => { clearTimeout(t); resolve(c); });
+  });
+  assert.equal(code, 0, `the script must finish on its own (got ${code}) ${err}`);
+  assert.match(out, /spoke/);
+});
+
 test('the worker script is plain ASCII (Windows PowerShell 5.1) and survives -EncodedCommand', () => {
   assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(PS_WORKER), 'ASCII only');
   assert.equal(Buffer.from(encodePs(PS_WORKER), 'base64').toString('utf16le'), PS_WORKER);
