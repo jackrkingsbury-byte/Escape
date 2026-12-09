@@ -1041,6 +1041,8 @@ server window prints the right link when it starts.
   only on your PC speakers. If viewers can't hear the narrator, set `"engine": "windows"` under `tts` in
   config.json (or add `?narrator=windows` to the overlay link), restart the server and refresh the source.
   Capturing your **Desktop Audio** also works.
+* Restarted the server while the overlay was open? It may say a few lines in a browser voice. Within about 15
+  seconds it finds the server voice again by itself, so you don't need to refresh it.
 * Test the Windows voice directly: open http://127.0.0.1:8787/tts?text=hello in Chrome. You should hear (or
   download) a short WAV. http://127.0.0.1:8787/tts/voices lists the voices you can name in `tts.voice`.
 * Test: open http://127.0.0.1:8787/ in Chrome, click the page once, and listen.

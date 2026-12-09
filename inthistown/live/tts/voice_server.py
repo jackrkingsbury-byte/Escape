@@ -431,8 +431,10 @@ def main():
         if want_f0 == 'auto' and v.f0 == 'harvest' and rtf > 0.8:
             v.f0 = 'dio'                      # a slow PC: the ~3x cheaper pitch tracker keeps the voice live
             warm_ms, rtf = warm_up()
-        if want_f0 == 'auto' and v.f0 == 'dio' and rtf > 1.2:
-            v.f0 = 'dio-fast'                 # the slowest PCs: coarser frames too
+        if want_f0 == 'auto' and v.f0 == 'dio' and rtf > 0.9:
+            # the slowest PCs: coarser frames too (~13 % less work). From 0.9x, not 1x: on a 2-core laptop TikTok LIVE
+            # Studio's video encoder shares the CPU on the night, so the voice needs headroom (Celeron N4020: 1.06x → ~0.9x)
+            v.f0 = 'dio-fast'
             warm_ms, rtf = warm_up()
         # the fixed half of every "<name> has a priority pass! Straight to the front!" is made now, so on the night
         # only the name half is new (the sentence cache)

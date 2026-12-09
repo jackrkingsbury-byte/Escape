@@ -372,6 +372,31 @@ test('overlay: the server has no neural voice → ?narrator=windows keeps the Wi
   } finally { globalThis.fetch = keep; console.log = log; }
 });
 
+test('overlay: opened while the server was restarting → it switches to the server voice by itself (no reload)', async () => {
+  const { Narrator } = await import('../public/game/audio.js');
+  const keep = globalThis.fetch, log = console.log; console.log = () => {};
+  try {
+    let up = false;
+    globalThis.fetch = async (u) => {
+      if (!up) throw new TypeError('fetch failed');                     // server away
+      if (String(u).startsWith('/tts/voices')) return { ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'ready' } }) };
+      return { ok: true, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    const cfg = cfgFor('narrator=windows'); cfg.tts.enabled = true;
+    const n = new Narrator(cfg, null); await n.init();
+    assert.equal(n.engine, 'browser', 'no server at load');
+    await n._watchCheck();
+    assert.equal(n.engine, 'browser', 'still away: stays on browser voices');
+    up = true;
+    await n._watchCheck();
+    assert.equal(n.engine, 'neural', 'the server is back: the ONE neural voice again');
+    assert.equal(n.neural, true); assert.equal(n.enabled, true); assert.equal(n.failures, 0);
+    // an overlay that asked for browser voices is never switched
+    const b = new Narrator(cfgFor('narrator=browser'), null); await b.init();
+    assert.equal(b._watchCheck, undefined, '?narrator=browser: no checking at all');
+  } finally { globalThis.fetch = keep; console.log = log; }
+});
+
 // ── the free voice (Piper LibriTTS-R speaker 631 + youthify) for a slow PC ──────────────────────────────────────────
 test('free voice: picked on a 2-core PC with no cloud key (cloud key first, an explicit engine always wins)', () => {
   assert.equal(pickBackend({}, {}, { piper: true, cpus: 2 }), 'piper');

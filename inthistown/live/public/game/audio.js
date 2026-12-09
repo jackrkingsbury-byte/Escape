@@ -469,7 +469,40 @@ export class Narrator {
         if (this.announcer) { const v = pickLightVoice(this.serverVoices, { want: this.A.voice || this.cfg.tts.voice || '' }); this.serverVoice = v ? v.name : ''; }
       }
       if (this.announcer) console.log(`[overlay] narrator: ${this.enabled ? this.engine + ' voice' : 'off'}${this.neural ? ' · ONE voice for every line (' + (info?.neural?.line || 'neural') + ')' : this.voiceName() ? ' · announcer ' + this.voiceName() : ''}`);
+      this._want = want; this._wasServer = this.server;
+      if (this.cfg.tts.enabled && want !== 'browser') this._watchServer();
     } finally { this._ready(); }
+  }
+  /**
+   * Back to the server voice by itself: when this voice is on browser voices only because the server was not there
+   * (the page opened while it was restarting, or 3 lines failed during a restart), it asks the server again every
+   * `sec` seconds and switches back as soon as the neural voice (or, for a ?narrator=windows link, Windows' voices)
+   * is there — no reload of the overlay needed. Never runs for an overlay that asked for browser voices.
+   */
+  _watchServer(sec = 15) {
+    if (this._watch) return;
+    const check = async () => {
+      if (this.engine !== 'browser' || this._checking) return;
+      this._checking = true;
+      try {
+        const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json();
+        const names = (j?.voices || []).map((v) => (typeof v === 'string' ? v : v.name)).filter(Boolean);
+        const N = this.cfg.tts?.neural || {};
+        let to = '';
+        if (N.enabled !== false && j?.neural?.state === 'ready') to = 'neural';
+        else if (names.length && (this._wasServer || this._want === 'windows' || this._want === 'neural')) to = 'windows';
+        if (!to || this.engine !== 'browser') return;
+        this.engine = to; this.neural = to === 'neural'; this.failures = 0; this.cache.clear();
+        this.serverVoices = names;
+        if (this.announcer && !this.serverVoice) { const v = pickLightVoice(names, { want: this.A.voice || this.cfg.tts.voice || '' }); this.serverVoice = v ? v.name : ''; }
+        this.enabled = !!this.cfg.tts.enabled;
+        if (this.announcer) console.log(`[overlay] narrator: the server voice is back · ${to} voice`);
+        audioLog({ type: 'voice-engine', voice: this.key, engine: to, why: 'server back' });
+      } catch { /* server still away: try again later */ } finally { this._checking = false; }
+    };
+    this._watchCheck = check;
+    this._watch = setInterval(check, sec * 1000);
+    this._watch?.unref?.();
   }
   /** the voices this engine can use (browser: speechSynthesis voices; windows: the server's installed voice names) */
   voices() {
