@@ -2,7 +2,7 @@
 //
 // requestAnimationFrame on the creator's GPU (not the deterministic timeline renderer the episodes use):
 //   fonts → config → renderer/camera → world → game → websocket → loop.
-// Performance knobs (config.graphics or URL): preset (low | normal | high, ?preset=), maxFps (30), autoLow, maxPixelRatio,
+// Performance knobs (config.graphics or URL): preset (low | normal | high, ?preset=), maxFps ('auto': 30, 15 on a 2-core PC), autoLow, maxPixelRatio,
 // renderScale, shadows (off: cheap blob shadows instead), bloom, antialias, fxScale, skinned characters.
 // AUTO QUALITY STEP-DOWN (graphics.autoLow, default on; ?autolow=0 turns it off): when the average frame rate stays under
 // min(40, 0.85 × maxFps) for 4 s, the overlay switches to the LOW preset live (shadows off, renderScale 0.8,
@@ -138,7 +138,7 @@ async function boot() {
   let last = performance.now(), t = 0, frames = 0, fpsT = 0;
   // frame cap (graphics.maxFps, default 30): a frame is drawn only when its time has come (the rest of the rAF ticks
   // return at once), so a 144 Hz monitor doesn't render 144 frames a second of a 30 fps-looking cartoon
-  const maxFps = Math.max(15, Math.min(240, Number(cfg.graphics.maxFps) || 30));
+  const maxFps = Math.max(12, Math.min(240, Number(cfg.graphics.maxFps) || 30));
   const minGap = 1000 / maxFps - 1.5;
   // auto low: frame times of drawn frames in a 1 s window, averaged over 4 windows
   const QA = { step: 0, fps: 0, win: [], frames: 0, t0: performance.now(), slowSince: 0, stepAt: 0 };

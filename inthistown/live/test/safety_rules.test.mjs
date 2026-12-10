@@ -129,6 +129,20 @@ test('config: judge defaults to "ai"; preset=low switches off shadows, lowers re
   const shipped = JSON.parse((await import('node:fs')).readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
   const plain = applyConfig(shipped);
   assert.equal(plain.graphics.shadows, false); assert.equal(plain.graphics.renderScale, 1); assert.equal(plain.graphics.maxFps, 30);
+  // frame rate 'auto': 30, but 15 on a 2-core PC (the voice is made on the same 2 cores — laptop retest of 614ab5b);
+  // a number or ?fps= is kept as it is (12 is allowed now)
+  assert.equal(applyConfig(shipped, { cores: 2 }).graphics.maxFps, 15);
+  assert.equal(applyConfig(shipped, { cores: 4 }).graphics.maxFps, 30);
+  assert.equal(applyConfig({ graphics: { maxFps: 24 } }, { cores: 2 }).graphics.maxFps, 24, 'a set number wins');
+  globalThis.location = { search: '?fps=12' };
+  assert.equal(applyConfig(shipped, { cores: 2 }).graphics.maxFps, 12);
+  globalThis.location = { search: '?fps=30&preset=low' };
+  assert.equal(applyConfig(shipped, { cores: 2 }).graphics.maxFps, 30, '?fps= wins on a 2-core PC too');
+  globalThis.location = { search: '?narrator=windows&preset=low' };
+  assert.equal(applyConfig(shipped, { cores: 2 }).graphics.maxFps, 15, 'the LIVE Studio link on the laptop: 15');
+  globalThis.location = { search: '?preset=high' };
+  assert.equal(applyConfig(shipped, { cores: 2 }).graphics.maxFps, 60, 'high stays 60 (asked for by name)');
+  globalThis.location = { search: '' };
   assert.equal(plain.tts.viewerVoices, false); assert.equal(plain.ai.guest.enabled, false); assert.equal(plain.gus.outfit, 'trend');
   globalThis.location = { search: '?narrator=windows&preset=low' };
   const studio = applyConfig(shipped);
@@ -194,7 +208,13 @@ test('slurs cannot hide by being glued to a swear or another word (laptop retest
   const ok = { allowSwears: true };
   for (const t of ['fuck-this lol', 'well,shit', 'sh!t happens']) assert.equal(gateComment(t, ok).masked, 0, t);
   assert.equal(gateComment('sh!t happens', { allowSwears: false }).rude, true, 'l33t swear is rude in bleep mode');
-  for (const w of ['grapes', 'raccoon', 'Pakistan', 'therapist', 'torpedo', 'spice', 'scunthorpe', 'sniggering', 'cocoon', 'tycoon']) {
+  // …while the short stems still count glued at the END of a word, and a possessive / plural is still the word
+  assert.equal(isBadWord('@Nazir'), false, 'a name after @ (the @handle itself is masked as personal info, not as a slur)');
+  for (const w of ['lolnazi', 'dumbkike', 'nazis', "nazi's", "whore's", 'nazism', 'fuckingnazi']) assert.equal(isBadWord(w), true, w);
+  assert.equal(gateComment("who're you", ok).masked, 0);
+  for (const w of ['grapes', 'raccoon', 'Pakistan', 'therapist', 'torpedo', 'spice', 'scunthorpe', 'sniggering', 'cocoon', 'tycoon',
+    // names and words the laptop retest found masked (614ab5b): names that start like a short stem, a contraction
+    'Nazir', 'Nazia', 'Nazim', 'Nazih', 'Kikelomo', "who're", 'retardant']) {
     assert.equal(isBadWord(w), false, w);
     assert.equal(gateComment(`I love ${w}`, ok).masked, 0, w);
   }

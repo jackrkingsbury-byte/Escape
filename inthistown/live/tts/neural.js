@@ -47,16 +47,21 @@ export const NEURAL_DEFAULTS = {
   readerSpeed: 1,         // the reader's speed factor on the voice (0.95..1.05: "the exact same voice, all around")
   gusSpeed: 1,            // Gus's speed factor (same limits)
   cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
-  timeoutSec: 30,         // one line may take this long before the worker is restarted
+  timeoutSec: 30,         // one line may take this long before it is given up (oneVoice false: the worker restarts)
+  stuckSec: 120,          // one voice only: a line still not done after this long means a stuck worker → restart
   startTimeoutSec: 120,   // loading + warm-up may take this long (a slow laptop's first start)
   maxRtf: 1.5,            // seconds of work per second of speech above which this PC is too slow to talk live:
                           // the worker is stopped and every line uses the fallback voice (0 = never give up)
   // ONE VOICE ONLY (the streamer: "we chose one specific voice"): never swap to the Windows voice because the PC is
   // slow. A slow PC (maxRtf) keeps the voice; a slow first load keeps waiting (startTimeoutSec only warns, up to 3x);
-  // a slow line is given up but the worker is only restarted after 2 slow lines in a row. Lines wait for the voice
-  // (server.js) instead of using another one. The fallback voice is then only for a voice that is not installed /
-  // keeps crashing. false = the old behaviour.
+  // a slow line is given up (timeoutSec) but the worker keeps making it: it is restarted only when one line is still
+  // not done after stuckSec (a stuck worker; a reload costs minutes on a slow PC). Lines wait for the voice
+  // (server.js) instead of using another one; a voice that failed is tried again (revive). false = the old behaviour.
   oneVoice: true,
+  // made once the voice is ready, while nothing else is asked (lowest priority, kept in the worker's sentence cache):
+  // the endings of Gus's answers, so on the night only the new part of his line has to be made
+  warmLines: ['Access denied!', 'Welcome to the town!', "You're in!", 'Straight to jail!', 'Yuh in!'],
+  warmAfterSec: 4,        // …this long after the voice is ready (the first real lines are never kept waiting by them)
 };
 const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
 
@@ -164,7 +169,7 @@ export class NeuralVoice extends EventEmitter {
     this.queue = []; this.current = null; this.seq = 0;
     this.inflight = new Map();            // key → Promise (a prefetch and the real request share one render)
     this.restarts = 0; this.renders = 0; this.totalMs = 0; this.cacheHits = 0; this.fails = 0;
-    this._settled = null; this._settledP = null; this.slowLines = 0;
+    this._settled = null; this._settledP = null;
   }
   get ready() { return this.state === 'ready'; }
   /** resolves when start-up is over (ready / failed) or after `ms` (one shared 'settled' listener, however many wait) */
@@ -190,7 +195,7 @@ export class NeuralVoice extends EventEmitter {
     if (this.state !== 'failed' || this.cfg.oneVoice === false) return false;
     if (/not installed|missing|not found|no DEEPINFRA|could not start Python/i.test(this.reason || '')) return false;
     if (this._revivedAt && now - this._revivedAt < minGapMs) return false;
-    this._revivedAt = now; this.restarts = 0; this.slowLines = 0;
+    this._revivedAt = now; this.restarts = 0;
     this.warn(`Neural voice: trying it again (${this.reason}). No other voice is used meanwhile.`);
     this.state = 'off'; this.reason = '';
     this.start();
@@ -317,13 +322,16 @@ export class NeuralVoice extends EventEmitter {
         }
         this.info = m; this.state = 'ready'; this.reason = '';
         this.emit('settled'); this.emit('status', this.status());
+        const t = setTimeout(() => { if (this.state === 'ready' && this.proc === p) { this._warm(); this._pump(); } }, (Number(this.cfg.warmAfterSec) || 0) * 1000);
+        t.unref?.();
         this._pump();
       } else if (m.type === 'fatal') {
         this.fatal = String(m.error || 'the voice worker failed');
         if (this.state === 'starting') this._fail(this.fatal);
       } else if (this.current && m.id === this.current.id) {
         const job = this.current; this.current = null; clearTimeout(job.timer);
-        if (m.ok) { this.renders++; this.totalMs += Number(m.ms) || 0; this.slowLines = 0; job.resolve(m); } else { this.fails++; job.reject(new Error(String(m.error || 'render failed'))); }
+        if (m.ok) { if (!job.warm) { this.renders++; this.totalMs += Number(m.ms) || 0; } job.resolve(m); }
+        else { if (!job.warm) this.fails++; job.reject(new Error(String(m.error || 'render failed'))); }
         this._pump();
       }
     }
@@ -332,23 +340,41 @@ export class NeuralVoice extends EventEmitter {
   _pump() {
     if (this.current || !this.queue.length || this.state !== 'ready' || !this.proc) return;
     const job = this.current = this.queue.shift();
+    const soft = this.cfg.timeoutSec * 1000;
     job.timer = setTimeout(() => {
       if (this.current !== job) return;
-      this.current = null; job.reject(new Error('the voice took too long'));
-      // one voice only: a reload costs a minute or two on a slow PC, so the worker is restarted only after 2 slow
-      // lines in a row (a stuck worker); one slow line is just given up
-      if (this.cfg.oneVoice !== false && ++this.slowLines < 2) {
-        this.warn('Neural voice: a line took too long (a busy PC); skipping it, keeping the worker.');
-        this._pump();
+      if (job.warm) { this.current = null; job.reject(new Error('warm-up skipped')); this._pump(); return; }   // never worth a wait
+      job.reject(new Error('the voice took too long'));
+      if (this.cfg.oneVoice !== false) {
+        // ONE VOICE ONLY: the line waited for is given up (the overlay shows it without a voice), but the worker is
+        // NOT restarted: it is still working, only slow (a busy PC), and a reload costs minutes of silence there. It
+        // finishes the line (the WAV still lands in the cache). Only a line still not done after stuckSec → restart.
+        const hard = Math.max(soft * 2, (Number(this.cfg.stuckSec) || 120) * 1000);
+        this.warn(`Neural voice: a line took over ${this.cfg.timeoutSec} s (a busy PC); skipping it — the worker keeps going.`);
+        job.timer = setTimeout(() => {
+          if (this.current !== job) return;
+          this.current = null;
+          this.warn(`Neural voice: one line has taken over ${Math.round(hard / 1000)} s — the worker seems stuck; restarting it.`);
+          try { this.proc?.kill(); } catch { /* gone */ }
+        }, hard - soft);
+        job.timer.unref?.();
         return;
       }
-      this.slowLines = 0;
+      this.current = null;
       this.warn('Neural voice: a line took too long; restarting the worker.');
       try { this.proc?.kill(); } catch { /* gone */ }
-    }, this.cfg.timeoutSec * 1000);
+    }, soft);
     job.timer.unref?.();
-    try { this.proc.stdin.write(JSON.stringify({ id: job.id, text: job.text, speed: job.speed, out: job.out }) + '\n'); }
+    const msg = job.warm ? { id: job.id, cmd: 'warm', text: job.text, speed: job.speed } : { id: job.id, text: job.text, speed: job.speed, out: job.out };
+    try { this.proc.stdin.write(JSON.stringify(msg) + '\n'); }
     catch (e) { clearTimeout(job.timer); this.current = null; job.reject(e); this._pump(); }
+  }
+  /** queue the warm-up lines (cfg.warmLines): made into the worker's sentence cache only, after every real line */
+  _warm() {
+    for (const t of Array.isArray(this.cfg.warmLines) ? this.cfg.warmLines.slice(0, 20) : []) {
+      const text = String(t || '').trim().slice(0, 120);
+      if (text) this._enqueue({ id: ++this.seq, text, speed: 1, warm: true, key: 'warm:' + text, resolve() {}, reject() {}, urgent: false });
+    }
   }
   /**
    * text → { file, dur, cached, ms } (a cached WAV comes back at once). urgent: a line that is to be said NOW (the
@@ -376,7 +402,8 @@ export class NeuralVoice extends EventEmitter {
   }
   /** urgent lines after the other urgent ones, ahead of every prefetch; prefetches in the order asked */
   _enqueue(job) {
-    const i = job.urgent ? this.queue.findIndex((j) => !j.urgent) : -1;
+    // urgent → before the first non-urgent; a prefetch → before the warm-up lines; a warm-up line → last
+    const i = job.urgent ? this.queue.findIndex((j) => !j.urgent) : job.warm ? -1 : this.queue.findIndex((j) => j.warm);
     this.queue.splice(i < 0 ? this.queue.length : i, 0, job);
   }
   /** a prefetched line that is now wanted right away moves up (the one being made is never interrupted) */

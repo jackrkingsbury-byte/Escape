@@ -31,7 +31,9 @@ the viewer's name and comment, and Gus only comments on the outcome.
   written (`tts.swearing: "allow"`, the default). Slurs, sexual words, threats and personal info are **always**
   bleeped, a swear alone never sends anyone to jail, and Gus, Cousin Dez and the AI never swear. Back to bleeping
   every swear: `"tts": { "swearing": "bleep" }` or add `?swearing=bleep` to the overlay link. (TikTok may show a
-  stream with a lot of swearing to fewer people.)
+  stream with a lot of swearing to fewer people.) A slur can't slip through by being glued to another word
+  ("fuck-…", "…,…", no space); names that merely start the same way (Nazir, Nazia, Kikelomo) and "who're" are not
+  bleeped.
 * **Skip gift switch.** Rosa is the skip-the-line gift. To give that job back to the Rose:
   `"gifts": { "byName": { "Rose": "skipLine" } }` in config.json.
 
@@ -805,8 +807,12 @@ Windows voice or a browser voice:
   for being slow.
 * While it loads (a slow first start can take minutes) or restarts, each line waits for it (up to 15 s); a slow load
   only warns, and a voice that stopped is tried again (at most once a minute).
-* One line that takes too long is skipped, not handed to another voice: the comment still shows in full in the
-  speech bubble. The worker restarts only after 2 slow lines in a row.
+* One line that takes too long (30 s) is skipped, not handed to another voice: the comment still shows in full in the
+  speech bubble. The worker keeps making it (it is slow, not broken) and is restarted only if one line is still not
+  done after 2 minutes (`stuckSec`): a restart costs about two minutes of silence on a slow laptop.
+* A few seconds after the voice is ready, the endings of Gus's answers ("Access denied!", "Welcome to the town!",
+  "You're in!", "Straight to jail!") are made ahead (`warmLines`), so on the night only the new part of his line is
+  made.
 * `"oneVoice": false` in `tts.neural` brings back the old fallbacks (Windows voices, then browser voices).
 
 ### A slow PC: the free voice (default on a 2-core PC)
@@ -959,7 +965,7 @@ refresh the overlay source after changing settings.
 | `sound.emoteSfx` / `keyClicks` | `false` / `false` | Chat-emote sounds and the typing key clicks. |
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
 | `graphics.preset` | `"normal"` | The light defaults below. `"low"` for a weak PC or laptop: render scale 0.8, max pixel ratio 0.75, `fxScale` 0.5, at most 10 citizens drawn. `"high"`: real shadows, antialias, full scale, 60 fps. `?preset=low` / `?preset=high` on the overlay link does the same and wins over the values written in config.json. See [Performance](#performance). |
-| `graphics.maxFps` | `30` | Frame cap (15–240). `?fps=60` on the link. |
+| `graphics.maxFps` | `"auto"` | Frame cap: `"auto"` = 30, or `weakPcFps` (15) on a 2-core PC so the voice keeps up. A number (12–240) or `?fps=60` on the link is used as it is. |
 | `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. `?autolow=0` turns it off. |
 | `graphics.skinned` | `true` | Characters drawn as one skinned mesh each (far fewer draw calls). |
 | `graphics.fxScale` | `0.75` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
@@ -1093,13 +1099,19 @@ ordinary PC:
 
 | | `normal` (default) | `low` (`?preset=low`) | `high` (`?preset=high`) |
 |---|---|---|---|
-| Frame cap (`maxFps`) | 30 | 30 | 60 |
+| Frame cap (`maxFps`) | 30 (15 on a 2-core PC) | 30 (15 on a 2-core PC) | 60 |
 | Shadows | soft blob shadows | soft blob shadows | real shadows |
 | Antialiasing | off | off | on |
 | Render scale / max pixel ratio | 1 / 1 | 0.8 / 0.75 | 1 / 1 |
 | Particles and confetti (`fxScale`) | 0.75 | 0.5 | 1 |
 | Citizens drawn in the square | 14 | 10 | 24 |
 | Bloom | off | off | off |
+
+**A 2-core PC draws 15 frames a second** (`maxFps: "auto"`, `weakPcFps: 15`). The voice is made on the same two
+cores, and drawing 30 frames a second starves it. On the test laptop (Celeron N4020, plugged in) the voice ran about
+7x slower than real time at 30 fps, about 2x at 15 fps, and 0.9x with the overlay closed. The cartoon still moves
+smoothly enough at 15, and the voice keeps up far better. `?fps=30` on the link (or a number in `graphics.maxFps`)
+overrides it; `?fps=12` is allowed for an even lighter overlay.
 
 Set it with `"graphics": { "preset": "low" }` in config.json, or add `?preset=low` to the overlay link. A `graphics`
 key you write yourself in config.json still wins over a preset set in config.json; a preset in the **link** wins over

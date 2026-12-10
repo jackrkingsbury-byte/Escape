@@ -19,7 +19,7 @@ const ALWAYS = [
   'cock', 'cunt', 'pussy', 'slut', 'whore', 'hoe', 'tits', 'boobs', 'porn', 'sex', 'sexy',
   'nude', 'nudes', 'horny', 'cum', 'jizz', 'dildo', 'rape', 'rapist', 'nazi', 'hitler', 'kys', 'retard', 'retarded',
   'nigger', 'nigga', 'niga', 'nibba', 'faggot', 'fag', 'dyke', 'tranny', 'spic', 'chink', 'kike', 'paki', 'coon', 'gook',
-  'wetback', 'beaner', 'raghead', 'towelhead', 'simp', 'milf', 'onlyfans', 'pedo', 'pedophile', 'cnt',
+  'wetback', 'beaner', 'raghead', 'towelhead', 'simp', 'milf', 'onlyfans', 'pedo', 'pedophile', 'cnt', 'nazism',
 ];
 // prefixes that are bad wherever they start a word ("fuckkkk", "shitpost", "niggas")
 const SWEAR_PREFIX = ['fuck', 'shit', 'bitch', 'motherf', 'dickh'];
@@ -56,8 +56,16 @@ function listHit(a, b, set, prefixes) {
   return prefixes.some((p) => a.startsWith(p) || b.startsWith(p));
 }
 // real words that happen to hold one of those stems: taken out before the "inside" check
-const INSIDE_OK = /scunthorpe|snigger/g;
-const inside = (s) => { const t = s.replace(INSIDE_OK, ''); return ALWAYS_INSIDE.some((x) => t.includes(x)); };
+const INSIDE_OK = /scunthorpe|snigger|retardant/g;
+// short stems that also START real names ("Nazir", "Nazia", "Nazim", "@Nazih", "Kikelomo"): inside a word they count
+// only at its END ("lolnazi", "dumbkike", "…nazis"); the whole word and its plural are caught by the lists as usual
+const END_ONLY = new Map([['nazi', /nazi[sz]?$/], ['kike', /kike[sz]?$/]]);
+const inside = (s) => {
+  const t = s.replace(INSIDE_OK, '');
+  return ALWAYS_INSIDE.some((x) => (END_ONLY.has(x) ? END_ONLY.get(x).test(t) : t.includes(x)));
+};
+// "who're", "nazi's": a contraction / possessive is checked as its word ("who're" is not "whore"; "nazi's" still is)
+const CONTRACTION = /^([\p{L}\d@$!|+]+)['’](re|s|ll|ve|d|t|m)$/iu;
 function badFolded(a, b, allowSwears) {
   return listHit(a, b, ALWAYS_SET, ALWAYS_PREFIX) || inside(a) || inside(b)
     || (!allowSwears && listHit(a, b, SWEAR_SET, SWEAR_PREFIX));
@@ -70,6 +78,8 @@ const GLUE_RE = /[-_,.;:/\\'"()*~^&#%=?<>[\]{}…–—·•]+/u;
  * allows swearing); slurs / sexual / hate words are masked either way. Default: everything on both lists is masked.
  */
 export function isBadWord(w, { allowSwears = false } = {}) {
+  const c = CONTRACTION.exec(String(w || '').trim());
+  if (c) return isBadWord(c[1], { allowSwears });
   const a = foldKeep(w), b = fold(w);
   if (!a) return false;
   if (badFolded(a, b, allowSwears)) return true;

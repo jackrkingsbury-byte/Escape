@@ -35,7 +35,7 @@ function wav(sec = 0.5) {
 }
 
 /** a fake `spawn`: a worker that answers like tts/voice_server.py (ready, then one reply per request) */
-function fakeSpawn({ mode = 'ok', delay = 5, rtf = 0.3 } = {}) {
+function fakeSpawn({ mode = 'ok', delay = 5, rtf = 0.3, delayFor = null } = {}) {
   const calls = [];
   const spawn = (cmd, args, opts) => {
     const p = new EventEmitter();
@@ -45,12 +45,13 @@ function fakeSpawn({ mode = 'ok', delay = 5, rtf = 0.3 } = {}) {
       write(s) {
         for (const line of String(s).split('\n').filter(Boolean)) {
           const m = JSON.parse(line);
+          if (m.cmd === 'warm') { p.warmed = (p.warmed || []).concat(m.text); setTimeout(() => p.stdout.emit('data', JSON.stringify({ id: m.id, ok: true, warm: true, ms: 1 }) + '\n'), delay); continue; }
           if (m.cmd) continue;
           p.requests.push(m);
           setTimeout(() => {
             fs.writeFileSync(m.out, wav(0.5));
             p.stdout.emit('data', JSON.stringify({ id: m.id, ok: true, out: m.out, dur: 0.5, ms: 42 }) + '\n');
-          }, delay);
+          }, delayFor ? delayFor(m.text) : delay);
         }
         return true;
       },
@@ -331,6 +332,48 @@ test('server /tts, ONE VOICE ONLY (default): a busy / loading / failed voice →
     // ?engine=sapi asks for the Windows voice by name: still allowed (the voice test page)
     if (process.platform !== 'win32') { r = await ask('text=hello&engine=sapi'); assert.equal(r.code, 501); }
   } finally { Object.assign(N, saved); }
+});
+
+test('one voice only: a slow line is given up but the worker keeps making it (no restart); a stuck one is restarted; endings warmed', async () => {
+  // 'a slow line' takes 300 ms, the rest 10 ms; lines may take 0.1 s (timeoutSec), a stuck line 0.6 s (stuckSec)
+  const spawn = fakeSpawn({ delay: 5, delayFor: (t) => (t === 'a slow line' ? 300 : 10) });
+  const warns = [];
+  const nv = make(spawn, { timeoutSec: 0.1, stuckSec: 0.6, warmLines: [], opts: { warn: (m) => warns.push(m) } }).start();
+  assert.equal(await nv.whenSettled(2000), 'ready');
+  await assert.rejects(nv.render('a slow line'), /took too long/, 'the line waited for is given up (the overlay shows it without a voice)');
+  assert.match(warns.join('\n'), /skipping it — the worker keeps going/);
+  const next = await nv.render('the next line');
+  assert.equal(next.cached, false);
+  assert.equal(spawn.calls.length, 1, 'never restarted for a slow line (a reload costs minutes on the laptop)');
+  assert.ok(fs.existsSync(path.join(nv.cacheDir, cacheKey('a slow line', { speed: 1, model: MODELS.model, f0: nv.info?.f0 || nv.cfg.f0, voice: '' }) + '.wav'))
+    || nv.renders >= 2, 'the slow line was still finished');
+  nv.stop();
+  // a worker that never answers: restarted after stuckSec
+  const hang = (cmd, args) => {
+    const p = new EventEmitter(); p.stdout = new EventEmitter(); p.stderr = new EventEmitter();
+    p.stdin = { write() { return true; } }; p.kill = () => setImmediate(() => p.emit('exit', null));
+    setTimeout(() => p.stdout.emit('data', '{"type":"ready","model":"m","threads":1,"rtf":1}\n'), 5);
+    void cmd; void args; hang.n = (hang.n || 0) + 1; return p;
+  };
+  const w2 = [];
+  const st = new NeuralVoice({ cfg: { timeoutSec: 0.1, stuckSec: 0.3, warmLines: [] }, spawn: hang, warn: (m) => w2.push(m), cacheDir: fs.mkdtempSync(path.join(tmp, 'h')), find: { models: MODELS, python: PY, piper: NOPIPER } }).start();
+  await st.whenSettled(2000);
+  const alive = setTimeout(() => {}, 3000);
+  try {
+    await assert.rejects(st.render('stuck'), /took too long/);
+    await sleep(450);
+    assert.match(w2.join('\n'), /seems stuck; restarting it/);
+  } finally { clearTimeout(alive); st.stop(); }
+  // warm-up: the endings of Gus's answers are made (sentence cache only) a moment after ready, after the real lines
+  const ws = fakeSpawn({ delay: 5 });
+  const wv = make(ws, { warmAfterSec: 0.05 }).start();
+  await wv.whenSettled(2000);
+  await wv.render('a real line first');
+  await sleep(200);
+  assert.deepEqual(ws.calls[0].p.warmed, NEURAL_DEFAULTS.warmLines);
+  assert.deepEqual(ws.calls[0].p.requests.map((r) => r.text), ['a real line first'], 'warm lines write no file');
+  assert.equal(wv.renders, 1, 'not counted as rendered lines');
+  wv.stop();
 });
 
 test('oneVoice: a slow PC keeps the voice (no Windows voice); a slow load waits; one slow line keeps the worker; a failed voice is revived', async () => {

@@ -108,7 +108,10 @@ export const DEFAULTS = {
   // shadows, antialias, full scale, 60 fps). autoLow: when the average fps stays under ~40 (or 85 % of maxFps) for 4 s,
   // the overlay switches to the low settings by itself, and once more to 0.7 scale if still slow (never back up).
   // Explicit keys next to the preset still win.
-  graphics: { preset: 'normal', maxFps: 30, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 1, shadows: false, blobShadows: true,
+  // maxFps 'auto' = 30 fps, but weakPcFps (15) on a 2-core PC: the voice is made on the same 2 cores, and drawing 30
+  // frames a second starves it (laptop test, Celeron N4020: the voice ~7x slower than real time at 30 fps, ~2x at 15,
+  // 0.9x with the overlay closed). A number (12–240, or ?fps=) is used as it is.
+  graphics: { preset: 'normal', maxFps: 'auto', weakPcFps: 15, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 1, shadows: false, blobShadows: true,
     bloom: false, antialias: false, fxScale: 0.75 },
   // safeTop / safeBottom: the stage band (px of 1920) clear of TikTok's own UI; helpSeconds: help pill rotation
   overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!', safeTop: 150, safeBottom: 1340, helpSeconds: 3.6 },
@@ -312,7 +315,7 @@ function urlOverrides() {
   if (q.has('swearing')) o.tts.swearing = q.get('swearing') === 'bleep' ? 'bleep' : 'allow';      // ?swearing=bleep|allow
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
   if (q.has('preset')) o.graphics.preset = ['low', 'high', 'sharp'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
-  if (q.has('fps')) o.graphics.maxFps = Math.max(15, Math.min(240, +q.get('fps') || 30));                               // ?fps=60
+  if (q.has('fps')) o.graphics.maxFps = q.get('fps') === 'auto' ? 'auto' : Math.max(12, Math.min(240, +q.get('fps') || 30));   // ?fps=60 | auto
   if (q.has('autolow')) o.graphics.autoLow = q.get('autolow') !== '0';
   if (q.has('outfit') && ['trend', 'hoodie', 'officer'].includes(q.get('outfit'))) o.gus = { outfit: q.get('outfit') };   // ?outfit=hoodie
   if (q.has('shadows')) o.graphics.shadows = q.get('shadows') !== '0';
@@ -344,15 +347,18 @@ export async function loadConfig() {
 }
 
 /** graphics.preset "low": what it switches (explicit graphics keys in config.json / the URL still win) */
-export const LOW_PRESET = { shadows: false, blobShadows: true, renderScale: 0.8, maxPixelRatio: 0.75, antialias: false, bloom: false, fxScale: 0.5, maxFps: 30, maxCitizensShown: 10 };
+export const LOW_PRESET = { shadows: false, blobShadows: true, renderScale: 0.8, maxPixelRatio: 0.75, antialias: false, bloom: false, fxScale: 0.5, maxFps: 'auto', maxCitizensShown: 10 };
 /** graphics.preset "high" (?preset=high): the old full look — real shadows, antialias, full scale, 60 fps */
 export const HIGH_PRESET = { shadows: true, blobShadows: false, renderScale: 1, maxPixelRatio: 1, antialias: true, fxScale: 1, maxFps: 60, maxCitizensShown: 24 };
 
 /** graphics.preset "sharp" (?preset=sharp): crisp but steady — full scale + antialias + full effects, still 30 fps,
  *  soft blob shadows (no heavy real shadows). autoLow still steps down if the PC can't keep up. */
-export const SHARP_PRESET = { shadows: false, blobShadows: true, renderScale: 1, maxPixelRatio: 1, antialias: true, bloom: false, fxScale: 1, maxFps: 30, maxCitizensShown: 16 };
+export const SHARP_PRESET = { shadows: false, blobShadows: true, renderScale: 1, maxPixelRatio: 1, antialias: true, bloom: false, fxScale: 1, maxFps: 'auto', maxCitizensShown: 16 };
 
-export function applyConfig(raw) {
+/** CPU threads of this PC as the browser reports them (0 = unknown, e.g. outside a browser) */
+function cpuThreads() { try { return typeof window !== 'undefined' ? Number(navigator.hardwareConcurrency) || 0 : 0; } catch { return 0; } }
+/** opts.cores: the PC's CPU threads (default: what the browser reports; tests pass their own) */
+export function applyConfig(raw, { cores = cpuThreads() } = {}) {
   const norm = normalize(raw), url = urlOverrides();
   let cfg = deepMerge(DEFAULTS, norm);
   cfg = deepMerge(cfg, url);
@@ -366,7 +372,11 @@ export function applyConfig(raw) {
     for (const [k, v] of Object.entries(P)) if (k !== 'maxCitizensShown' && explicit[k] === undefined) cfg.graphics[k] = v;
     if (urlPreset || norm.timings?.maxCitizensShown === undefined) cfg.timings.maxCitizensShown = P.maxCitizensShown;
   }
-  cfg.graphics.maxFps = Math.max(15, Math.min(240, num(cfg.graphics.maxFps, 30)));
+  // 'auto': 30 fps, or graphics.weakPcFps (15) on a 2-core PC (see DEFAULTS.graphics)
+  if (cfg.graphics.maxFps === 'auto' || cfg.graphics.maxFps == null) {
+    cfg.graphics.maxFps = cores > 0 && cores <= 2 ? num(cfg.graphics.weakPcFps, 15) : 30;
+  }
+  cfg.graphics.maxFps = Math.max(12, Math.min(240, num(cfg.graphics.maxFps, 30)));
   cfg.graphics.fxScale = Math.max(0.2, Math.min(1, num(cfg.graphics.fxScale, 1)));   // particle counts × this
   const T = cfg.timings;
   T.turnMin = Math.max(6, num(T.turnMin, 12)); T.turnMax = Math.max(T.turnMin, num(T.turnMax, 18));

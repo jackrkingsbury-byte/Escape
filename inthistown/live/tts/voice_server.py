@@ -460,6 +460,15 @@ def main():
             continue
         if req.get('cmd') == 'quit':
             break
+        if req.get('cmd') == 'warm':
+            # made into the sentence cache only (no file): fixed bits said often, e.g. the endings of Gus's answers
+            try:
+                t = time.time()
+                v.render(req.get('text', ''), req.get('speed', 1.0))
+                emit({'id': rid, 'ok': True, 'warm': True, 'ms': int((time.time() - t) * 1000)})
+            except Exception as e:
+                emit({'id': rid, 'ok': False, 'error': f'{type(e).__name__}: {str(e)[:200]}'})
+            continue
         try:
             out = str(req.get('out') or '')
             if not out:

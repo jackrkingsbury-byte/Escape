@@ -163,9 +163,10 @@
   },
 
   "graphics": {
-    "_readme": "LIGHT by default (README 'Performance'). preset normal | low (weak PC) | high (real shadows, antialias, full scale, 60 fps). autoLow: when the overlay stays under ~40 fps for 4 s it switches to the low settings by itself (and once more to 0.7 scale), never back up. Keys here win over the preset, so delete them if you pick ?preset=high.",
+    "_readme": "LIGHT by default (README 'Performance'). preset normal | low (weak PC) | high (real shadows, antialias, full scale, 60 fps). autoLow: when the overlay stays under ~40 fps for 4 s it switches to the low settings by itself (and once more to 0.7 scale), never back up. maxFps 'auto' = 30 fps, or weakPcFps (15) on a 2-core PC so the voice keeps up; a number (12-240) or ?fps= is used as it is. Keys here win over the preset, so delete them if you pick ?preset=high.",
     "preset": "normal",
-    "maxFps": 30,
+    "maxFps": "auto",
+    "weakPcFps": 15,
     "autoLow": true,
     "skinned": true,
     "maxPixelRatio": 1,
