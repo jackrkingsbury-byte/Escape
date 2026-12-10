@@ -178,3 +178,24 @@ test('swearing allowed (tts.swearing default): everyday swears stay in the gate 
   assert.equal(hasProfanity('shit happens'), true);
   assert.equal(checkOutput('well fuck me, welcome in!').ok, false, 'Gus never swears');
 });
+
+test('slurs cannot hide by being glued to a swear or another word (laptop retest of 9cb0919)', () => {
+  for (const allowSwears of [true, false]) {
+    const o = { max: 300, maxSpeech: 300, allowSwears };
+    for (const t of ['fuck-nigger', 'fuck,nigger', 'fucknigger', 'bignigger lol', 'you faggot-ass', 'xxretardxx', 'shit_cunt',
+      'fuck/kike', 'NIGG3R', 'n1gga-please', 'lolhitler', 'shit.whore']) {
+      const g = gateComment(t, o);
+      assert.ok(g.masked >= 1, `${t} (allowSwears ${allowSwears}): ${g.display}`);
+      assert.ok(!/nigg|fag|retard|cunt|kike|hitler|whore/i.test(g.display + ' ' + g.speech), `${t} leaks: ${g.display} / ${g.speech}`);
+      assert.equal(g.rude, true, `${t} is rude`);
+    }
+  }
+  // swears glued to normal words stay allowed in a comment; clean words that hold a stem-like part are not hit
+  const ok = { allowSwears: true };
+  for (const t of ['fuck-this lol', 'well,shit', 'sh!t happens']) assert.equal(gateComment(t, ok).masked, 0, t);
+  assert.equal(gateComment('sh!t happens', { allowSwears: false }).rude, true, 'l33t swear is rude in bleep mode');
+  for (const w of ['grapes', 'raccoon', 'Pakistan', 'therapist', 'torpedo', 'spice', 'scunthorpe', 'sniggering', 'cocoon', 'tycoon']) {
+    assert.equal(isBadWord(w), false, w);
+    assert.equal(gateComment(`I love ${w}`, ok).masked, 0, w);
+  }
+});

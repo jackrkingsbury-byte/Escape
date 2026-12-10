@@ -24,6 +24,12 @@ const ALWAYS = [
 // prefixes that are bad wherever they start a word ("fuckkkk", "shitpost", "niggas")
 const SWEAR_PREFIX = ['fuck', 'shit', 'bitch', 'motherf', 'dickh'];
 const ALWAYS_PREFIX = ['cunt', 'nigg', 'fagg', 'pussy', 'whore', 'slut', 'rapis', 'pedo'];
+// slur / hate stems that are masked ANYWHERE inside a word, so they cannot hide by being glued to other letters
+// ("fucknigger", "bigretard", "xxkikexx"). Only stems that are (almost) never part of a normal word: "rape" (grape),
+// "coon" (raccoon), "paki" (Pakistan), "spic" (spice), "pedo" (torpedo), "rapist" (therapist) stay whole-word only.
+// The rare innocent hit ("snigger", "Scunthorpe") is masked too: better than a slur read out on the stream.
+const ALWAYS_INSIDE = ['nigger', 'nigga', 'niggah', 'nigguh', 'faggot', 'fagot', 'kike', 'tranny', 'wetback', 'beaner',
+  'raghead', 'towelhead', 'retard', 'cunt', 'whore', 'slut', 'dildo', 'hitler', 'nazi', 'jizz', 'onlyfans', 'pedophil'];
 const SWEAR_SET = new Set(SWEARS), ALWAYS_SET = new Set(ALWAYS);
 /** is this one of the everyday swears (not a slur / sexual / hate word)? — for tests and the README table */
 export const SWEAR_WORDS = Object.freeze([...SWEARS]);
@@ -49,9 +55,16 @@ function listHit(a, b, set, prefixes) {
   for (const s of [a, b]) for (const suf of ['s', 'es', 'ing', 'in', 'er', 'ers', 'ed', 'y', 'z']) if (s.endsWith(suf) && set.has(s.slice(0, -suf.length))) return true;
   return prefixes.some((p) => a.startsWith(p) || b.startsWith(p));
 }
+// real words that happen to hold one of those stems: taken out before the "inside" check
+const INSIDE_OK = /scunthorpe|snigger/g;
+const inside = (s) => { const t = s.replace(INSIDE_OK, ''); return ALWAYS_INSIDE.some((x) => t.includes(x)); };
 function badFolded(a, b, allowSwears) {
-  return listHit(a, b, ALWAYS_SET, ALWAYS_PREFIX) || (!allowSwears && listHit(a, b, SWEAR_SET, SWEAR_PREFIX));
+  return listHit(a, b, ALWAYS_SET, ALWAYS_PREFIX) || inside(a) || inside(b)
+    || (!allowSwears && listHit(a, b, SWEAR_SET, SWEAR_PREFIX));
 }
+// what glues words together without a space: "fuck-nigger", "fuck,nigger", "shit_cunt", "a/b" (not the l33t
+// characters ! @ $ | + 1 3 …, which spell letters)
+const GLUE_RE = /[-_,.;:/\\'"()*~^&#%=?<>[\]{}…–—·•]+/u;
 /**
  * Is `w` a word to mask? opts.allowSwears: everyday swears pass (only for a viewer's comment when the streamer
  * allows swearing); slurs / sexual / hate words are masked either way. Default: everything on both lists is masked.
@@ -60,6 +73,11 @@ export function isBadWord(w, { allowSwears = false } = {}) {
   const a = foldKeep(w), b = fold(w);
   if (!a) return false;
   if (badFolded(a, b, allowSwears)) return true;
+  // glued words: each part on its own too ("fuck-nigger" with swears allowed: the "nigger" part is still bad)
+  if (GLUE_RE.test(w)) {
+    const parts = String(w).split(GLUE_RE).filter(Boolean);
+    if (parts.length > 1 && parts.some((p) => isBadWord(p, { allowSwears }))) return true;
+  }
   // sound-alike variants: only when the word actually contains one of the swapped letters (cheap, and avoids
   // false hits like "kind" → "cind"); the result must still match the list exactly or by prefix
   if (!/[vk]|ph/.test(a)) return false;
@@ -68,7 +86,12 @@ export function isBadWord(w, { allowSwears = false } = {}) {
 }
 
 /** Does any word in the text match the bad list? (opts.allowSwears: see isBadWord) */
-export function hasProfanity(text = '', opts = {}) { return String(text).split(/[\s.,;:!?"'()[\]{}<>/\\-]+/).some((w) => isBadWord(w, opts)); }
+export function hasProfanity(text = '', opts = {}) {
+  const t = String(text);
+  // split at punctuation AND (so l33t "sh!t" / "@ss" stay whole) at spaces only
+  return t.split(/[\s.,;:!?"'()[\]{}<>/\\-]+/).some((w) => isBadWord(w, opts))
+    || t.split(/\s+/).some((w) => isBadWord(w.replace(/^[^\p{L}\p{N}@$!|+]+|[^\p{L}\p{N}]+$/gu, ''), opts));
+}
 
 const URL_RE = /\b(?:https?:\/\/|www\.)\S+|\b\S+\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|ru|link|shop)(?:\/\S*)?\b/gi;
 /** mask bad words (keeps punctuation/emoji), drop links, collapse whitespace, cut to `max` characters */
