@@ -7,7 +7,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hud, popLine } from '../public/game/hud.js';
-import { Narrator } from '../public/game/audio.js';
+import { Narrator, speakOn } from '../public/game/audio.js';
+import { gateComment } from '../public/game/safety.js';
+import { cleanForSpeech } from '../public/game/text.js';
 import { DEFAULTS } from '../public/game/config.js';
 import { MAJOR, routeGift, DEFAULT_GIFT_ROUTES } from '../public/game/giftroutes.js';
 
@@ -222,7 +224,52 @@ test('laptop retest 2: a 2-core PC steps down only under 10 fps and never in the
   const body = game.slice(i, j);
   assert.match(body, /this\.prefetchLine\(v\)/);
   assert.ok(body.indexOf('this.prefetchLine(v)') < body.indexOf('this.runRosas()'));
-  assert.match(game, /prefetchLine\(v\) \{\n\s+if \(!v \|\| \(this\.cer && this\.cfg\.tts\.viewerVoices === true\)\) return;\n\s+try \{ this\.narrator\.prepare\(this\.gateLine\(v\)\.sayLine\);/);
+  assert.match(game, /prefetchLine\(v\) \{\n\s+if \(!v \|\| \(this\.cer && this\.cfg\.tts\.viewerVoices === true\)\) return;\n\s+try \{ const \{ spoken \} = this\.gateLine\(v\); if \(spoken\) this\.narrator\.prepare\(spoken\);/);
   // their turn's own spotlight is skipped on a 2-core PC too
   assert.match(game, /if \(this\.spect\.lite\?\.\(\)\) this\.spect\.petalBurst\(JUDGE\.clone\(\)\.add\(V\(0, 0\.2, 0\)\), 8\);/);
+});
+
+// ── the laptop retest of f2a6a35 ───────────────────────────────────────────────────────────────────────────────────
+test('laptop retest 3: only lines the voice will say are made ahead (no unspoken "<name> wants to get in!")', () => {
+  const game = SRC('game.js');
+  // gateLine, run for real with a stand-in `this`
+  const i = game.indexOf('  gateLine(v) {'), j = game.indexOf('\n  }\n', i);
+  assert.ok(i > 0 && j > i);
+  const gateLine = new Function('gateComment', 'cleanForSpeech', 'speakOn', `return function ${game.slice(i + 2, j + 4)}`)(gateComment, cleanForSpeech, speakOn);
+  const self = (speak = {}, said = '') => ({ cfg: { tts: { speak } }, saidBy: () => said, swearsOk: true });
+  const v = { display: 'Huss_Ninja8' };
+  // no comment, status lines off (the default): nothing is spoken, so nothing is made
+  let r = gateLine.call(self({}, ''), v);
+  assert.equal(r.spoken, '');
+  assert.equal(r.sayLine, 'Huss Ninja8 wants to get in!');   // still the legacy flow's line
+  // status lines on: that line is said, so it is made
+  r = gateLine.call(self({ status: true }, ''), v);
+  assert.equal(r.spoken, 'Huss Ninja8 wants to get in!');
+  // a comment: read in full, made ahead
+  r = gateLine.call(self({}, 'my goldfish told me to come here today'), v);
+  assert.equal(r.readable, true);
+  assert.equal(r.spoken, r.speech);
+  assert.match(r.spoken, /goldfish/);
+  // comments switched off: nothing is made
+  r = gateLine.call(self({ comments: false }, 'hello there'), v);
+  assert.equal(r.spoken, '');
+  // the turn says exactly gateLine's `spoken`, and both make-ahead spots use it
+  assert.match(game, /const sayLine = prefix \+ \(spoken \|\| ''\);/);
+  assert.match(game, /else if \(this\.cer && spoken\) this\.narrator\.prepare\(spoken\);/);
+  assert.doesNotMatch(game, /this\.narrator\.prepare\(sayLine\)/);
+  // the rule line is made only where it is read on its own (legacy flow, banners on)
+  assert.match(game, /if \(!this\.cer && speakOn\(this\.cfg, 'banners'\)\) this\.narrator\.prepare\(`In this town… \$\{pick\.text\}`\);/);
+});
+
+test('laptop retest 3: a 2-core PC averages 15 s before it lowers the picture, so a short dip at a big moment does not count', () => {
+  const main = SRC('main.js');
+  assert.match(main, /: cfg\.graphics\.weakPc \? 15 : 4;/);
+  assert.match(main, /QA\.win\.push\(f\); if \(QA\.win\.length > winN\) QA\.win\.shift\(\);/);
+  assert.match(main, /QA\.win\.length < winN\) return;/);
+  assert.equal(DEFAULTS.graphics.autoLowSec, 'auto');
+  // the laptop's numbers: 20 s averages 12.6-14.9 fps, a 4 s dip under 10 after the ACCEPTED sign
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const run = [...Array(11).fill(13.5), 9, 8, 8.5, 9.5];                 // 15 s with a 4 s dip
+  assert.ok(avg(run.slice(-4)) < 10, 'the old 4 s window stepped down');
+  assert.ok(avg(run) >= 10, 'the 15 s window does not');
 });

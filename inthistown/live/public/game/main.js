@@ -4,11 +4,11 @@
 //   fonts → config → renderer/camera → world → game → websocket → loop.
 // Performance knobs (config.graphics or URL): preset (low | normal | high, ?preset=), maxFps ('auto': 30, 15 on a 2-core PC), autoLow, maxPixelRatio,
 // renderScale, shadows (off: cheap blob shadows instead), bloom, antialias, fxScale, skinned characters.
-// AUTO QUALITY STEP-DOWN (graphics.autoLow, default on; ?autolow=0 turns it off): when the average frame rate stays under
-// min(40, 0.85 × maxFps) for 4 s (10 fps on a 2-core PC; graphics.autoLowFps sets your own), the overlay switches to
-// the LOW preset live (shadows off, renderScale 0.8, fxScale 0.5, 10 citizens); still slow after another 6 s →
-// renderScale 0.7. It never steps back up. The first 20 s and the time the neural voice is still loading (server
-// state 'starting') are not counted.
+// AUTO QUALITY STEP-DOWN (graphics.autoLow, default on; ?autolow=0 turns it off): when the average frame rate over
+// 4 s (15 s on a 2-core PC; graphics.autoLowSec sets your own) is under min(40, 0.85 × maxFps) (10 fps on a 2-core PC;
+// graphics.autoLowFps sets your own), the overlay switches to the LOW preset live (shadows off, renderScale 0.8,
+// fxScale 0.5, 10 citizens); still slow over the next window → renderScale 0.7. It never steps back up. The first
+// 20 s and the time the neural voice is still loading (server state 'starting') are not counted.
 
 import * as THREE from 'three';
 import { loadConfig, LOW_PRESET } from './config.js';
@@ -142,12 +142,17 @@ async function boot() {
   // return at once), so a 144 Hz monitor doesn't render 144 frames a second of a 30 fps-looking cartoon
   const maxFps = Math.max(12, Math.min(240, Number(cfg.graphics.maxFps) || 30));
   const minGap = 1000 / maxFps - 1.5;
-  // auto low: frame times of drawn frames in a 1 s window, averaged over 4 windows
+  // auto low: frame rate of drawn frames per 1 s, averaged over the last `winN` seconds
   const QA = { step: 0, fps: 0, win: [], frames: 0, t0: performance.now(), slowSince: 0, stepAt: 0, voiceLoading: true, bootAt: performance.now() };
   // the step-down line: ~40 fps (or 85 % of maxFps); on a 2-core PC (graphics.weakPc) 10 fps — its normal rate is
   // 13-14 of 15, so 85 % (12.75) stepped down within seconds of opening (laptop retest). graphics.autoLowFps: own value.
   const lowAt = Number(cfg.graphics.autoLowFps) > 0 ? Number(cfg.graphics.autoLowFps)
     : cfg.graphics.weakPc ? Math.min(10, maxFps * 0.67) : Math.min(40, maxFps * 0.85);
+  // how many seconds are averaged: 4, or 15 on a 2-core PC — there a big moment (the ACCEPTED sign, a gift) dips under
+  // 10 fps for a few seconds while the 20 s average stays 12.6-14.9 (laptop retest: a 4 s average stepped down twice
+  // on such dips in 17 min, for good). graphics.autoLowSec: own value (2-60).
+  const winN = Number(cfg.graphics.autoLowSec) > 0 ? Math.max(2, Math.min(60, Math.round(Number(cfg.graphics.autoLowSec))))
+    : cfg.graphics.weakPc ? 15 : 4;
   // the voice's first load (~2 min on the 2-core laptop) takes most of the CPU: frames are slow THEN only, so the
   // step-down ignores that time (laptop retest: it stepped down twice while loading and stayed low all night).
   // Checked every 5 s until the voice is ready (or failed / off), at most 4 minutes.
@@ -184,9 +189,9 @@ async function boot() {
     if (now - QA.t0 < 1000) return;
     const f = QA.frames * 1000 / (now - QA.t0); QA.frames = 0; QA.t0 = now;
     if (document.hidden) { QA.win.length = 0; return; }        // a hidden tab is throttled: not a slow PC
-    QA.win.push(f); if (QA.win.length > 4) QA.win.shift();
+    QA.win.push(f); if (QA.win.length > winN) QA.win.shift();
     QA.fps = Math.round(QA.win.reduce((a, b) => a + b, 0) / QA.win.length);
-    if (cfg.graphics.autoLow === false || QA.step >= 2 || QA.win.length < 4) return;
+    if (cfg.graphics.autoLow === false || QA.step >= 2 || QA.win.length < winN) return;
     if (QA.voiceLoading) return;                              // the voice is still loading: not the overlay's fault
     if (now - QA.bootAt < 20000) return;                      // the first 20 s (models, textures, shaders) never count
     if (now - QA.stepAt < (QA.step ? 6000 : 4000)) return;   // after a step: give the new settings a few seconds

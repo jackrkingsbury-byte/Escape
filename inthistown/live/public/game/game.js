@@ -707,16 +707,21 @@ export class Game {
     // swears / hate / prompt-injection / self-harm → "comment hidden by the town censor", never read aloud;
     // personal info and @handles masked. Worked out now so a server-side voice can fetch the line while they walk.
     // (a bare chat command like "!robot" / "!dance" is not what they want to say at the gate: never read it out)
-    const { said, gc, sayName, speech, sayLine } = this.gateLine(v);
+    const { said, gc, sayName, speech, readable, spoken, sayLine } = this.gateLine(v);
     T.censored = gc.rude;
-    if (speech && this.cer && this.cfg.tts.viewerVoices === true) this.narrator.prepare(speech, this.viewerVoice(v));   // their own voice
-    else this.narrator.prepare(sayLine);
+    // only a line the voice will say is made now (the legacy flow below makes its own when it speaks)
+    if (readable && this.cer && this.cfg.tts.viewerVoices === true) this.narrator.prepare(speech, this.viewerVoice(v));   // their own voice
+    else if (this.cer && spoken) this.narrator.prepare(spoken);
     // judge for this turn; with the rules judge the rule is drawn NOW and passed to Gus, so his reaction can never
     // promise a verdict the rule then contradicts (brain.js swaps verdict-sounding lines when judge = rules)
     const judge = this.gk.nextJudge();
     T.judge = judge;
     let pick = null;
-    if (!v.vip && !v.skipAt && judge === 'rules') { pick = this.ruleFor(ruleCtx()); T.pick = pick; this.narrator.prepare(`In this town… ${pick.text}`); }
+    if (!v.vip && !v.skipAt && judge === 'rules') {
+      pick = this.ruleFor(ruleCtx()); T.pick = pick;
+      // the rule is read on its own only in the legacy flow, as a banner (off by default); the appeal flow folds it into Gus's line
+      if (!this.cer && speakOn(this.cfg, 'banners')) this.narrator.prepare(`In this town… ${pick.text}`);
+    }
     let gusP = null;
     const askGus = () => (gusP ||= this.gk.request('gate', v, said, { judge, rule: pick ? pick.text : '' }));
     askGus();          // everyone gets an answer from Gus — Rose, Rosa and VIP senders too
@@ -739,7 +744,7 @@ export class Game {
     a.lookCam = false; a.act('idle'); a.expr = 'smile';
     if (pa) { pa.pos.copy(PARTNER_SPOT); pa.path = null; pa.faceYaw(-0.25); pa.lookCam = true; pa.act('idle'); pa.expr = 'smile'; }
 
-    if (this.cer) return this.appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush });
+    if (this.cer) return this.appealTurn(T, { a, said, gc, sayName, readable, spoken, judge, pick, askGus, ruleCtx, rush });
 
     // ── 1. what did they say? ── (legacy flow, only when the appeal modules failed to load)
     T.phase = 'speak';
@@ -966,7 +971,12 @@ export class Game {
     const gc = gateComment(said, { max: 300, maxSpeech: 300, allowSwears: this.swearsOk });
     const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
     const speech = said && this.cfg.tts.readComments !== false ? gc.speech : '';
-    return { said, gc, sayName, speech, sayLine: speech || `${sayName} wants to get in!` };
+    // `spoken`: what the voice will REALLY say at the gate in the appeal flow ('' = nothing). Only this is made ahead:
+    // "<name> wants to get in!" is a status line (tts.speak.status, off), and the laptop retest found 15 of 30 made
+    // lines were never spoken (14 of them that one), each one holding up the one voice for the next real line.
+    const readable = !!speech && speakOn(this.cfg, 'comments');
+    const spoken = readable ? speech : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
+    return { said, gc, sayName, speech, readable, spoken, sayLine: speech || `${sayName} wants to get in!` };
   }
   /** start making Gus's WAV now (server voices; once per line — the narrator caches the request) */
   prefetchGus(plan) {
@@ -987,10 +997,10 @@ export class Game {
   /** start making what viewer `v` will be quoted as saying at the gate (their comment, or "<name> wants to get in!") */
   prefetchLine(v) {
     if (!v || (this.cer && this.cfg.tts.viewerVoices === true)) return;
-    try { this.narrator.prepare(this.gateLine(v).sayLine); } catch (e) { /* prefetch is optional */ }
+    try { const { spoken } = this.gateLine(v); if (spoken) this.narrator.prepare(spoken); } catch (e) { /* prefetch is optional */ }
   }
 
-  async appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush }) {
+  async appealTurn(T, { a, said, gc, sayName, readable, spoken, judge, pick, askGus, ruleCtx, rush }) {
     const { v } = T, cer = this.cer, V2 = this.cfg.verdicts || {};
     const rosa = !!v.skipAt, quick = this.quickTurn(T), brisk = this.briskTurn(T);
     const id = T.cid = `t${++this.turnSeq}`;
@@ -1015,10 +1025,10 @@ export class Game {
     // NUMBER ONE RULE: the comment is read and shown in FULL — in rush mode, with a gift effect playing, with a busy
     // queue (the thanks make way), after a host decision. Only words the safety filter masks become "beep" / "****";
     // a rude comment is read too (masked) and goes to jail AFTER it was read.
-    const readable = said && this.cfg.tts.readComments !== false && speakOn(this.cfg, 'comments');
+    // `readable` / `spoken` come from gateLine — the SAME line that was made ahead while they walked up
     const vv = readable && this.cfg.tts.viewerVoices === true ? this.viewerVoice(v) : null;
     const prefix = '';   // read only their words: "<name> says:" in front sounded weird (the caption's name pill shows who)
-    const sayLine = readable ? prefix + gc.speech : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
+    const sayLine = prefix + (spoken || '');
     const voiced = !!sayLine && this.narrator.enabled;
     const long = shown.length > 70;
     const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: shown, rosa, hold: 0.4, follow: voiced,
@@ -1091,9 +1101,9 @@ export class Game {
       const talk = speakOn(this.cfg, 'gus') && gv.enabled !== false && this.narrator.enabled;
       const gcap = cer.say({ who, name: guest ? GUEST_NAME : 'Gus', text: answer, hold: 0.5, follow: talk,
         duration: talk ? Narrator.duration(gline, gv.baseRate ?? 1) : undefined });
-      const spoken = speakOn(this.cfg, 'gus') ? gv.say(gline, { prio: 'reply', group: id,
+      const gusSaid = speakOn(this.cfg, 'gus') ? gv.say(gline, { prio: 'reply', group: id,
         onStart: (i) => gcap.begin?.(i.duration), onBoundary: (b) => gcap.at?.(b.charIndex / Math.max(1, b.length)), onEnd: () => gcap.finish?.() }) : Promise.resolve();
-      await Promise.race([Promise.all([gcap, spoken]), this.wait(Narrator.duration(gline) * 2.5 + 12)]);
+      await Promise.race([Promise.all([gcap, gusSaid]), this.wait(Narrator.duration(gline) * 2.5 + 12)]);
     }
     if (T.cancelled) { this.guestSwap(false); return this.endTurn(T, 'skip'); }
     if (T.override === 'accept' || T.override === 'deny') T.outcome = T.override === 'accept' ? 'accept' : 'deny';

@@ -85,7 +85,7 @@ the viewer's name and comment, and Gus only comments on the outcome.
 * **No sound effects over a voice:** effects wait for the voice to finish, or are skipped if they'd be more than
   2 s late. The stinger plays right after Gus finishes.
 * **Lighter by default and auto quality.** 30 fps cap, no real shadows (soft blob shadows instead), no antialias,
-  render scale 0.85, fewer particles. If the overlay stays under ~40 fps for ~4 s it **switches itself to the low
+  render scale 0.85, fewer particles. If the overlay stays under ~40 fps for ~4 s (10 fps for 15 s on a 2-core PC) it **switches itself to the low
   settings**, and once more to 0.7 render scale if still slow (`graphics.autoLow`; it never switches back up during a
   stream). `?preset=high` brings the full look back. See [Performance](#performance).
 * **For TikTok LIVE Studio on a weak PC** use this link as the source:
@@ -977,8 +977,9 @@ refresh the overlay source after changing settings.
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
 | `graphics.preset` | `"normal"` | The light defaults below. `"low"` for a weak PC or laptop: render scale 0.8, max pixel ratio 0.75, `fxScale` 0.5, at most 10 citizens drawn. `"high"`: real shadows, antialias, full scale, 60 fps. `?preset=low` / `?preset=high` on the overlay link does the same and wins over the values written in config.json. See [Performance](#performance). |
 | `graphics.maxFps` | `"auto"` | Frame cap: `"auto"` = 30, or `weakPcFps` (15) on a 2-core PC so the voice keeps up. A number (12–240) or `?fps=60` on the link is used as it is. |
-| `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`; **10 fps on a 2-core PC**) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. The first 20 s and the voice's loading time don't count. `?autolow=0` turns it off. |
+| `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`; **10 fps on a 2-core PC**) on average over 4 s (**15 s on a 2-core PC**, so a short dip at a big moment doesn't count) it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. The first 20 s and the voice's loading time don't count. `?autolow=0` turns it off. |
 | `graphics.autoLowFps` | `"auto"` | Your own step-down line in fps (e.g. `9`); `"auto"` = as above. |
+| `graphics.autoLowSec` | `"auto"` | How many seconds the frame rate is averaged over before it steps down (2–60); `"auto"` = 4, or 15 on a 2-core PC. |
 | `graphics.skinned` | `true` | Characters drawn as one skinned mesh each (far fewer draw calls). |
 | `graphics.fxScale` | `0.75` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
 | `graphics.maxPixelRatio` | `1` | Sharpness limit. `1` is right for a 1080×1920 source. |
@@ -1131,7 +1132,7 @@ key you write yourself in config.json still wins over a preset set in config.jso
 the values written out in config.json (so `?preset=high` always gives the full look).
 
 **Auto quality (`graphics.autoLow`, on).** The overlay measures its own frame rate. When the average stays under
-~40 fps (or 85 % of `maxFps`) for 4 s in a row it switches **live** to the low settings (no real shadows, blob
+~40 fps (or 85 % of `maxFps`; 10 fps on a 2-core PC) for 4 s in a row (15 s on a 2-core PC) it switches **live** to the low settings (no real shadows, blob
 shadows, fewer particles and citizens); if it is still slow 6 s later it drops the render scale to 0.7. It never
 steps back up during a stream (no flicker between looks), and it doesn't count while the overlay tab is hidden.
 The browser console says `[overlay] quality step 1 → LOW preset` when it happens. `?autolow=0` turns it off.
