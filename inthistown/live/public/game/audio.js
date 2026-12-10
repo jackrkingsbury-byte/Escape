@@ -576,8 +576,7 @@ export class Narrator {
   /** resolves true once `text` can be played at once (a server voice: its clip is made), false after `sec` seconds */
   ready(text, sec = 6) {
     if (!text || !this.enabled || !this.server) return Promise.resolve(true);
-    // now: it is wanted at once, so the server makes it ahead of lines made early for later
-    return Promise.race([this._wav(text, { now: true }).then((x) => !!x), new Promise((r) => setTimeout(() => r(false), sec * 1000))]);
+    return Promise.race([this._wav(text).then((x) => !!x), new Promise((r) => setTimeout(() => r(false), sec * 1000))]);
   }
   /**
    * server engines → Promise<{ buf, engine } | null>. Neural: the ONE voice, only the small speed factor of this voice

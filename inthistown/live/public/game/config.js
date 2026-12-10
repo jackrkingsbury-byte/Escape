@@ -68,9 +68,6 @@ export const DEFAULTS = {
     // written; 'bleep' = masked like before (★★★★ / "beep"). Slurs, hate, sexual words, self-harm and personal info
     // are masked either way, and names, Gus's lines and the AI always stay clean. Link: ?swearing=bleep|allow
     swearing: 'allow',
-    // commentWait: a comment whose voice is not ready within this many seconds is shown in full in the bubble but not
-    // read (Gus answers at once, no delay). 0 = always wait for the voice
-    commentWait: 1.5,
     // TWO voices by default: the light, friendly READER (reads "Ava says: …" and the gift thanks) and Gus (deeper).
     // true = each viewer's comment is read in their OWN voice instead (hash of the name → voice + pitch/speed)
     viewerVoices: false,
