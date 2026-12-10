@@ -863,7 +863,8 @@ back to the Windows voice for that line).
   the 2-core laptop a Rosa effect took the browser to ~65 % CPU and the voice got almost nothing — lines took 17–30 s;
   at normal 5–10 s, with the same frame rate.)
 * On a **2-core PC** (`graphics.weakPc`, detected) the Rosa arrival is the short, light kind (no spotlight cone, a
-  small petal puff), and the auto quality step-down does not count the minutes while the voice is still loading.
+  small petal puff), and the auto quality step-down only steps in under 10 fps, never in the first 20 s or while the
+  voice is still loading. A Rosa sender's comment is made the moment the Rosa arrives (they are next at the gate).
 * A line waiting for the voice is shown without a voice after 36 s at the latest (the server gives up at 30 s), and
   a gift thank-you (when switched on) waits 8 s at most — so it never holds up the comment or Gus behind it.
 * Lines are made **ahead of time**: the comment and Gus's answer are made while the viewer walks up to the gate,
@@ -976,7 +977,8 @@ refresh the overlay source after changing settings.
 | `rules` | all `true` | Switch single town rules off by setting them to `false`, e.g. `"caps": false`. Seasonal rules (`winter`, `spooky`, `summer`, `love`) only appear in the right month. `hostLetter` uses your username's first letter. |
 | `graphics.preset` | `"normal"` | The light defaults below. `"low"` for a weak PC or laptop: render scale 0.8, max pixel ratio 0.75, `fxScale` 0.5, at most 10 citizens drawn. `"high"`: real shadows, antialias, full scale, 60 fps. `?preset=low` / `?preset=high` on the overlay link does the same and wins over the values written in config.json. See [Performance](#performance). |
 | `graphics.maxFps` | `"auto"` | Frame cap: `"auto"` = 30, or `weakPcFps` (15) on a 2-core PC so the voice keeps up. A number (12–240) or `?fps=60` on the link is used as it is. |
-| `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. `?autolow=0` turns it off. |
+| `graphics.autoLow` | `true` | When the overlay stays under ~40 fps (or 85 % of `maxFps`; **10 fps on a 2-core PC**) for 4 s it switches to the low settings by itself, then once more to render scale 0.7 if still slow; never back up. The first 20 s and the voice's loading time don't count. `?autolow=0` turns it off. |
+| `graphics.autoLowFps` | `"auto"` | Your own step-down line in fps (e.g. `9`); `"auto"` = as above. |
 | `graphics.skinned` | `true` | Characters drawn as one skinned mesh each (far fewer draw calls). |
 | `graphics.fxScale` | `0.75` | Share of particles / confetti actually spawned (0.2–1). The low preset sets 0.5. |
 | `graphics.maxPixelRatio` | `1` | Sharpness limit. `1` is right for a 1080×1920 source. |

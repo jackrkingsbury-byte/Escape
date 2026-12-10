@@ -113,7 +113,7 @@ export const DEFAULTS = {
   // maxFps 'auto' = 30 fps, but weakPcFps (15) on a 2-core PC: the voice is made on the same 2 cores, and drawing 30
   // frames a second starves it (laptop test, Celeron N4020: the voice ~7x slower than real time at 30 fps, ~2x at 15,
   // 0.9x with the overlay closed). A number (12–240, or ?fps=) is used as it is.
-  graphics: { preset: 'normal', maxFps: 'auto', weakPcFps: 15, autoLow: true, skinned: true, maxPixelRatio: 1, renderScale: 1, shadows: false, blobShadows: true,
+  graphics: { preset: 'normal', maxFps: 'auto', weakPcFps: 15, autoLow: true, autoLowFps: 'auto', skinned: true, maxPixelRatio: 1, renderScale: 1, shadows: false, blobShadows: true,
     bloom: false, antialias: false, fxScale: 0.75 },
   // safeTop / safeBottom: the stage band (px of 1920) clear of TikTok's own UI; helpSeconds: help pill rotation
   overlay: { showHelp: true, title: 'IN THIS TOWN… HUSS! HUSS!', safeTop: 150, safeBottom: 1340, helpSeconds: 3.6 },

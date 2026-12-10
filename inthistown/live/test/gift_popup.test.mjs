@@ -209,3 +209,20 @@ test('laptop fixes: a line waiting for the voice is never ended silently before 
     assert.match(SRC('audio.js'), /this\.say\(line, \{ prio: 'thanks', maxWait: 8 \}\)/);
   } finally { globalThis.setTimeout = keep.st; globalThis.clearTimeout = keep.ct; delete globalThis.__ittAudioHook; }
 });
+
+// ── the laptop retest of 1165e53 ───────────────────────────────────────────────────────────────────────────────────
+test('laptop retest 2: a 2-core PC steps down only under 10 fps and never in the first 20 s; a Rosa sender\'s comment is made when the Rosa arrives', () => {
+  const main = SRC('main.js'), game = SRC('game.js');
+  assert.match(main, /cfg\.graphics\.weakPc \? Math\.min\(10, maxFps \* 0\.67\) : Math\.min\(40, maxFps \* 0\.85\)/);
+  assert.ok(Math.min(10, 15 * 0.67) < 12, 'the laptop draws 13-14 of 15: well above the line');
+  assert.match(main, /if \(now - QA\.bootAt < 20000\) return;/);
+  assert.equal(DEFAULTS.graphics.autoLowFps, 'auto');
+  // the Rosa: the comment is asked for in giftSkipLine (the moment it arrives), before the Rosa lane runs
+  const i = game.indexOf('  giftSkipLine(job) {'), j = game.indexOf('async runRosas()', i);
+  const body = game.slice(i, j);
+  assert.match(body, /this\.prefetchLine\(v\)/);
+  assert.ok(body.indexOf('this.prefetchLine(v)') < body.indexOf('this.runRosas()'));
+  assert.match(game, /prefetchLine\(v\) \{\n\s+if \(!v \|\| \(this\.cer && this\.cfg\.tts\.viewerVoices === true\)\) return;\n\s+try \{ this\.narrator\.prepare\(this\.gateLine\(v\)\.sayLine\);/);
+  // their turn's own spotlight is skipped on a 2-core PC too
+  assert.match(game, /if \(this\.spect\.lite\?\.\(\)\) this\.spect\.petalBurst\(JUDGE\.clone\(\)\.add\(V\(0, 0\.2, 0\)\), 8\);/);
+});

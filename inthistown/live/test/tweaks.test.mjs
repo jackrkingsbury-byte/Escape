@@ -97,7 +97,7 @@ test('E. lighter defaults + auto low quality: 30 fps cap, no shadows / AA / bloo
   assert.equal(LOW_PRESET.renderScale, 0.8); assert.equal(LOW_PRESET.fxScale, 0.5); assert.equal(LOW_PRESET.shadows, false);
   assert.equal(HIGH_PRESET.shadows, true);
   const main = SRC('main.js');
-  assert.match(main, /const lowAt = Math\.min\(40, maxFps \* 0\.85\)/, 'threshold ~40 fps (below the cap)');
+  assert.match(main, /: Math\.min\(40, maxFps \* 0\.85\);/, 'threshold ~40 fps (below the cap); 10 fps on a 2-core PC');
   assert.match(main, /QA\.win\.length > 4/, 'averaged over 4 one-second windows');
   assert.match(main, /renderScale = Math\.min\(cfg\.graphics\.renderScale, 0\.7\)/, 'second step: renderScale 0.7');
   assert.match(main, /QA\.step >= 2/, 'never more than two steps, never back up');

@@ -982,8 +982,12 @@ export class Game {
    */
   prefetchNext() {
     const n = this.queue[0];
-    if (!n || (this.cer && this.cfg.tts.viewerVoices === true)) return;
-    try { this.narrator.prepare(this.gateLine(n).sayLine); } catch (e) { /* prefetch is optional */ }
+    if (n) this.prefetchLine(n);
+  }
+  /** start making what viewer `v` will be quoted as saying at the gate (their comment, or "<name> wants to get in!") */
+  prefetchLine(v) {
+    if (!v || (this.cer && this.cfg.tts.viewerVoices === true)) return;
+    try { this.narrator.prepare(this.gateLine(v).sayLine); } catch (e) { /* prefetch is optional */ }
   }
 
   async appealTurn(T, { a, said, gc, sayName, judge, pick, askGus, ruleCtx, rush }) {
@@ -993,7 +997,11 @@ export class Game {
     const role = v.role || (v.role = pickRole(said || v.display, v.name || v.display));
     T.role = role;
     this.updatePrompt();
-    if (rosa && this.spect) { this.spect.spotlight(JUDGE, 4, '#ff7ac8'); this.spect.petalBurst(JUDGE.clone().add(V(0, 0.2, 0)), 30); }
+    // (a 2-core PC: no spotlight cone and a small petal puff — their comment and Gus's line are being made right now)
+    if (rosa && this.spect) {
+      if (this.spect.lite?.()) this.spect.petalBurst(JUDGE.clone().add(V(0, 0.2, 0)), 8);
+      else { this.spect.spotlight(JUDGE, 4, '#ff7ac8'); this.spect.petalBurst(JUDGE.clone().add(V(0, 0.2, 0)), 30); }
+    }
     // ── 1. THE VIEWER SPEAKS. Camera: a two-shot favouring the viewer. The entry card types their comment while the
     //    reader voice reads it IN FULL ("Ava says: …"); the caption's name pill + words appear WITH the voice and the
     //    highlight follows the real audio (ceremony.say follow mode, audio.js onStart / onBoundary / onEnd). ──
@@ -1264,6 +1272,9 @@ export class Game {
       if (this.hud && (job.host || this.hud.H?.giftPop === false)) this.hud.rosaCallout?.({ name: v.display, avatarUrl: v.avatar, img: job.thanks?.img || null, fast: this.rosaJobs.length >= 1 });
       if (!job.host) this.narrator.cutIn?.('rosa', `${cleanForSpeech(v.display, 24)}! Skipped the line!`)?.catch?.(() => { /* a voice problem never stops the Rosa */ });
     }
+    // their comment is made NOW (they will be next at the gate): the normal "next in line" prefetch ran before the Rosa
+    // put them in front, so without this their comment started 6-25 s after their card on the laptop
+    if (!job.host && v.state !== 'citizen' && v.state !== 'gate') this.prefetchLine(v);
     this.rosaJobs.push(job);
     if (!this.rosaBusy) this.runRosas().catch((e) => { console.error('[overlay] rosa failed', e); this.rosaBusy = false; });
   }
