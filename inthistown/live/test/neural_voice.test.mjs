@@ -190,7 +190,8 @@ test('fallback: no model files → failed with "run npm run setup-voice" (worker
   nv.start();
   assert.equal(nv.state, 'failed'); assert.equal(spawned, 0);
   assert.match(nv.reason, /not installed \(run: npm run setup-voice\)/);
-  assert.match(describeVoice(nv.status(), 'win32'), /^fallback: windows voices because the voice model files are not installed/);
+  assert.match(describeVoice(nv.status(), 'win32'), /^neural voice not working because the voice model files are not installed.*never another voice\)$/);
+  assert.match(describeVoice({ ...nv.status(), oneVoice: undefined }, 'win32'), /^fallback: windows voices because the voice model files are not installed/, 'oneVoice false: the old fallback text');
 });
 
 test('fallback: Python missing (ENOENT) / a missing package (fatal) / a crash while loading → failed, with the reason', async () => {
@@ -206,9 +207,9 @@ test('fallback: Python missing (ENOENT) / a missing package (fatal) / a crash wh
   await assert.rejects(c.render('hello'), /stopped while loading/, 'a line asked meanwhile is refused (the server falls back)');
 });
 
-test('fallback: a PC too slow to talk live (e.g. a 2-core Celeron at ~22x real time) → worker stopped, Windows voice used', async () => {
+test('oneVoice false: a PC too slow to talk live (e.g. a 2-core Celeron at ~22x real time) → worker stopped, Windows voice used', async () => {
   const spawn = fakeSpawn({ rtf: 21.9 });
-  const nv = make(spawn).start();
+  const nv = make(spawn, { oneVoice: false }).start();
   assert.equal(await nv.whenSettled(2000), 'failed');
   assert.match(nv.reason, /too slow for the neural voice \(~21\.9x real time, needs under 1\.5x\)/);
   assert.match(describeVoice(nv.status(), 'win32'), /^fallback: windows voices because this PC is too slow/);
@@ -216,7 +217,7 @@ test('fallback: a PC too slow to talk live (e.g. a 2-core Celeron at ~22x real t
   const ok = make(fakeSpawn({ rtf: 1.2 })).start();
   assert.equal(await ok.whenSettled(2000), 'ready', 'a PC that keeps up keeps the neural voice');
   ok.stop();
-  const forced = make(fakeSpawn({ rtf: 21.9 }), { maxRtf: 0 }).start();
+  const forced = make(fakeSpawn({ rtf: 21.9 }), { maxRtf: 0, oneVoice: false }).start();
   assert.equal(await forced.whenSettled(2000), 'ready', 'maxRtf 0 = never give up');
   forced.stop();
 });
@@ -296,9 +297,9 @@ test('server /tts: the neural voice makes every line (reader, Gus, priority pass
   } finally { N.state = saved.state; N.render = saved.render; }
 });
 
-test('server /tts: neural fails for a line → the fallback (Windows voices on Windows; 501 elsewhere: the overlay uses its browser voices)', async () => {
-  const N = S.neural, saved = { state: N.state, render: N.render };
-  N.state = 'ready'; N.render = async () => { throw new Error('the voice took too long'); };
+test('server /tts, oneVoice false: neural fails for a line → the fallback (Windows voices on Windows; 501 elsewhere: the overlay uses its browser voices)', async () => {
+  const N = S.neural, saved = { state: N.state, render: N.render, one: N.cfg.oneVoice };
+  N.state = 'ready'; N.render = async () => { throw new Error('the voice took too long'); }; N.cfg.oneVoice = false;
   try {
     if (process.platform === 'win32') return;
     const res = fakeRes();
@@ -306,7 +307,61 @@ test('server /tts: neural fails for a line → the fallback (Windows voices on W
     await res.done;
     assert.equal(res.code, 501);
     assert.match(res.body().toString(), /neural voice is not ready/);
-  } finally { N.state = saved.state; N.render = saved.render; }
+  } finally { N.state = saved.state; N.render = saved.render; N.cfg.oneVoice = saved.one; }
+});
+
+test('server /tts, ONE VOICE ONLY (default): a busy / loading / failed voice → 503, never the Windows voice; a failed voice is tried again', async () => {
+  const N = S.neural, saved = { state: N.state, render: N.render, reason: N.reason, start: N.start, revive: N.revive, whenSettled: N.whenSettled };
+  assert.notEqual(N.cfg.oneVoice, false, 'on by default');
+  const ask = async (q = 'text=hello') => { const res = fakeRes(); await S.handleTts({ url: '/tts?' + q, method: 'GET' }, res); await res.done; return { code: res.code, j: res.body().length ? JSON.parse(res.body().toString()) : {} }; };
+  try {
+    // a line the voice could not make in time (a busy PC)
+    N.state = 'ready'; N.render = async () => { throw new Error('the voice took too long'); };
+    let r = await ask();
+    assert.equal(r.code, 503); assert.equal(r.j.oneVoice, true); assert.match(r.j.error, /busy/);
+    // still loading: waits for it (here: at once), then 503 — not the Windows voice
+    N.state = 'starting'; N.whenSettled = async () => 'starting';
+    r = await ask();
+    assert.equal(r.code, 503); assert.match(r.j.error, /still loading/);
+    // failed (crashed too often): tried again, and this line is not given to another voice
+    let revived = 0; N.state = 'failed'; N.reason = 'the voice worker crashed too often'; N.revive = () => { revived++; return false; };
+    r = await ask();
+    assert.equal(r.code, 503); assert.match(r.j.error, /not working: the voice worker crashed too often/); assert.equal(revived, 1);
+    assert.equal(S.voiceStatus().engine, 'neural', 'the status names the ONE voice, not a fallback');
+    // ?engine=sapi asks for the Windows voice by name: still allowed (the voice test page)
+    if (process.platform !== 'win32') { r = await ask('text=hello&engine=sapi'); assert.equal(r.code, 501); }
+  } finally { Object.assign(N, saved); }
+});
+
+test('oneVoice: a slow PC keeps the voice (no Windows voice); a slow load waits; one slow line keeps the worker; a failed voice is revived', async () => {
+  // slow PC (~2x real time, over maxRtf 1.5): kept, with a warning
+  const warns = [];
+  const slow = make(fakeSpawn({ rtf: 2.1 }), { opts: { warn: (m) => warns.push(m) } }).start();
+  assert.equal(await slow.whenSettled(2000), 'ready');
+  assert.match(warns.join('\n'), /slow for it right now \(~2\.1x real time.*Keeping the one voice/);
+  assert.equal(slow.status().oneVoice, true);
+  slow.stop();
+  // revive: a voice that crashed too often is started again — at most once a minute, never for a missing install
+  const spawn = fakeSpawn({});
+  const nv = make(spawn);
+  nv.state = 'failed'; nv.reason = 'the voice worker crashed too often';
+  assert.equal(nv.revive(60000, 1000), true); assert.equal(await nv.whenSettled(2000), 'ready');
+  nv.state = 'failed'; nv.reason = 'the voice took too long to load';
+  assert.equal(nv.revive(60000, 2000), false, 'not again within a minute');
+  assert.equal(nv.revive(60000, 70000), true);
+  await nv.whenSettled(2000); nv.stop();
+  const missing = make(fakeSpawn({}));
+  missing.state = 'failed'; missing.reason = 'the voice model files are not installed (run: npm run setup-voice)';
+  assert.equal(missing.revive(0, 1), false, 'trying again cannot install it');
+  const old = make(fakeSpawn({}), { oneVoice: false });
+  old.state = 'failed'; old.reason = 'the voice worker crashed too often';
+  assert.equal(old.revive(0, 1), false, 'oneVoice false: the old fallback');
+  // whenSettled: many waiting lines share ONE listener (no MaxListenersExceeded warning)
+  const many = make(fakeSpawn({ delay: 30 })).start();
+  const waits = Array.from({ length: 30 }, () => many.whenSettled(2000));
+  assert.ok(many.listenerCount('settled') <= 1, 'one shared listener');
+  assert.ok((await Promise.all(waits)).every((s) => s === 'ready'));
+  many.stop();
 });
 
 test('server /tts/voices + status: report the voice engine; config sent to the browser holds no paths', async () => {
@@ -318,8 +373,8 @@ test('server /tts/voices + status: report the voice engine; config sent to the b
     await res.done;
     const j = JSON.parse(res.body().toString());
     assert.equal(j.neural.state, 'failed');
-    assert.match(j.neural.line, /^fallback: (windows|browser) voices because Python was not found/);
-    assert.match(S.currentStatus().voice.line, /^fallback: /);
+    assert.match(j.neural.line, /^neural voice not working because Python was not found/);
+    assert.match(S.currentStatus().voice.line, /^neural voice not working because /);
     const pub = JSON.stringify(S.publicConfig());
     assert.doesNotMatch(pub, /modelDir|"python"|\.onnx|\.venv/, 'no file paths in the browser config');
   } finally { N.state = saved.state; N.reason = saved.reason; }
@@ -403,13 +458,16 @@ test('overlay: Rosa cut-in "<name>! Skipped the line!" plays at once OVER the cu
   } finally { globalThis.fetch = keep; console.log = log; }
 });
 
-test('overlay: the server has no neural voice → ?narrator=windows keeps the Windows voices (old behaviour)', async () => {
+test('overlay: the neural voice is down → ONE VOICE ONLY keeps it (no Windows voice); oneVoice false / neural off → the Windows voices', async () => {
   const { Narrator } = await import('../public/game/audio.js');
   const keep = globalThis.fetch, log = console.log; console.log = () => {};
   try {
-    globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'failed', line: 'fallback: windows voices because …' } }) });
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'failed', line: 'neural voice not working because …' } }) });
     const cfg = cfgFor('narrator=windows'); cfg.tts.enabled = true;
-    const n = new Narrator(cfg, null); await n.init();
+    const one = new Narrator(cfg, null); await one.init();
+    assert.equal(one.engine, 'neural', 'one voice only: still THE voice (the server tries it again)');
+    const oldCfg = structuredClone(cfg); oldCfg.tts.neural = { ...oldCfg.tts.neural, oneVoice: false };
+    const n = new Narrator(oldCfg, null); await n.init();
     assert.equal(n.engine, 'windows'); assert.equal(n.neural, false);
     const off = structuredClone(cfg); off.tts.neural = { enabled: false };
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'ready' } }) });
@@ -441,6 +499,40 @@ test('overlay: opened while the server was restarting → it switches to the ser
     const b = new Narrator(cfgFor('narrator=browser'), null); await b.init();
     assert.equal(b._watchCheck, undefined, '?narrator=browser: no checking at all');
   } finally { globalThis.fetch = keep; console.log = log; }
+});
+
+test('overlay, ONE VOICE ONLY: a line the voice cannot make (503 busy / server down) is shown for its reading time — never a browser voice', async () => {
+  const { Narrator } = await import('../public/game/audio.js');
+  const keep = { fetch: globalThis.fetch, window: globalThis.window, U: globalThis.SpeechSynthesisUtterance }, log = console.log; console.log = () => {};
+  const spoken = [];
+  try {
+    globalThis.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    globalThis.window = { speechSynthesis: { getVoices: () => [{ name: 'Microsoft Zira', lang: 'en-US' }], speak: (u) => { spoken.push(u.text); setTimeout(() => u.onend?.(), 5); },
+      cancel() {}, addEventListener() {}, speaking: false, pending: false } };
+    let mode = 'busy';
+    globalThis.fetch = async (u) => {
+      if (String(u).startsWith('/tts/voices')) return { ok: true, json: async () => ({ voices: ['Microsoft Zira Desktop'], neural: { state: 'ready' } }) };
+      if (mode === 'busy') return { ok: false, status: 503, json: async () => ({ error: 'the voice is busy', oneVoice: true }) };
+      throw new TypeError('fetch failed');
+    };
+    const cfg = cfgFor('narrator=windows'); cfg.tts.enabled = true;
+    const n = new Narrator(cfg, { setSpeaking() {} }); await n.init();
+    assert.equal(n.engine, 'neural');
+    const starts = [];
+    for (const m of ['busy', 'down', 'down', 'down']) {
+      mode = m;
+      await n._speak('Hi', { minTime: 0.05, onStart: (x) => starts.push(x.engine) });
+    }
+    assert.deepEqual(spoken, [], 'no browser voice ever stands in for the ONE voice');
+    assert.deepEqual(starts, ['none', 'none', 'none', 'none'], 'the bubble / caption still gets its reading time');
+    assert.equal(n.engine, 'neural', 'after 3+ failed lines it does NOT switch to browser voices');
+    // oneVoice false: the old per-line fallback (a browser voice says it)
+    const old = structuredClone(cfg); old.tts.neural = { ...old.tts.neural, oneVoice: false };
+    const o = new Narrator(old, { setSpeaking() {} }); await o.init();
+    mode = 'down';
+    await o._speak('Hi', { minTime: 0.05 });
+    assert.deepEqual(spoken, ['Hi']);
+  } finally { globalThis.fetch = keep.fetch; globalThis.window = keep.window; globalThis.SpeechSynthesisUtterance = keep.U; console.log = log; }
 });
 
 // ── the free voice (Piper LibriTTS-R speaker 631 + youthify) for a slow PC ──────────────────────────────────────────
@@ -511,11 +603,13 @@ test('free voice: Kokoro too slow on this PC → switches to the free voice by i
   assert.ok(spawn.calls[0].args.includes('--voices'), 'first Kokoro');
   assert.ok(spawn.calls[1].args.includes('--piper-model'), 'then the free voice');
   assert.match(warns.join('\n'), /too slow for Kokoro.*switching to the free voice/);
-  // the fake answers rtf 21.9 again: the free voice is too slow as well → the Windows voice, no endless loop
+  // the fake answers rtf 21.9 again: the free voice is slow as well → ONE VOICE ONLY keeps it (no Windows voice),
+  // no endless loop
   await sleep(40);
-  assert.equal(nv.state, 'failed');
+  assert.equal(nv.state, 'ready');
   assert.equal(spawn.calls.length, 2);
-  assert.match(nv.reason, /too slow for the neural voice/);
+  assert.match(warns.join('\n'), /Keeping the one voice anyway/);
+  nv.stop();
 });
 
 test('free voice: not installed and asked for → a plain reason (setup-voice)', () => {

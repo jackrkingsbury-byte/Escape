@@ -59,7 +59,9 @@ export const DEFAULTS = {
     // | 'browser' (speechSynthesis) — see audio.js
     engine: 'auto',
     // the neural voice: reader / Gus speed factors on the ONE voice (0.95..1.05 — "the exact same voice, all around")
-    neural: { enabled: true, readerSpeed: 1, gusSpeed: 1 },
+    // oneVoice (default true): ONLY this voice ever speaks — never a Windows or browser voice in its place; a line it
+    // cannot make in time is shown without a voice. false = the old fallbacks.
+    neural: { enabled: true, readerSpeed: 1, gusSpeed: 1, oneVoice: true },
     voice: '',                // part of a voice name, e.g. "Google UK English Male", "David", "Zira" ('' = default)
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 240,            // a comment is read IN FULL (TikTok allows ~150 characters); never less than 240

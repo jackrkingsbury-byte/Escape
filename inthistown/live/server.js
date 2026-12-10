@@ -172,6 +172,8 @@ const CONFIG = loadConfig();
 // ───────────────────────────────────────────────────────────────────────────── the ONE neural voice (see handleTts)
 const NEURAL_CFG = { ...NEURAL_DEFAULTS, ...(CONFIG.tts?.neural || {}) };
 const neural = new NeuralVoice({ cfg: NEURAL_CFG, log, warn });
+// one voice only: how long a line waits for a voice that is still loading (the overlay waits ~20 s for a line)
+const ONE_VOICE_WAIT = 15000;
 let lastVoiceLine = '';
 neural.on('status', () => {
   const line = describeVoice(neural.status());
@@ -192,7 +194,8 @@ function warmSapi() {
 function ensureNeural() { if (neural.state === 'off' && CONFIG.tts?.enabled !== false) neural.start(); }
 function voiceStatus() {
   const st = neural.status();
-  const engine = st.state === 'ready' ? 'neural' : process.platform === 'win32' ? 'windows' : 'browser';
+  // one voice only: the neural voice is THE voice even while it loads / restarts (lines wait for it, no other voice)
+  const engine = st.state === 'ready' || (neural.cfg.oneVoice !== false && st.state !== 'disabled') ? 'neural' : process.platform === 'win32' ? 'windows' : 'browser';
   return { engine, state: st.state, line: describeVoice(st), model: st.model, rtf: st.rtf };
 }
 
@@ -418,15 +421,29 @@ async function handleTts(req, res) {
   const want = String(u.searchParams.get('engine') || '').toLowerCase();
   if (want !== 'sapi') {
     ensureNeural();
-    if (neural.state === 'starting') await neural.whenSettled(30000);
+    // ONE VOICE ONLY (tts.neural.oneVoice, default on): the streamer chose ONE voice, so a line is never said in the
+    // Windows voice. While the voice is loading / restarting a line waits for it (up to ONE_VOICE_WAIT, inside the
+    // overlay's own patience); a voice that failed is started again (at most once a minute); a line it cannot make in
+    // time gets 503 and the overlay shows it without a voice. Only ?engine=sapi (asked for by name) or a voice
+    // switched off in config.json (tts.neural.enabled false) uses the Windows voices.
+    const one = neural.cfg.oneVoice !== false;
+    if (one && neural.state === 'failed') neural.revive();
+    if (neural.state === 'starting') await neural.whenSettled(one ? ONE_VOICE_WAIT : 30000);
     if (chooseEngine({ want, neural: neural.state }) === 'neural') {
       try {
         // now=1: the overlay is about to say this line (it goes ahead of the lines made early, for later)
         const r = await neural.render(text, { speed: u.searchParams.get('speed'), urgent: u.searchParams.get('now') === '1' });
         return sendFile(res, r.file, req.method, { 'X-TTS-Engine': 'neural', 'X-TTS-Duration': r.dur.toFixed(3), 'X-TTS-Cached': r.cached ? '1' : '0' });
       } catch (e) {
+        if (one && neural.state !== 'disabled') {
+          warn(`Neural voice could not say a line in time (${String(e.message).split('\n')[0]}); no other voice is used for it.`);
+          return sendJSON(res, { error: 'the voice is busy', oneVoice: true }, 503);
+        }
         warn(`Neural voice could not say a line (${String(e.message).split('\n')[0]}); using the fallback voice for it.`);
       }
+    } else if (one && neural.state !== 'disabled') {
+      // still loading / restarting / not working: no Windows voice in the meantime
+      return sendJSON(res, { error: neural.state === 'failed' ? `the voice is not working: ${neural.reason}` : 'the voice is still loading', oneVoice: true }, 503);
     }
   }
   if (process.platform !== 'win32') return sendJSON(res, { error: 'No server voice: the neural voice is not ready and Windows voices exist only on Windows.' }, 501);

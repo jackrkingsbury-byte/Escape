@@ -39,7 +39,8 @@ the viewer's name and comment, and Gus only comments on the outcome.
   the line!" and "Thanks for the gift, <name>!" are all said in the **same** young, bright
   narrator voice from our videos (Kokoro `am_fenrir` + the "youthify" pitch/formant lift). It runs on your PC,
   offline, after a one-time `npm run setup-voice` — see [The neural voice](#the-neural-voice-one-voice-for-every-line).
-  Without it everything works as before (Windows voices, then browser voices).
+  **One voice only:** no Windows or browser voice ever stands in for it — while it loads or the PC is busy, a line
+  waits for it, and a line it can't make in time is shown (speech bubble) without a voice.
 * **A bit sharper picture.** The overlay now renders at full scale (`renderScale` 1, was 0.85) with a little more
   sparkle (`fxScale` 0.75, was 0.6). Still 30 fps, still no real shadows, and `autoLow` still steps down by itself
   on a slow PC. `?preset=low` stays light; `?preset=sharp` still works.
@@ -793,9 +794,20 @@ pitch × 1.45, voice size × 1.12, livelier melody × 1.1). Gus and the reader a
    Your LIVE Studio link stays the same: `http://127.0.0.1:8787/?narrator=windows&preset=low` (the
    `?narrator=windows` link gets the neural voice automatically; `?narrator=neural` works too).
 
-If something is missing the window says why, e.g. `Voice: fallback: windows voices because Python was not found
-(install Python 3, then run: npm run setup-voice)`, and the overlay uses the Windows voices (then the browser
-voices) exactly as before — it never goes silent. `http://127.0.0.1:8787/status.json` shows the same (`voice`).
+If something is missing the window says why, e.g. `Voice: neural voice not working because Python was not found
+(install Python 3, then run: npm run setup-voice): lines are shown without a voice until it is back`.
+`http://127.0.0.1:8787/status.json` shows the same (`voice`).
+
+**One voice only (`tts.neural.oneVoice`, default on).** You chose ONE voice, so the overlay never swaps it for the
+Windows voice or a browser voice:
+
+* A slow PC keeps the voice (the window warns: plug the laptop in, close other programs). It is never switched off
+  for being slow.
+* While it loads (a slow first start can take minutes) or restarts, each line waits for it (up to 15 s); a slow load
+  only warns, and a voice that stopped is tried again (at most once a minute).
+* One line that takes too long is skipped, not handed to another voice: the comment still shows in full in the
+  speech bubble. The worker restarts only after 2 slow lines in a row.
+* `"oneVoice": false` in `tts.neural` brings back the old fallbacks (Windows voices, then browser voices).
 
 ### A slow PC: the free voice (default on a 2-core PC)
 
@@ -814,7 +826,8 @@ free and needs no account.
   bio or the LIVE description.
 * Another speaker: `"piperSpeaker": 870` (a bit deeper) or `472` in `tts.neural`; the pitch follows by itself.
   `"engine": "piper"` forces the free voice on any PC, `"engine": "local"` forces Kokoro.
-* If even the free voice can't keep up (`maxRtf`), the server uses the Windows voice, as before.
+* If even the free voice can't keep up (`maxRtf`), it is kept anyway (one voice only) and the window warns; with
+  `"oneVoice": false` the server would use the Windows voice instead.
 
 ### A slow PC: the cloud voice (the exact voice, made online)
 
@@ -831,7 +844,8 @@ the light youthify step runs on your PC:
 `tts.neural.engine` is `"auto"` (cloud when the key is in `.env`, else the free voice on a 2-core PC, else local);
 `"local"` / `"piper"` / `"cloud"` force one. The
 key stays in the server's environment: it is never logged, put in status.json or sent to the browser. A line that
-fails online (no internet, a wrong key) falls back to the Windows voice for that line.
+fails online (no internet, a wrong key) is shown without a voice (one voice only; with `"oneVoice": false` it falls
+back to the Windows voice for that line).
 
 ### Never laggy, never late
 
@@ -859,6 +873,7 @@ fails online (no internet, a wrong key) falls back to the Windows voice for that
 | Key | Default | What it does |
 |---|---|---|
 | `enabled` | `true` | `false` = never start the neural voice (Windows voices / browser voices as before). |
+| `oneVoice` | `true` | Only this voice ever speaks: never the Windows / a browser voice in its place (see above). `false` = the old fallbacks. |
 | `readerSpeed` / `gusSpeed` | `1` | Speed of the reader / Gus on the one voice (0.95 – 1.05: still the same voice). |
 | `threads` | `0` | ONNX threads; 0 = 2 (1 on a 2-core PC). |
 | `model` | `"auto"` | `auto` = the full model if present, else int8. `"int8"` / `"full"` forces one. |

@@ -51,6 +51,12 @@ export const NEURAL_DEFAULTS = {
   startTimeoutSec: 120,   // loading + warm-up may take this long (a slow laptop's first start)
   maxRtf: 1.5,            // seconds of work per second of speech above which this PC is too slow to talk live:
                           // the worker is stopped and every line uses the fallback voice (0 = never give up)
+  // ONE VOICE ONLY (the streamer: "we chose one specific voice"): never swap to the Windows voice because the PC is
+  // slow. A slow PC (maxRtf) keeps the voice; a slow first load keeps waiting (startTimeoutSec only warns, up to 3x);
+  // a slow line is given up but the worker is only restarted after 2 slow lines in a row. Lines wait for the voice
+  // (server.js) instead of using another one. The fallback voice is then only for a voice that is not installed /
+  // keeps crashing. false = the old behaviour.
+  oneVoice: true,
 };
 const MODEL_FILES = { full: 'kokoro-v1.0.onnx', int8: 'kokoro-v1.0.int8.onnx', voices: 'voices-v1.0.bin' };
 
@@ -131,6 +137,8 @@ export function describeVoice(st = {}, platform = process.platform) {
   if (st.state === 'ready') return `neural voice ready (${VOICE_RECIPE.voice} + youthify, ${st.model || 'model'}, ${st.threads || '?'} threads, ~${st.rtf ?? '?'}x real time)`;
   if (st.state === 'starting') return 'neural voice loading… (a few seconds)';
   if (st.state === 'off') return 'neural voice not started yet (it starts with the first spoken line)';
+  // one voice only: no other voice stands in — the lines are shown without a voice until the ONE voice works again
+  if (st.oneVoice && st.state !== 'disabled') return `neural voice not working because ${st.reason || 'it is off'}: lines are shown without a voice until it is back (one voice only, never another voice)`;
   const fb = platform === 'win32' ? 'windows voices' : 'browser voices';
   return `fallback: ${fb} because ${st.reason || 'the neural voice is off'}`;
 }
@@ -156,19 +164,37 @@ export class NeuralVoice extends EventEmitter {
     this.queue = []; this.current = null; this.seq = 0;
     this.inflight = new Map();            // key → Promise (a prefetch and the real request share one render)
     this.restarts = 0; this.renders = 0; this.totalMs = 0; this.cacheHits = 0; this.fails = 0;
-    this._settled = null;
+    this._settled = null; this._settledP = null; this.slowLines = 0;
   }
   get ready() { return this.state === 'ready'; }
-  /** resolves when start-up is over (ready / failed) or after `ms` */
+  /** resolves when start-up is over (ready / failed) or after `ms` (one shared 'settled' listener, however many wait) */
   whenSettled(ms = 30000) {
     if (this.state !== 'starting') return Promise.resolve(this.state);
-    return Promise.race([new Promise((r) => this.once('settled', () => r(this.state))), new Promise((r) => setTimeout(() => r(this.state), ms).unref?.())]);
+    if (!this._settledP) {
+      this._settledP = new Promise((r) => this.once('settled', () => { this._settledP = null; r(); }));
+    }
+    return Promise.race([this._settledP.then(() => this.state), new Promise((r) => setTimeout(() => r(this.state), ms).unref?.())]);
   }
   status() {
     return { state: this.state, reason: this.reason || undefined, backend: this.backend || pickBackend(this.cfg, this.env || process.env),
       model: this.info?.model, voice: this.info?.voice || VOICE_RECIPE.voice, speaker: this.backend === 'piper' ? Number(this.cfg.piperSpeaker ?? 631) : undefined, rtf: this.info?.rtf, f0: this.info?.f0,
       threads: this.info?.threads, warmMs: this.info?.warmMs, renders: this.renders, avgMs: this.renders ? Math.round(this.totalMs / this.renders) : undefined,
-      cacheHits: this.cacheHits, restarts: this.restarts };
+      cacheHits: this.cacheHits, restarts: this.restarts, oneVoice: this.cfg.oneVoice !== false || undefined };
+  }
+  /**
+   * ONE VOICE ONLY: a voice that failed (crashed too often, loaded too slowly) is started again — at most once every
+   * `minGapMs` — instead of handing its lines to another voice. Not for what trying again cannot fix (not installed,
+   * no Python, no cloud key). Returns true when it started it again.
+   */
+  revive(minGapMs = 60000, now = Date.now()) {
+    if (this.state !== 'failed' || this.cfg.oneVoice === false) return false;
+    if (/not installed|missing|not found|no DEEPINFRA|could not start Python/i.test(this.reason || '')) return false;
+    if (this._revivedAt && now - this._revivedAt < minGapMs) return false;
+    this._revivedAt = now; this.restarts = 0; this.slowLines = 0;
+    this.warn(`Neural voice: trying it again (${this.reason}). No other voice is used meanwhile.`);
+    this.state = 'off'; this.reason = '';
+    this.start();
+    return true;
   }
   _fail(reason) {
     this.state = 'failed'; this.reason = reason;
@@ -217,7 +243,18 @@ export class NeuralVoice extends EventEmitter {
     this.proc = p;
     // the voice renders in the background: below-normal priority keeps the overlay and the stream encoder smooth
     try { if (p.pid) os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* optional */ }
-    const startTimer = setTimeout(() => { if (this.state === 'starting' && this.proc === p) { this._fail('the voice took too long to load'); try { p.kill(); } catch { /* gone */ } } }, this.cfg.startTimeoutSec * 1000);
+    // a slow first load: one voice only → keep waiting (a warning each startTimeoutSec, given up after 3x); else fail
+    let startTimer = null, loadWaits = 0;
+    const onLoadTimeout = () => {
+      if (this.state !== 'starting' || this.proc !== p) return;
+      if (this.cfg.oneVoice !== false && ++loadWaits < 3) {
+        this.warn(`Neural voice: still loading after ${loadWaits * this.cfg.startTimeoutSec} s (a slow or busy PC); waiting for it — no other voice is used.`);
+        startTimer = setTimeout(onLoadTimeout, this.cfg.startTimeoutSec * 1000); startTimer.unref?.();
+        return;
+      }
+      this._fail('the voice took too long to load'); try { p.kill(); } catch { /* gone */ }
+    };
+    startTimer = setTimeout(onLoadTimeout, this.cfg.startTimeoutSec * 1000);
     startTimer.unref?.();
     let errTail = '';
     p.stdout?.on('data', (d) => this._onData(d, p));
@@ -242,7 +279,7 @@ export class NeuralVoice extends EventEmitter {
       if (was === 'ready' && !this.stopping) {
         this.restarts++;
         if (this.restarts > 3) { this._fail('the voice worker crashed too often'); return; }
-        this.warn(`Neural voice stopped (exit ${code}); restarting it (${this.restarts}/3). Lines meanwhile use the fallback voice.`);
+        this.warn(`Neural voice stopped (exit ${code}); restarting it (${this.restarts}/3). ${this.cfg.oneVoice !== false ? 'Lines meanwhile wait for it (no other voice).' : 'Lines meanwhile use the fallback voice.'}`);
         this.state = 'off';
         for (const j of this.queue.splice(0)) j.reject(new Error('restarting'));
         setTimeout(() => this.start(), 1500 * this.restarts).unref?.();
@@ -270,9 +307,13 @@ export class NeuralVoice extends EventEmitter {
             this.start();
             continue;
           }
-          this.info = m; this.stopping = true; try { p.kill(); } catch { /* gone */ }
-          this._fail(`this PC is too slow for the neural voice (~${rtf.toFixed(1)}x real time, needs under ${max}x), so the Windows voice is used`);
-          continue;
+          if (this.cfg.oneVoice === false) {
+            this.info = m; this.stopping = true; try { p.kill(); } catch { /* gone */ }
+            this._fail(`this PC is too slow for the neural voice (~${rtf.toFixed(1)}x real time, needs under ${max}x), so the Windows voice is used`);
+            continue;
+          }
+          // one voice only: keep it (lines may come a bit late; plug the laptop in / close other programs)
+          this.warn(`Neural voice: this PC is slow for it right now (~${rtf.toFixed(1)}x real time; plug the laptop in for speed). Keeping the one voice anyway.`);
         }
         this.info = m; this.state = 'ready'; this.reason = '';
         this.emit('settled'); this.emit('status', this.status());
@@ -282,7 +323,7 @@ export class NeuralVoice extends EventEmitter {
         if (this.state === 'starting') this._fail(this.fatal);
       } else if (this.current && m.id === this.current.id) {
         const job = this.current; this.current = null; clearTimeout(job.timer);
-        if (m.ok) { this.renders++; this.totalMs += Number(m.ms) || 0; job.resolve(m); } else { this.fails++; job.reject(new Error(String(m.error || 'render failed'))); }
+        if (m.ok) { this.renders++; this.totalMs += Number(m.ms) || 0; this.slowLines = 0; job.resolve(m); } else { this.fails++; job.reject(new Error(String(m.error || 'render failed'))); }
         this._pump();
       }
     }
@@ -294,6 +335,14 @@ export class NeuralVoice extends EventEmitter {
     job.timer = setTimeout(() => {
       if (this.current !== job) return;
       this.current = null; job.reject(new Error('the voice took too long'));
+      // one voice only: a reload costs a minute or two on a slow PC, so the worker is restarted only after 2 slow
+      // lines in a row (a stuck worker); one slow line is just given up
+      if (this.cfg.oneVoice !== false && ++this.slowLines < 2) {
+        this.warn('Neural voice: a line took too long (a busy PC); skipping it, keeping the worker.');
+        this._pump();
+        return;
+      }
+      this.slowLines = 0;
       this.warn('Neural voice: a line took too long; restarting the worker.');
       try { this.proc?.kill(); } catch { /* gone */ }
     }, this.cfg.timeoutSec * 1000);

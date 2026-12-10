@@ -403,8 +403,9 @@ export function pickLightVoice(voices = [], { want = '', avoid = [] } = {}) {
  *   'auto'     (default) the neural voice when the server has it (ready or loading); otherwise as before: 'windows'
  *              inside OBS (window.obsstudio) when the server can speak, else the browser voice if there is one, else
  *              'windows' if available.
- * Fallbacks never break the overlay: a line the server cannot make is said by a browser voice (when there is one), or
- * shown for its reading time.
+ * ONE VOICE ONLY (tts.neural.oneVoice, default on): the neural voice is the only voice. A line it cannot make in time
+ * (still loading, a busy PC) is shown for its reading time without a voice — never said by a browser or Windows voice.
+ * With oneVoice false: a line the server cannot make is said by a browser voice (when there is one), or shown.
  *
  * Every voice (announcer, viewers, Gus, Cousin Dez) shares ONE SpeechQueue: strictly one line at a time.
  */
@@ -421,7 +422,7 @@ export class Narrator {
     this.engine = 'browser';
     this.cache = new Map();     // text → Promise<{buf, engine}|null>   (server engines: neural / windows)
     this.neural = false;        // the server's neural voice is on (engine 'neural'): one voice for every line
-    this.failures = 0;          // server lines in a row that could not be made (3 → browser voices, if any)
+    this.failures = 0;          // server lines in a row that could not be made (3 → browser voices, if any — never with one voice only)
     this.gen = 0;               // bumped by stop(), so a clip that arrives late is not played
     this.enabled = !!cfg.tts.enabled && !!this.synth;
     this.serverVoice = '';      // windows engine: the server voice this narrator asks for ('' = the server default)
@@ -458,6 +459,8 @@ export class Narrator {
   /** the announcer's default rate / pitch (viewer lines pass their own) */
   get baseRate() { return this.announcer ? Number(this.A.rate ?? 1.08) : Number(this.cfg.tts.rate ?? 1); }
   get basePitch() { return this.announcer ? Number(this.A.pitch ?? 1.18) : Number(this.cfg.tts.pitch ?? 1); }
+  /** one voice only (tts.neural.oneVoice, default on): never a browser voice in place of the server's ONE voice */
+  get oneVoice() { return this.cfg.tts?.neural?.oneVoice !== false; }
   /** the overlay gets its voice as WAVs from the server (neural voice, or Windows' voices) */
   get server() { return this.engine === 'windows' || this.engine === 'neural'; }
   /** neural voice: the speed factor of this voice on the ONE voice (reader 1, Gus tts.neural.gusSpeed; ±5 % at most) */
@@ -475,6 +478,7 @@ export class Narrator {
   async init() {
     try {
       const want = String(this.cfg.tts.engine || 'auto').toLowerCase();
+      this._want = want;
       // what the server can say: Windows voices (names) and/or the neural voice (ready, or still loading)
       let info = null;
       const serverInfo = async () => {
@@ -493,6 +497,9 @@ export class Narrator {
       else if (want === 'browser') this.engine = 'browser';
       // the streamer's ?narrator=windows link, ?narrator=neural and 'auto' all get the neural voice when the server has it
       else if (await neuralOk()) this.engine = 'neural';
+      // ONE VOICE ONLY: the server's neural voice is THE voice even while it is restarting / being tried again (the
+      // server never hands its lines to the Windows voice; a line it cannot make is shown without a voice)
+      else if (this.oneVoice && N.enabled !== false && (await serverInfo()).neural && (await serverInfo()).neural.state !== 'disabled') this.engine = 'neural';
       else if (want === 'windows' || want === 'neural') this.engine = (await server()) ? 'windows' : 'browser';
       else if (typeof window !== 'undefined' && window.obsstudio && (await server())) this.engine = 'windows';
       else if (await this.browserHasVoices(1500)) this.engine = 'browser';
@@ -576,7 +583,7 @@ export class Narrator {
   /** resolves true once `text` can be played at once (a server voice: its clip is made), false after `sec` seconds */
   ready(text, sec = 6) {
     if (!text || !this.enabled || !this.server) return Promise.resolve(true);
-    return Promise.race([this._wav(text).then((x) => !!x), new Promise((r) => setTimeout(() => r(false), sec * 1000))]);
+    return Promise.race([this._wav(text).then((x) => !!x && !x.busy), new Promise((r) => setTimeout(() => r(false), sec * 1000))]);
   }
   /**
    * server engines → Promise<{ buf, engine } | null>. Neural: the ONE voice, only the small speed factor of this voice
@@ -604,6 +611,8 @@ export class Narrator {
       if (now) q.set('now', '1');
       const t0 = performance.now();
       p = fetch('/tts?' + q).then(async (res) => {
+        // 503 + one voice only: the ONE voice is loading / busy — not a failure, and no other voice may stand in
+        if (res.status === 503) return { busy: true };
         if (!res.ok) return null;
         const engine = res.headers?.get?.('X-TTS-Engine') || (this.neural ? 'neural' : 'windows');
         const b = await res.arrayBuffer();
@@ -611,7 +620,7 @@ export class Narrator {
         if (buf) audioLog({ type: 'tts-ready', voice: this.key, engine, ms: Math.round(performance.now() - t0), cached: res.headers?.get?.('X-TTS-Cached') === '1', text: String(text).slice(0, 60) });
         return buf ? { buf, engine } : null;
       }).catch(() => null);
-      p.then((x) => { p.settled = true; if (!x) this.cache.delete(key); });          // a failed line may be tried again later
+      p.then((x) => { p.settled = true; if (!x || x.busy) this.cache.delete(key); });          // a failed line may be tried again later
       this.cache.set(key, p);
       while (this.cache.size > 40) this.cache.delete(this.cache.keys().next().value);
     }
@@ -661,7 +670,7 @@ export class Narrator {
     if (!this.server || !this.sound?.playCutIn) return queued();
     const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
     return this._wav(text, { now: true }).then((clip) => {
-      if (!clip) return queued();
+      if (!clip || clip.busy) return queued();
       const shift = clip.engine === 'neural' ? 1 : Math.max(0.9, Math.min(1.1, Number(this.baseShift) || 1));
       return this.sound.playCutIn(clip.buf, vol, shift);
     });
@@ -688,10 +697,20 @@ export class Narrator {
         let done = false, safety = null;
         const finish = () => { if (!done) { done = true; clearTimeout(safety); audioLog({ type: 'voice-end', voice: this.key }); call(onEnd); resolve(); } };
         // safety net (includes the time the server needs to make the clip: the neural voice may be loading)
-        safety = setTimeout(finish, (est * 1.8 + (this.neural ? 20 : 6)) * 1000);
+        safety = setTimeout(finish, (est * 1.8 + (this.neural || this.oneVoice ? 20 : 6)) * 1000);
         const t0 = performance.now();
+        const silent = (why) => {
+          audioLog({ type: 'voice-busy', voice: this.key, why, text: String(text).slice(0, 60) });
+          const d = Math.max(minTime, est * 0.7);
+          call(onStart, { duration: d, engine: 'none' });
+          clearTimeout(safety); safety = setTimeout(finish, d * 1000);
+        };
         this._wav(text, { voiceName, rate: rate ?? this.baseRate, now: true }).then((clip) => {
           if (done || gen !== this.gen) return finish();
+          // ONE VOICE ONLY: the voice could not make this line in time (still loading / a busy PC) — no browser or
+          // Windows voice stands in: the line is shown (bubble / captions) for its reading time, without a voice
+          if (clip && clip.busy) return silent('busy');
+          if (!clip && this.oneVoice) { this.failures++; return silent('no clip'); }
           if (!clip) {
             // the server could not make this line: a browser voice says it instead (when there is one), never silence
             this.failures++;
@@ -717,6 +736,14 @@ export class Narrator {
           this.clip = this.sound.playVoice(buf, vol, finish, shift);
         });
       });
+    }
+    if (this.oneVoice && this._want && this._want !== 'browser') {
+      // ONE VOICE ONLY: on browser voices only because the server is away — they never stand in for the ONE voice;
+      // the line gets its reading time without a voice until the server's voice is back (_watchServer)
+      const d = Math.max(minTime, est * 0.7);
+      audioLog({ type: 'voice-busy', voice: this.key, why: 'server away', text: String(text).slice(0, 60) });
+      call(onStart, { duration: d, engine: 'none' });
+      return new Promise((r) => setTimeout(() => { call(onEnd); r(); }, d * 1000));
     }
     return this._speakBrowser(text, { rate, pitch, voiceName, minTime, onStart, onBoundary, onEnd });
   }
