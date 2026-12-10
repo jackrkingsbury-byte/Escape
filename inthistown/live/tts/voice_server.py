@@ -436,9 +436,9 @@ def main():
             # Studio's video encoder shares the CPU on the night, so the voice needs headroom (Celeron N4020: 1.06x → ~0.9x)
             v.f0 = 'dio-fast'
             warm_ms, rtf = warm_up()
-        # the fixed half of every "<name> has a priority pass! Straight to the front!" is made now, so on the night
-        # only the name half is new (the sentence cache)
-        v.render('Straight to the front!')
+        # the fixed half of every Rosa cut-in "<name>! Skipped the line!" is made now, so on the night only the name
+        # half is new (the sentence cache) and the cut-in comes out fast
+        v.render('Skipped the line!')
     except Exception as e:
         emit({'type': 'fatal', 'error': f'{type(e).__name__}: {e}'})
         return 3

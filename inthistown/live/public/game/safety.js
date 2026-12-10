@@ -61,14 +61,14 @@ const BODY_GROUP_RE = /\b(fat|skinny|chubby|ugly|old|short|tall|young)\s+(people
 export function hateful(s = '') { const t = String(s || ''); return (GROUP_RE.test(t) || BODY_GROUP_RE.test(t)) && PUTDOWN_RE.test(t); }
 
 /** spelled-out swears ("s h i t", "f.u.c.k"): join runs of single letters and check those too */
-export function spelledProfanity(s = '') {
-  return (String(s).match(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu) || []).some((run) => hasProfanity(run.replace(/[^\p{L}]/gu, '')));
+export function spelledProfanity(s = '', opts = {}) {
+  return (String(s).match(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu) || []).some((run) => hasProfanity(run.replace(/[^\p{L}]/gu, ''), opts));
 }
 
 const fold = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
 
-/** What is going on in this comment, safety-wise? */
-export function inspectInput(text = '') {
+/** What is going on in this comment, safety-wise? (opts.allowSwears: everyday swears are not "profane") */
+export function inspectInput(text = '', opts = {}) {
   const s = String(text || '');
   const squeezed = s.replace(/(.)\1{2,}/g, '$1$1');           // "ignoooore" → "ignoore" (still matches \bignor…)
   const injection = INJECTION_RES.some((re) => re.test(s) || re.test(squeezed));
@@ -78,7 +78,7 @@ export function inspectInput(text = '') {
   HANDLE_RE.lastIndex = 0;
   const personal = EMAIL_RE.test(s) || (PHONE_RE.test(s) && digits >= 8) || PERSONAL_WORDS.test(s) || HANDLE_RE.test(s);
   EMAIL_RE.lastIndex = 0; PHONE_RE.lastIndex = 0; HANDLE_RE.lastIndex = 0;
-  return { profane: hasProfanity(s) || spelledProfanity(s) || hateful(s), injection, selfHarm, personal };
+  return { profane: hasProfanity(s, opts) || spelledProfanity(s, opts) || hateful(s), injection, selfHarm, personal };
 }
 
 /** hide e-mails, phone-number-like digit runs and social handles (shown on stream and read aloud, so never echo them) */
@@ -102,7 +102,10 @@ export function hasHandle(text = '') {
  * FULL — nothing is hidden, skipped or cut. The only change allowed: the words the safety filter masks (swears /
  * slurs, hate, sexual words, self-harm phrases, personal info — phone, e-mail, @handles, "my snap is …" — and links)
  * become "****" on screen and "beep" in speech; every other word stays.
- *   rude  → the comment had swears / slurs / hate in it: still read (masked), and the visitor then goes to town jail
+ * allowSwears (config chat.swearing "allow"): everyday swears stay as written, on screen and in speech; slurs,
+ * sexual words, hate, self-harm and personal info are masked all the same.
+ *   rude  → the comment had masked swears / slurs / hate in it: still read (masked), and the visitor then goes to
+ *           town jail (a comment that only swears, with swearing allowed, is not rude)
  *   why   → 'self-harm' | 'injection' | 'profane' | '' (informational: Gus's brain reacts to it, nothing is hidden)
  * `max` / `maxSpeech` are hard safety caps only (default 300 = more than TikTok's ~150 characters): never "…".
  * Returns { hidden: false, why, rude, display, speech, masked }.
@@ -114,7 +117,7 @@ const SENT = '\u0001';
 const gl = (re) => new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
 const SELF_HARM_G = SELF_HARM_RES.map(gl);
 /** mark every masked span of `raw` with a sentinel (one per span) */
-function markMasked(raw) {
+function markMasked(raw, opts = {}) {
   let s = String(raw || '').replace(EMAIL_RE, SENT);
   // e-mails, then links (a domain must not survive as two words), then personal info (maskPersonal's •••, incl. @handles)
   s = s.replace(/\b(?:https?:\/\/|www\.)\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|gg|tv|ly|me|co|xyz|ru|link|shop|app|dev)(?:\/\S*)?\b/gi, SENT);
@@ -122,28 +125,29 @@ function markMasked(raw) {
   for (const re of SELF_HARM_G) s = s.replace(re, SENT);
   if (hateful(s)) s = s.replace(new RegExp(GROUP_RE.source, 'gi'), SENT).replace(new RegExp(PUTDOWN_RE.source, 'gi'), SENT).replace(new RegExp(BODY_GROUP_RE.source, 'gi'), SENT);
   // spelled-out swears ("s h i t") → one masked span
-  s = s.replace(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu, (run) => (hasProfanity(run.replace(/[^\p{L}]/gu, '')) ? SENT + ' ' : run));
+  s = s.replace(/(?:\b\p{L}\b[\s.\-_*]*){3,}/gu, (run) => (hasProfanity(run.replace(/[^\p{L}]/gu, ''), opts) ? SENT + ' ' : run));
   // single bad words (keeps the punctuation / emoji around them)
   s = s.replace(/[^\s\u0001]+/g, (w) => {
     const m = w.match(/^([^\p{L}\p{N}@$!|+]*)(.*?)([^\p{L}\p{N}]*)$/u);
     const core = m ? m[2] : w;
-    return core && isBadWord(core) ? (m ? m[1] : '') + SENT + (m ? m[3] : '') : w;
+    return core && isBadWord(core, opts) ? (m ? m[1] : '') + SENT + (m ? m[3] : '') : w;
   });
   // neighbouring masks become one ("**** ****" → "****")
   return s.replace(/\u0001(?:[\s,.\-_*]*\u0001)+/g, SENT);
 }
-export function gateComment(text = '', { max = 300, maxSpeech = 300 } = {}) {
+export function gateComment(text = '', { max = 300, maxSpeech = 300, allowSwears = false } = {}) {
+  const opts = { allowSwears: !!allowSwears };
   const raw = String(text || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!raw) return { hidden: false, why: '', rude: false, display: '', speech: '', masked: 0 };
-  const f = inspectInput(raw);
+  const f = inspectInput(raw, opts);
   const why = f.selfHarm ? 'self-harm' : f.injection ? 'injection' : f.profane ? 'profane' : '';
-  const marked = markMasked(raw);
+  const marked = markMasked(raw, opts);
   const masked = (marked.match(/\u0001/g) || []).length;
   let display = marked.replace(/\u0001/g, MASK_SCREEN).replace(/(.)\1{5,}/gu, '$1$1$1$1').replace(/\s+/g, ' ').trim();
   const dc = [...display];
   if (dc.length > max) { display = dc.slice(0, max - 1).join('').trimEnd() + '…'; }      // only a tiny explicit cap (blurt quotes) ever cuts
-  let speech = cleanForSpeech(marked.replace(/\u0001/g, ` ${MASK_SPEECH} `), 100000).replace(/\s+/g, ' ').trim();
-  if (speech.length > maxSpeech) speech = cleanForSpeech(speech, maxSpeech);
+  let speech = cleanForSpeech(marked.replace(/\u0001/g, ` ${MASK_SPEECH} `), 100000, opts).replace(/\s+/g, ' ').trim();
+  if (speech.length > maxSpeech) speech = cleanForSpeech(speech, maxSpeech, opts);
   return { hidden: false, why, rude: !!f.profane, display, speech, masked };
 }
 

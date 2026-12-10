@@ -152,7 +152,7 @@ export class Game {
     if (isCmd || this.cfg.joinMode !== 'command') this.join(v);
     // live update of the bubble if the person at the gate keeps typing (only before the verdict)
     if (this.current && this.current.v === v && this.current.phase === 'speak' && !isCmd && !this.cer) {
-      const gc = gateComment(text, { max: 300, maxSpeech: 300 });      // shown in full (number one rule)
+      const gc = gateComment(text, { max: 300, maxSpeech: 300, allowSwears: this.swearsOk });      // shown in full (number one rule)
       this.ui.bubble(this.current.actor, v.display, gc.display, { censored: gc.rude });
     }
     // nobody at the gate: Gus may blurt a reaction to a standout comment (config ai.blurts, rate-limited). Not for
@@ -956,12 +956,14 @@ export class Game {
   /**
    * What the reader says for `v` at the gate. The WHOLE comment (TikTok allows ~150 characters): shown and read in
    * full — "if someone says something weird, put the entire thing" — still through the safety filter (slurs / personal
-   * info / links masked, rude ones go to jail). NUMBER ONE RULE: the whole comment is shown and read, in rush mode
+   * info / links masked, rude ones go to jail; everyday swears stay as written unless tts.swearing is 'bleep'). NUMBER ONE RULE: the whole comment is shown and read, in rush mode
    * too; only masked words become stars / a beep. No comment: "<name> wants to get in!" (no "Ava says:": the name pill shows who)
    */
+  /** config tts.swearing: 'allow' (default) = a viewer's comment keeps its everyday swears, on screen and read aloud */
+  get swearsOk() { return this.cfg.tts?.swearing !== 'bleep'; }
   gateLine(v) {
     const said = this.saidBy(v);
-    const gc = gateComment(said, { max: 300, maxSpeech: 300 });
+    const gc = gateComment(said, { max: 300, maxSpeech: 300, allowSwears: this.swearsOk });
     const sayName = cleanForSpeech(v.display.replace(/[_.]+/g, ' '), 30) || 'this one';
     const speech = said && this.cfg.tts.readComments !== false ? gc.speech : '';
     return { said, gc, sayName, speech, sayLine: speech || `${sayName} wants to get in!` };
@@ -1253,6 +1255,14 @@ export class Game {
   }
   giftSkipLine(job) {
     if (!job.v) return;
+    const v = job.v;
+    // THE MOMENT IT ARRIVES (not when the Rosa lane gets to it): a small "SKIPPED THE LINE!" pill with the gift's
+    // picture in the middle of the screen, and the reader cuts in over whoever is talking: "Ava! Skipped the line!"
+    // (the voice underneath is only turned down, never stopped — audio.js Sound.playCutIn)
+    if (v.state !== 'citizen' && v.state !== 'gate') {
+      if (this.hud) this.hud.rosaCallout?.({ name: v.display, avatarUrl: v.avatar, img: job.thanks?.img || null, fast: this.rosaJobs.length >= 1 });
+      if (!job.host) this.narrator.cutIn?.('rosa', `${cleanForSpeech(v.display, 24)}! Skipped the line!`)?.catch?.(() => { /* a voice problem never stops the Rosa */ });
+    }
     this.rosaJobs.push(job);
     if (!this.rosaBusy) this.runRosas().catch((e) => { console.error('[overlay] rosa failed', e); this.rosaBusy = false; });
   }
@@ -1280,13 +1290,11 @@ export class Game {
         if (!a) a = this.spawnActor(v, RUN_IN.clone(), -2.2);
         this.ui.tagRank(a, 0); this.ui.flashTag(a, 6, true);
         this.layoutQueue(); this.updatePrompt(); this.updateStats(); this.broadcast(true);
-        // nothing is said over anyone: at most the reader's short "Ava skipped the queue!" when NOBODY is talking
-        // the reader (same voice as the comments) announces it; queued, never over anyone, not dropped when busy
-        if (!job.host) this.narrator.announce('rosa', `${nm} has a priority pass! Straight to the front!`, { prio: 'comment' });
+        // (the callout pill and the reader's "Ava! Skipped the line!" cut-in already came the moment the gift arrived:
+        // giftSkipLine)
         // ONE sound for the Rosa moment (a soft harp; waits for any voice); the arrival's thuds and whooshes stay quiet
         this.sound.moment?.('rosa', fast ? 2.5 : 4, () => this.gifts.sfx?.harp?.());
-        // the GOLD BOARDING PASS flips up (the bottom note "🌷 Ava skipped the queue!" came with the gift)
-        if (this.hud) await Promise.race([this.hud.boardingPass({ name: v.display, avatarUrl: v.avatar, fast }), this.wait(fast ? 1.2 : 2.0)]);
+        await this.wait(fast ? 0.6 : 1.0);      // a beat for the pill before they fly in
         const to = this.slots[Math.min(idx, this.slots.length - 1)].clone();
         const arrive = this.spect && !a.dead ? this.spect.rosaArrival(a, { name: v.display, to, line: this.queue.filter((q) => q !== v).map((q) => this.actors.get(q.id)).filter(Boolean), fast }) : Promise.resolve();
         if (this.hud) this.hud.comingIn({ name: v.display, avatarUrl: v.avatar });

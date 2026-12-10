@@ -85,7 +85,7 @@ export class Sound {
     const load = async (u) => { try { const b = await (await fetch(u)).arrayBuffer(); return await this.ctx.decodeAudioData(b); } catch { return null; } };
     [this.hussBufs, this.stingBuf] = await Promise.all([Promise.all(HUSS_URLS.map(load)), load(STING_URL)]);
   }
-  _sfxLevel() { const S = this.S; return Math.max(0, Math.min(1, Number(S.sfxVolume ?? 0.45))) * (this.speaking ? Math.max(0, Math.min(1, Number(S.duck ?? 0.2))) : 1); }
+  _sfxLevel() { const S = this.S; return Math.max(0, Math.min(1, Number(S.sfxVolume ?? 0.45))) * (this.speaking || this.cutSrc ? Math.max(0, Math.min(1, Number(S.duck ?? 0.2))) : 1); }
   /** the speech queue tells us when a voice starts / stops: effects duck under it */
   setSpeaking(on) {
     on = !!on;
@@ -106,13 +106,50 @@ export class Sound {
     if (!this.ctx || !buf) { onEnd && onEnd(); return null; }
     this.stopVoice();
     const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
-    const g = this.ctx.createGain(); g.gain.value = gain;
+    const g = this.ctx.createGain(); g.gain.value = this.cutSrc ? gain * this._cutDuck() : gain;      // a cut-in is on: start under it
     s.connect(g).connect(this.master);
     this.activeNodes++;
-    s.onended = () => { this.activeNodes--; try { g.disconnect(); } catch { /* gone */ } if (this.voiceSrc === s) this.voiceSrc = null; onEnd && onEnd(); };
-    this.voiceSrc = s;
+    s.onended = () => { this.activeNodes--; try { g.disconnect(); } catch { /* gone */ } if (this.voiceSrc === s) { this.voiceSrc = null; this.voiceGain = null; } onEnd && onEnd(); };
+    this.voiceSrc = s; this.voiceGain = g; this.voiceLevel = gain;
     s.start();
     return s;
+  }
+  /** how loud the voice underneath a cut-in stays (sound.cutInDuck, default 0.3: still heard, never stopped) */
+  _cutDuck() { return Math.max(0.05, Math.min(1, Number(this.S.cutInDuck ?? 0.3))); }
+  /**
+   * A CUT-IN (the Rosa "<name>! Skipped the line!"): played at once OVER whoever is speaking. The voice underneath is
+   * only turned down (cutInDuck) and comes back up when the cut-in ends — it is never stopped or skipped, so a comment
+   * is still read in full (number one rule). One cut-in at a time: a second one waits for the first. Returns a Promise
+   * that resolves when it has played.
+   */
+  playCutIn(buf, gain = 1, rate = 1) {
+    const run = () => new Promise((resolve) => {
+      if (!this.ctx || !buf) return resolve(false);
+      const s = this.ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+      const g = this.ctx.createGain(); g.gain.value = gain;
+      s.connect(g).connect(this.master);
+      this.activeNodes++;
+      const ramp = (to, sec) => {
+        const vg = this.voiceGain; if (!vg) return;
+        const t = this.ctx.currentTime;
+        try { vg.gain.cancelScheduledValues(t); vg.gain.setValueAtTime(vg.gain.value, t); vg.gain.linearRampToValueAtTime(to, t + sec); } catch { vg.gain.value = to; }
+      };
+      this.cutSrc = s;
+      ramp((this.voiceLevel ?? 1) * this._cutDuck(), 0.08);
+      if (this.sfxBus) { try { this.sfxBus.gain.setValueAtTime(this._sfxLevel(), this.ctx.currentTime); } catch { /* optional */ } }
+      audioLog({ type: 'cutin-start', under: !!this.voiceSrc, dur: Math.round(buf.duration / rate * 100) / 100 });
+      s.onended = () => {
+        this.activeNodes--; try { g.disconnect(); } catch { /* gone */ }
+        if (this.cutSrc === s) this.cutSrc = null;
+        ramp(this.voiceLevel ?? 1, 0.3);
+        if (this.sfxBus) { try { this.sfxBus.gain.setValueAtTime(this._sfxLevel(), this.ctx.currentTime); } catch { /* optional */ } }
+        audioLog({ type: 'cutin-end' });
+        resolve(true);
+      };
+      s.start();
+    });
+    this._cutChain = (this._cutChain || Promise.resolve()).then(run, run);
+    return this._cutChain;
   }
   stopVoice() { const v = this.voiceSrc; this.voiceSrc = null; if (v) { try { const f = v.onended; v.onended = null; v.stop(); f && f(); } catch { /* already done */ } } }
   resume() { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
@@ -313,7 +350,7 @@ export const SPEAK_DEFAULTS = {
   comments: true,     // the viewer's comment, in their own voice
   gus: true,          // Gus's / Cousin Dez's "In this town…" answer (with the verdict at the end)
   thanks: true,       // "Thank you for the gift, <name>!" (merged, calm moments only, max one line per 20 s, never under spam)
-  rosa: true,         // the reader's short "<name> skipped the queue!" (only when nobody is talking)
+  rosa: true,         // the reader's "<name>! Skipped the line!": a CUT-IN, said at once over whoever talks (they are turned down, never stopped)
   verdict: false,     // a separate "ACCEPTED!" / "DENIED!" call-out on top of Gus's answer
   banners: false,     // gift banners read aloud ("VIP coming through!", "Make it rain!", "Nuke incoming!", "skipped the queue")
   jail: false,        // "Keep it nice, chat!"
@@ -611,6 +648,23 @@ export class Narrator {
     if (this.queue.isBusy || (this.calm && !this.calm())) { audioLog({ type: 'speech-muted', kind, text: String(text || ''), why: 'busy' }); return false; }
     this.say(text, { prio: 'thanks' });
     return true;
+  }
+  /**
+   * A CUT-IN line (Rosa: "<name>! Skipped the line!"): said NOW, over whoever is talking — the voice underneath is
+   * turned down, never stopped (Sound.playCutIn). Same ONE voice as every other line. Off with tts.speak[kind] = false.
+   * Browser voices cannot play two lines at once, so there (or when the server cannot make the clip) the line goes to
+   * the FRONT of the queue instead and is said the moment the current line ends.
+   */
+  cutIn(kind, text) {
+    if (!text || !speakOn(this.cfg, kind) || !this.enabled) { audioLog({ type: 'speech-muted', kind, text: String(text || '') }); return Promise.resolve(false); }
+    const queued = () => this.say(text, { prio: 'verdict' });
+    if (!this.server || !this.sound?.playCutIn) return queued();
+    const vol = Math.max(0, Math.min(1.5, this.cfg.tts.volume ?? 1));
+    return this._wav(text, { now: true }).then((clip) => {
+      if (!clip) return queued();
+      const shift = clip.engine === 'neural' ? 1 : Math.max(0.9, Math.min(1.1, Number(this.baseShift) || 1));
+      return this.sound.playCutIn(clip.buf, vol, shift);
+    });
   }
   /**
    * Speak one line NOW (the queue calls this; one at a time). Hooks for captions that follow the REAL audio:

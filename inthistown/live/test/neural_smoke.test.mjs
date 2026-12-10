@@ -63,7 +63,7 @@ async function sayAll(t, nv) {
   const lines = [
     ['viewer comment', 'Kayla says: please let me in, I brought snacks for everyone!', 1],
     ['Gus answer', 'In this town, snacks are a bribe. Bribes go to the back of the line.', 1],
-    ['priority pass', 'Ava has a priority pass! Straight to the front!', 1],
+    ['rosa cut-in', 'Ava! Skipped the line!', 1],
     ['gift thanks', 'Thanks for the gift, Ava!', 1],
     ['emoji + other scripts', '🌹🌹🌹 Привет 你好 lol!!!', 1],
   ];
@@ -85,8 +85,8 @@ async function sayAll(t, nv) {
   const again = await nv.render(lines[2][1], { speed: 1 });
   assert.equal(again.cached, true);
   assert.ok(Date.now() - t0 < 50, 'cached line is instant');
-  // the worker reuses sentences it already made ("Straight to the front!" in a second priority pass)
+  // the worker reuses sentences it already made ("Skipped the line!" in a second Rosa cut-in)
   const t1 = Date.now();
-  await nv.render('Noah has a priority pass! Straight to the front!');
-  t.diagnostic(`second priority pass (sentence cache): ${((Date.now() - t1) / 1000).toFixed(2)} s`);
+  await nv.render('Noah! Skipped the line!');
+  t.diagnostic(`second Rosa cut-in (sentence cache): ${((Date.now() - t1) / 1000).toFixed(2)} s`);
 }

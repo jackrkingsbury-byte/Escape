@@ -283,13 +283,13 @@ test('server /tts: the neural voice makes every line (reader, Gus, priority pass
   N.state = 'ready';
   N.render = async (text, o) => { asked.push({ text, speed: o.speed }); return { file: f, dur: 1, cached: false, ms: 10 }; };
   try {
-    for (const [text, speed] of [['viewer comment', '1.000'], ['In this town, nobody skips.', '1.000'], ['Ava has a priority pass! Straight to the front!', '1.000'], ['Thanks for the gift, Ava!', '1.000']]) {
+    for (const [text, speed] of [['viewer comment', '1.000'], ['In this town, nobody skips.', '1.000'], ['Ava! Skipped the line!', '1.000'], ['Thanks for the gift, Ava!', '1.000']]) {
       const res = fakeRes();
       await S.handleTts({ url: '/tts?' + new URLSearchParams({ text, speed, voice: 'Microsoft David Desktop', rate: '1.2' }), method: 'GET' }, res);
       await res.done;
       assert.equal(res.code, 200); assert.equal(res.headers['X-TTS-Engine'], 'neural'); assert.equal(res.body().length, 44 + 48000);
     }
-    assert.deepEqual(asked.map((a) => a.text), ['viewer comment', 'In this town, nobody skips.', 'Ava has a priority pass! Straight to the front!', 'Thanks for the gift, Ava!']);
+    assert.deepEqual(asked.map((a) => a.text), ['viewer comment', 'In this town, nobody skips.', 'Ava! Skipped the line!', 'Thanks for the gift, Ava!']);
     assert.ok(asked.every((a) => a.speed === '1.000'), 'a Windows voice name / rate in the request does not change the neural voice');
     const st = S.voiceStatus();
     assert.equal(st.engine, 'neural');
@@ -354,6 +354,52 @@ test('overlay: ?narrator=windows (the streamer\'s link) gets the neural voice wh
     assert.deepEqual(tts.map((q) => q.get('speed')), ['1.000', '1.000'], 'reader and Gus ask for the same voice');
     // a neural engine also takes ?narrator=neural
     assert.equal(cfgFor('narrator=neural').tts.engine, 'neural');
+  } finally { globalThis.fetch = keep; console.log = log; }
+});
+
+test('overlay: Rosa cut-in "<name>! Skipped the line!" plays at once OVER the current voice (turned down, never stopped)', async () => {
+  const { Narrator, Sound } = await import('../public/game/audio.js');
+  const keep = globalThis.fetch, log = console.log; console.log = () => {};
+  try {
+    globalThis.fetch = async (u) => {
+      if (String(u).startsWith('/tts/voices')) return { ok: true, json: async () => ({ voices: [], neural: { state: 'ready', line: 'neural voice ready' } }) };
+      return { ok: true, headers: { get: (h) => ({ 'X-TTS-Engine': 'neural' })[h] ?? null }, arrayBuffer: async () => new ArrayBuffer(8) };
+    };
+    // a tiny fake Web Audio: sources end when told to; gains record their value
+    const srcs = [];
+    const param = (v) => ({ value: v, cancelScheduledValues() {}, setValueAtTime(x) { this.value = x; }, linearRampToValueAtTime(x) { this.value = x; } });
+    const ctx = {
+      currentTime: 0,
+      createBufferSource() { const s = { playbackRate: param(1), connect: (g) => g, start() { this.started = true; }, stop() { this.stopped = true; } }; srcs.push(s); return s; },
+      createGain() { return { gain: param(1), connect: (x) => x, disconnect() {} }; },
+    };
+    const S = new Sound({ sound: {} });
+    S.ctx = ctx; S.master = {}; S.sfxBus = null;
+    S.decode = async () => ({ duration: 1.2 });
+    const cfg = cfgFor('narrator=neural'); cfg.tts.enabled = true;
+    const n = new Narrator(cfg, S);
+    await n.init();
+    assert.equal(n.engine, 'neural');
+    // a viewer's comment is playing…
+    let commentEnded = false;
+    S.playVoice({ duration: 6 }, 1, () => { commentEnded = true; });
+    const comment = srcs[0], commentGain = S.voiceGain;
+    // …a Rosa arrives: the cut-in starts at once, the comment keeps playing, only quieter
+    const p = n.cutIn('rosa', 'Ava! Skipped the line!');
+    for (let i = 0; i < 20 && srcs.length < 2; i++) await new Promise((r) => setTimeout(r, 1));
+    const cut = srcs[1];
+    assert.ok(cut && cut.started, 'the cut-in plays');
+    assert.ok(!comment.stopped && !commentEnded, 'the comment is NOT stopped (number one rule)');
+    assert.equal(commentGain.gain.value, 0.3, 'the comment is turned down under the cut-in');
+    cut.onended();
+    assert.equal(await p, true);
+    assert.equal(commentGain.gain.value, 1, 'and back up after');
+    assert.ok(!comment.stopped);
+    // switched off → nothing said
+    const off = cfgFor('narrator=neural'); off.tts.enabled = true; off.tts.speak = { ...(off.tts.speak || {}), rosa: false };
+    const m = new Narrator(off, S); await m.init();
+    assert.equal(await m.cutIn('rosa', 'Ben! Skipped the line!'), false);
+    assert.equal(srcs.length, 2);
   } finally { globalThis.fetch = keep; console.log = log; }
 });
 

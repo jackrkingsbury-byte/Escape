@@ -148,3 +148,33 @@ test('maskPersonal: ordinary words that start with a social-app name are not mas
   assert.equal(maskPersonal('whatsapp kaicool'), 'whatsapp •••');
   assert.equal(maskPersonal('add me on insta kai2009'), 'add me on insta •••');
 });
+
+test('swearing allowed (tts.swearing default): everyday swears stay in the gate comment, slurs / sexual words / personal info are still masked', () => {
+  const ok = { max: 300, maxSpeech: 300, allowSwears: true };
+  let g = gateComment('you are a fucking idiot, this shit town', ok);
+  assert.equal(g.display, 'you are a fucking idiot, this shit town');
+  assert.match(g.speech, /fucking idiot, this shit town/);
+  assert.equal(g.masked, 0);
+  assert.equal(g.rude, false, 'a swear on its own is not rude → no jail for swearing');
+  for (const w of ['motherfucker', 'bullshit', 'wtf', 'f u c k', 'bitch', 'asshole']) {
+    assert.equal(gateComment(`lol ${w}`, ok).masked, 0, w);
+  }
+  // still always masked, and still rude
+  for (const bad of ['you cunt', 'show me your tits', 'go kys', 'you retard', 'nazi town']) {
+    g = gateComment(bad, ok);
+    assert.ok(g.masked >= 1, bad);
+    assert.ok(/\*\*\*\*/.test(g.display) && /beep/.test(g.speech), bad);
+    assert.equal(g.rude, true, bad);
+  }
+  g = gateComment('fuck it mail me kai@example.com', ok);
+  assert.equal(g.display, 'fuck it mail me ****');
+  // bleep mode (?swearing=bleep) = the old behaviour
+  g = gateComment('you are a fucking idiot', { max: 300, maxSpeech: 300, allowSwears: false });
+  assert.equal(g.display, 'you are a **** idiot'); assert.equal(g.rude, true);
+  // the default (no option) stays strict, so names, Gus and the AI never swear
+  assert.equal(isBadWord('fuck'), true);
+  assert.equal(isBadWord('fuck', { allowSwears: true }), false);
+  assert.equal(isBadWord('cunt', { allowSwears: true }), true);
+  assert.equal(hasProfanity('shit happens'), true);
+  assert.equal(checkOutput('well fuck me, welcome in!').ok, false, 'Gus never swears');
+});

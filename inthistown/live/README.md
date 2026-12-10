@@ -10,7 +10,9 @@ town… only names with the letter E get in!") is shown first as **TONIGHT'S RUL
 the viewer's name and comment, and Gus only comments on the outcome.
 
 * **Real gifts do funny things.** 🌹 A Rose = **+1** (move up one place), 🌷 a Rosa = **SKIP THE LINE** (straight to
-  the front, next at the gate), ⭐ 50–99 coins = **VIP ENTRY** (red carpet, guaranteed in), 🫶 Hand Heart (100) =
+  the front, next at the gate: a pink "**@name SKIPPED THE LINE!**" pill with the gift's picture pops up mid-screen
+  and the reader cuts in with "**Ava! Skipped the line!**" over whoever is talking — they are only turned down,
+  never stopped), ⭐ 50–99 coins = **VIP ENTRY** (red carpet, guaranteed in), 🫶 Hand Heart (100) =
   **DANCE PARTY**, 😎 Sunglasses = **JAILBREAK**, 💸 Money Gun = **MONEY
   RAIN**, 🌌 Galaxy = **NUKE THE TOWN** (everyone in line gets in). See [What each gift does](#what-each-gift-does).
 * **Gus the gatekeeper reacts to every comment.** The comment types out in a big bubble, Gus "thinks…", then
@@ -25,8 +27,16 @@ the viewer's name and comment, and Gus only comments on the outcome.
 
 ### Latest tweaks (streamer feedback)
 
-* **One neural voice for every line.** The viewer's comment, Gus's "In this town…" answer, "<name> has a priority
-  pass! Straight to the front!" and "Thanks for the gift, <name>!" are all said in the **same** young, bright
+* **The reader may swear.** Everyday swears in a viewer's comment (fuck, shit, damn…) are shown and read out as
+  written (`tts.swearing: "allow"`, the default). Slurs, sexual words, threats and personal info are **always**
+  bleeped, a swear alone never sends anyone to jail, and Gus, Cousin Dez and the AI never swear. Back to bleeping
+  every swear: `"tts": { "swearing": "bleep" }` or add `?swearing=bleep` to the overlay link. (TikTok may show a
+  stream with a lot of swearing to fewer people.)
+* **Skip gift switch.** Rosa is the skip-the-line gift. To give that job back to the Rose:
+  `"gifts": { "byName": { "Rose": "skipLine" } }` in config.json.
+
+* **One neural voice for every line.** The viewer's comment, Gus's "In this town…" answer, the Rosa cut-in "<name>! Skipped
+  the line!" and "Thanks for the gift, <name>!" are all said in the **same** young, bright
   narrator voice from our videos (Kokoro `am_fenrir` + the "youthify" pitch/formant lift). It runs on your PC,
   offline, after a one-time `npm run setup-voice` — see [The neural voice](#the-neural-voice-one-voice-for-every-line).
   Without it everything works as before (Windows voices, then browser voices).
@@ -828,8 +838,8 @@ fails online (no internet, a wrong key) falls back to the Windows voice for that
 * Lines are made **ahead of time**: the comment and Gus's answer are made while the viewer walks up to the gate,
   the **next person in line's comment** right after Gus's line (so it is ready when their turn starts), and the next
   lines in the speech queue while the current one plays. Every line is kept on disk (`live\tts\cache`, newest 400)
-  and sentences inside the worker, so a repeated line is instant ("Straight to the front!" is made at start-up, so
-  a priority pass only needs the name).
+  and sentences inside the worker, so a repeated line is instant ("Skipped the line!" is made at start-up, so
+  a Rosa cut-in only needs the name).
 * A line that is to be said **now** (a priority pass, a thank-you, a line that was prefetched but is not done yet)
   goes ahead of the lines made early for later; Gus's chat remarks (blurts) wait until their clip is made, so they
   never hold up the person at the gate.

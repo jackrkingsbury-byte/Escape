@@ -145,7 +145,7 @@ test('G. NUMBER ONE RULE: every gate comment is read and shown in full; only mas
   assert.equal(said[0], LONG, 'not cut to maxChars');
   // source audit: no skip / truncate path left at the gate
   const game = SRC('game.js');
-  assert.match(game, /gateComment\(said, \{ max: 300, maxSpeech: 300 \}\)/);
+  assert.match(game, /gateComment\(said, \{ max: 300, maxSpeech: 300, allowSwears: this\.swearsOk \}\)/);
   assert.ok(!/gc\.hidden/.test(game), 'no "hidden comment" branch');
   assert.ok(!/voiceCap/.test(game), 'no voice cap on the comment');
   assert.match(game, /T\.censored = gc\.rude/);
@@ -171,13 +171,14 @@ test('H. captions follow the real audio: begin on voice start, highlight from bo
 });
 
 // ── I. gifts never pause the game ────────────────────────────────────────────────────────────────────────────────
-test('I. gifts never interrupt a turn: the camera keeps the turn, the effect waits for the gate, Rosa = boarding pass', () => {
+test('I. gifts never interrupt a turn: the camera keeps the turn, the effect waits for the gate, Rosa = mid-screen pill + cut-in', () => {
   const main = SRC('main.js'), gifts = SRC('gifts.js'), game = SRC('game.js'), hud = SRC('hud.js');
   assert.match(main, /const turnLive = T && !T\.cancelled && T\.phase !== 'walk' && !T\.verdictShown;/);
   assert.match(gifts, /for \(let i = 0; i < 300 && G\.current && !G\.current\.cancelled; i\+\+\) await this\.wait\(0\.1\);/);
-  assert.match(game, /this\.hud\.boardingPass\(/);
-  assert.match(hud, /GOLD BOARDING PASS/);
-  assert.match(game, /narrator\.announce\('rosa', `\$\{nm\} has a priority pass! Straight to the front!`, \{ prio: 'comment' \}\)/);
+  assert.match(game, /this\.hud\.rosaCallout\?\.\(\{ name: v\.display, avatarUrl: v\.avatar, img: job\.thanks\?\.img/);
+  assert.match(hud, /SKIPPED THE LINE!/);
+  assert.match(game, /narrator\.cutIn\?\.\('rosa', `\$\{cleanForSpeech\(v\.display, 24\)\}! Skipped the line!`\)/);
+  assert.ok(!/priority pass! Straight to the front/.test(game), 'the old queued Rosa line is gone');
   assert.match(game, /confetti\.length >= 6/, 'confetti is capped');
 });
 

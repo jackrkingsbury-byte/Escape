@@ -64,6 +64,10 @@ export const DEFAULTS = {
     volume: 1, rate: 1.02, pitch: 1,
     maxChars: 240,            // a comment is read IN FULL (TikTok allows ~150 characters); never less than 240
     readComments: true,       // false = viewers' comments are shown but not read aloud
+    // a viewer's comment at the gate: 'allow' = everyday swears (fuck, shit, bitch, damn…) are shown and READ as
+    // written; 'bleep' = masked like before (★★★★ / "beep"). Slurs, hate, sexual words, self-harm and personal info
+    // are masked either way, and names, Gus's lines and the AI always stay clean. Link: ?swearing=bleep|allow
+    swearing: 'allow',
     // TWO voices by default: the light, friendly READER (reads "Ava says: …" and the gift thanks) and Gus (deeper).
     // true = each viewer's comment is read in their OWN voice instead (hash of the name → voice + pitch/speed)
     viewerVoices: false,
@@ -74,7 +78,8 @@ export const DEFAULTS = {
     announcer: { voice: '', pitch: 1.18, rate: 1.08, wavShift: 1.05 },
     // what is SPOKEN (audio.js SPEAK_DEFAULTS): only the main parts — the viewer's comment, Gus's answer (with the
     // verdict at its end) and one short "Thanks for the gift, <name>!". Everything else is on screen only.
-    // rosa: the reader's short "Ava skipped the queue!" — only when nobody is talking
+    // rosa: the reader's "Ava! Skipped the line!" — a CUT-IN the moment the Rosa arrives, over whoever is talking
+    //       (that voice is turned down to sound.cutInDuck, never stopped, so a comment is still read in full)
     speak: { comments: true, gus: true, thanks: true, rosa: true, verdict: false, banners: false, jail: false, status: false, censored: false },
     thanksEvery: 10,          // at most one spoken thank-you per gifter per this many seconds
     thanksGap: 20,            // two thank-you lines at least this many seconds apart (names in between are merged)
@@ -83,7 +88,7 @@ export const DEFAULTS = {
   },
   // CALM sound (audio.js SOUND_DEFAULTS): effects quieter than the voices, ducked under speech, never piled up; ONE
   // short HUSS at most every hussEvery s (only on ACCEPTED); big gift moments get ONE sound each
-  sound: { volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7, duck: 0.2,
+  sound: { volume: 0.9, sfx: true, sfxVolume: 0.45, huss: true, hussEvery: 20, hussStyle: 'one', hussVolume: 0.7, duck: 0.2, cutInDuck: 0.3,
     repeatGap: 2, minGap: 0.6, stingerWait: 4, emoteSfx: false, keyClicks: false, voiceWait: 2 },
   // sfx extras (audio.js / stings.js):
   //   hussChance       ONE short huss after the verdict line on about this share of turns (0.1 = 1 in 10), never twice
@@ -136,6 +141,8 @@ export const DEFAULTS = {
     shareBanner: false,       // "@name shared the town!" strip
     chips: { rush: false, rule: false, rose: false, skip: false, party: false },   // small dock chips (the HOST TEST chip always shows)
     rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
+    rosaCallout: true,        // Rosa: the small "@name SKIPPED THE LINE!" pill with the gift's picture, mid-screen, the moment it arrives
+    calloutTop: 840,          // where that pill sits (px from the top of the 1080×1920 overlay)
     promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
     giftBar: null,
     // gift NOTES: one small, clean notification per gift near the bottom ("🌹 Ava sent a Rose · +1"), slid in, held
@@ -298,6 +305,7 @@ function urlOverrides() {
   if (q.has('tts')) o.tts.enabled = q.get('tts') !== '0';
   if (q.has('voice')) o.tts.voice = q.get('voice');
   if (q.has('narrator')) o.tts.engine = q.get('narrator');        // ?narrator=auto|neural|windows|browser
+  if (q.has('swearing')) o.tts.swearing = q.get('swearing') === 'bleep' ? 'bleep' : 'allow';      // ?swearing=bleep|allow
   if (q.has('volume')) { o.tts.volume = +q.get('volume'); o.sound.volume = +q.get('volume'); }
   if (q.has('preset')) o.graphics.preset = ['low', 'high', 'sharp'].includes(q.get('preset')) ? q.get('preset') : 'normal';      // ?preset=low|high
   if (q.has('fps')) o.graphics.maxFps = Math.max(15, Math.min(240, +q.get('fps') || 30));                               // ?fps=60

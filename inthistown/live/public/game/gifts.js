@@ -220,11 +220,12 @@ export class GiftDirector {
     };
     // ONE spoken thank-you per gifter (audio.js Narrator.thank): "Thanks for the gift, <name>!" — never names the gift,
     // merged when several arrive together, max one per gifter per 10 s, dropped while anyone is talking
-    // (a Rosa's short "<name> skipped the queue!" is said by game.js runRosas, only when nobody is talking)
+    // (a Rosa's "<name>! Skipped the line!" is the reader's cut-in from game.js giftSkipLine, said at once)
     if (!m.host && !route.effects.includes('skipLine')) this.g.narrator?.thank?.(cleanForSpeech(v.display, 24));
     // ONE small bottom note per gift (hud.note): "🌹 Ava sent a Rose · +1", "🌷 Ben skipped the line!". The same sender +
     // gift combines into the showing note with an in-place count. The 3D effects below still play.
-    if (this.g.hud?.notesOn) {
+    // a Rosa's notification is the pill in the middle of the screen (hud.rosaCallout), so no bottom note as well
+    if (this.g.hud?.notesOn && !(route.effects.includes('skipLine') && this.g.hud.H?.rosaCallout !== false)) {
       const nk = route.effects.includes('vipEntry') ? 'vip' : route.effects.includes('skipLine') ? 'rosa'
         : normGiftName(gname) === 'rose' || route.effects.every((e) => e === 'skipAhead' || e === 'mention') && /rose/i.test(gname) ? 'rose' : 'gift';
       try { this.g.hud.note({ name: v.display, avatarUrl: v.avatar || null, gift: gname, kind: nk, count }); } catch (e) { console.warn('[gifts] note', e); }

@@ -71,7 +71,7 @@ test('cloud voice: the hosted Kokoro gives the raw am_fenrir voice, youthify run
   assert.match(describeVoice(st), /^neural voice ready \(cloud am_fenrir \+ youthify on this PC, pitch (harvest|dio)/);
 
   const before = seen.length;
-  const r = await nv.render('Frosty Toast has a priority pass! Straight to the front!');
+  const r = await nv.render('Frosty Toast! Skipped the line!');
   assert.ok(fs.existsSync(r.file)); assert.ok(r.dur > 1, `a real clip (${r.dur}s)`);
   const reqs = seen.slice(before);
   assert.ok(reqs.length >= 1 && reqs.length <= 2, `one request per new sentence (got ${reqs.length})`);
@@ -80,7 +80,7 @@ test('cloud voice: the hosted Kokoro gives the raw am_fenrir voice, youthify run
     assert.equal(q.body.response_format, 'wav'); assert.equal(q.body.speed, 1.05);
     assert.equal(q.auth, `Bearer ${KEY}`);
   }
-  const again = await nv.render('Frosty Toast has a priority pass! Straight to the front!');
+  const again = await nv.render('Frosty Toast! Skipped the line!');
   assert.equal(again.cached, true, 'a repeated line comes from the disk cache (no cloud call, no cost)');
 
   // the key never shows up in status, logs or anything sent to the overlay

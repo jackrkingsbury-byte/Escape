@@ -235,6 +235,16 @@ const NOTE_CSS = `
 .hbp .n { font: 46px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; padding-top: 4px; }
 .hbp .x { font: 900 28px/1 var(--body); margin-top: 6px; }
 .hbp .stub { position: absolute; right: 0; top: 0; bottom: 0; width: 70px; border-left: 5px dashed #6b4a00; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+.hrc-wrap { position: absolute; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 30; }
+.hrc { display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 16px; border-radius: 999px; background: #fff0f6; border: 5px solid #e0368c;
+  box-shadow: 0 8px 0 rgba(0,0,0,.28); color: #5a0e33; transform: scale(.4); opacity: 0; transition: transform .38s cubic-bezier(.2,1.7,.4,1), opacity .15s; max-width: 900px; }
+.hrc.on { transform: scale(1); opacity: 1; }
+.hrc.off { transform: scale(.6) translateY(-40px); opacity: 0; transition: transform .3s ease-in, opacity .3s; }
+.hrc .gi { width: 92px; height: 92px; flex: none; object-fit: contain; display: flex; align-items: center; justify-content: center; }
+.hrc .gi .itt-ico, .hrc .gi svg { width: 84px; height: 84px; display: block; }
+.hrc .itt-av { width: 84px; height: 84px; border: 5px solid #e0368c; font-size: 36px; flex: none; margin-left: -30px; }
+.hrc .n { font: 46px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px; }
+.hrc .x { font: 900 34px/1 var(--body); color: #e0368c; letter-spacing: 1px; margin-top: 4px; }
 `;
 const NOTE_ICON = { rose: '🌹', rosa: '🌷', vip: '⭐', party: '🎉', jail: '😎' };
 const GIFT_EMOJI = { 'tiktok': '🎵', 'heart me': '💗', 'finger heart': '🫰', 'ice cream cone': '🍦', 'gg': '🎮', 'doughnut': '🍩', 'perfume': '🧴',
@@ -351,7 +361,7 @@ export class Hud {
     this.noteLane.style.right = (sr + 10) + 'px';
     r.appendChild(this.noteLane);
     this.noteQ = []; this.noteLive = [];
-    this.stats = { notes: 0, notesMerged: 0, notesDropped: 0, passes: 0 };
+    this.stats = { notes: 0, notesMerged: 0, notesDropped: 0, passes: 0, callouts: 0 };
     // legend
     if (H.legend) this.legend(H.legendRows);
   }
@@ -434,6 +444,35 @@ export class Hud {
     this._sfx('chime');
     const hold = o.fast ? 0.9 : 1.5;
     return wait((0.55 + hold) * 1000).then(() => { el.classList.remove('on'); el.classList.add('off'); return wait(380); }).then(() => { wrap.remove(); return true; });
+  }
+
+  /**
+   * Rosa CUT-IN notification: a small pink pill pops up in the MIDDLE of the screen the moment a Rosa arrives —
+   * the gift's own picture (TikTok's https image; the 🌷 icon when there is none), the sender's photo,
+   * "@name" and "SKIPPED THE LINE!". About 2 s (1.3 s when fast). A new one replaces the one showing. Only ever
+   * called for a real Rosa (or the DEMO / host test). CSS only: cheap on the laptop.
+   */
+  rosaCallout(o = {}) {
+    if (!this.enabled || this.H.rosaCallout === false) return Promise.resolve(false);
+    if (this._rc) { try { this._rc.remove(); } catch { /* gone */ } this._rc = null; }
+    const wrap = h('div', 'hrc-wrap'); wrap.style.top = (Number(this.H.calloutTop) || 840) + 'px';
+    const el = h('div', 'hrc');
+    const gi = h('div', 'gi');
+    const src = typeof o.img === 'string' && /^https:\/\//i.test(o.img) ? o.img : '';
+    if (src) {
+      const im = document.createElement('img'); im.className = 'gi'; im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onerror = () => { im.replaceWith(iconEl('rosa')); };
+      im.src = src; gi.appendChild(im);
+    } else gi.appendChild(iconEl('rosa'));
+    const col = h('div'); col.style.cssText = 'display:flex;flex-direction:column;min-width:0';
+    col.append(h('div', 'n', at(o.name, 18)), h('div', 'x', 'SKIPPED THE LINE!'));
+    el.append(gi, avatarEl(o.avatarUrl, o.name), col);
+    wrap.appendChild(el); this.root.appendChild(wrap); this._rc = wrap;
+    this.stats.callouts++;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    const hold = o.fast ? 1.3 : 2.1;
+    return wait((0.38 + hold) * 1000).then(() => { el.classList.remove('on'); el.classList.add('off'); return wait(320); })
+      .then(() => { wrap.remove(); if (this._rc === wrap) this._rc = null; return true; });
   }
 
   update() { /* CSS-driven; kept for the shared contract */ }
