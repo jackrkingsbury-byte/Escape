@@ -352,3 +352,14 @@ test('I. soak leaks: unused face / emblem textures leave the GPU, a departed vie
   assert.equal((actors.match(/watchCharacter\(this\.ch\.root\)/g) || []).length, 2, 'every build / rebuild is watched');
   assert.match(SRC('avatar.js'), /face: \{ scale: 1\.2, stroke: 1\.3, res: 384, sclera: true \}/);
 });
+
+// ── the voice never holds a turn up (laptop test, Dec 10) ─────────────────────────────────────────────────────────
+test('a comment whose voice is not ready in time is shown in full in the bubble, not read; Gus answers at once', () => {
+  const game = SRC('game.js');
+  assert.equal(DEFAULTS.tts.commentWait, 1.5);
+  assert.match(game, /const inTime = await this\.narrator\.ready\(sayLine, commentWait\);/);
+  assert.match(game, /if \(!inTime\) \{ T\.unread = true; sayLine = '';/);
+  // the bubble still gets the whole comment (shown is gc.display, not cut)
+  assert.match(game, /const shown = said \? gc\.display : 'wants to get in!';/);
+  assert.match(SRC('audio.js'), /this\._wav\(text, \{ now: true \}\)\.then\(\(x\) => !!x\)/);
+});

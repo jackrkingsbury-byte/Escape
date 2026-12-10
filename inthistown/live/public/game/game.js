@@ -1010,7 +1010,16 @@ export class Game {
     const readable = said && this.cfg.tts.readComments !== false && speakOn(this.cfg, 'comments');
     const vv = readable && this.cfg.tts.viewerVoices === true ? this.viewerVoice(v) : null;
     const prefix = '';   // read only their words: "<name> says:" in front sounded weird (the caption's name pill shows who)
-    const sayLine = readable ? prefix + gc.speech : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
+    let sayLine = readable ? prefix + gc.speech : (!said && speakOn(this.cfg, 'status') ? `${sayName} wants to get in!` : '');
+    // NO WAITING FOR THE VOICE (the streamer, after the laptop test: "if it's gonna delay it, just put it in the speech
+    // bubble"): with a server voice the comment's clip was made early, while the previous turn played. If it is not
+    // ready within tts.commentWait seconds (default 1.5, while the card types), the comment is shown IN FULL in the
+    // bubble but not read, and Gus answers straight away. 0 = always wait for the voice.
+    const commentWait = Number(this.cfg.tts.commentWait ?? 1.5);
+    if (readable && sayLine && !vv && commentWait > 0 && this.narrator.enabled && this.narrator.server) {
+      const inTime = await this.narrator.ready(sayLine, commentWait);
+      if (!inTime) { T.unread = true; sayLine = ''; console.log('[overlay] the voice was not ready in time: the comment is shown, not read'); }
+    }
     const voiced = !!sayLine && this.narrator.enabled;
     const long = shown.length > 70;
     const cap = cer.say({ who: 'viewer', name: v.display, avatarUrl: v.avatar, text: shown, rosa, hold: 0.4, follow: voiced,
