@@ -236,15 +236,21 @@ const NOTE_CSS = `
 .hbp .x { font: 900 28px/1 var(--body); margin-top: 6px; }
 .hbp .stub { position: absolute; right: 0; top: 0; bottom: 0; width: 70px; border-left: 5px dashed #6b4a00; display: flex; align-items: center; justify-content: center; font-size: 40px; }
 .hrc-wrap { position: absolute; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; z-index: 30; }
-.hrc { display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 16px; border-radius: 999px; background: #fff0f6; border: 5px solid #e0368c;
+.hrc { --pc: #e0368c; display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 16px; border-radius: 999px; background: #fff0f6; border: 5px solid var(--pc);
   box-shadow: 0 8px 0 rgba(0,0,0,.28); color: #5a0e33; transform: scale(.4); opacity: 0; transition: transform .38s cubic-bezier(.2,1.7,.4,1), opacity .15s; max-width: 900px; }
+.hrc.rose { --pc: #d62839; background: #fff1f1; color: #5a0d16; }
+.hrc.vip { --pc: #b98000; background: #fff8dc; color: #4a3200; }
+.hrc.party { --pc: #ff6a00; background: #fff4ea; color: #5a2600; }
+.hrc.gift { --pc: #6a3cff; background: #f4f0ff; color: #24105a; }
 .hrc.on { transform: scale(1); opacity: 1; }
 .hrc.off { transform: scale(.6) translateY(-40px); opacity: 0; transition: transform .3s ease-in, opacity .3s; }
 .hrc .gi { width: 92px; height: 92px; flex: none; object-fit: contain; display: flex; align-items: center; justify-content: center; }
 .hrc .gi .itt-ico, .hrc .gi svg { width: 84px; height: 84px; display: block; }
-.hrc .itt-av { width: 84px; height: 84px; border: 5px solid #e0368c; font-size: 36px; flex: none; margin-left: -30px; }
+.hrc .itt-av { width: 84px; height: 84px; border: 5px solid var(--pc); font-size: 36px; flex: none; margin-left: -30px; }
 .hrc .n { font: 46px/1.05 var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px; }
-.hrc .x { font: 900 34px/1 var(--body); color: #e0368c; letter-spacing: 1px; margin-top: 4px; }
+.hrc .x { font: 900 34px/1 var(--body); color: var(--pc); letter-spacing: 1px; margin-top: 4px; white-space: nowrap; }
+.hrc .x.bump { animation: hrcBump .32s cubic-bezier(.2,1.8,.4,1); }
+@keyframes hrcBump { 45% { transform: scale(1.16); } }
 `;
 const NOTE_ICON = { rose: '🌹', rosa: '🌷', vip: '⭐', party: '🎉', jail: '😎' };
 const GIFT_EMOJI = { 'tiktok': '🎵', 'heart me': '💗', 'finger heart': '🫰', 'ice cream cone': '🍦', 'gg': '🎮', 'doughnut': '🍩', 'perfume': '🧴',
@@ -269,6 +275,19 @@ function noteParts(o = {}) {
   if (kind === 'vip') return { icon: NOTE_ICON.vip, text: `${name} is a VIP!`, count: n > 1 ? `×${n}` : '' };
   if (kind === 'party') return { icon: NOTE_ICON.party, text: `${name} started a party!`, count: n > 1 ? `×${n}` : '' };
   return { icon: GIFT_EMOJI[normGiftName(gift).replace(/_/g, ' ')] || GIFT_EMOJI[gift.toLowerCase()] || '🎁', text: `${name} sent a ${gift}`, count: n > 1 ? `×${n}` : '' };
+}
+/** the second line of the gift pop-up (hud.giftPop): "SENT A ROSE · +1", "SKIPPED THE LINE!", "SENT 3× MONEY GUN!" */
+export function popLine(o = {}) {
+  if (o.text) return String(o.text).toUpperCase();
+  const n = Math.max(1, Math.floor(Number(o.count) || 1));
+  const gift = cut(String(o.gift || 'gift'), 18).toUpperCase();
+  const kind = o.kind || (normGiftName(gift) === 'rose' ? 'rose' : 'gift');
+  const a = /^[AEIOU]/.test(gift) ? 'AN' : 'A';
+  if (kind === 'rose') return n > 1 ? `SENT ${n} ${/S$/.test(gift) ? gift : gift + 'S'} · +${n}` : `SENT ${a} ${gift} · +1`;
+  if (kind === 'rosa') return n > 1 ? `SKIPPED THE LINE! ×${n}` : 'SKIPPED THE LINE!';
+  if (kind === 'vip') return n > 1 ? `VIP ENTRY! ×${n}` : 'VIP ENTRY!';
+  if (kind === 'party') return n > 1 ? `STARTED A PARTY! ×${n}` : 'STARTED A PARTY!';
+  return n > 1 ? `SENT ${n}× ${gift}!` : `SENT ${a} ${gift}!`;
 }
 
 const ICON_FOR = (name = '') => {
@@ -361,7 +380,9 @@ export class Hud {
     this.noteLane.style.right = (sr + 10) + 'px';
     r.appendChild(this.noteLane);
     this.noteQ = []; this.noteLive = [];
-    this.stats = { notes: 0, notesMerged: 0, notesDropped: 0, passes: 0, callouts: 0 };
+    // the gift pop-up in the middle of the screen (giftPop): one showing, the rest wait
+    this.gpQ = []; this._gp = null;
+    this.stats = { notes: 0, notesMerged: 0, notesDropped: 0, passes: 0, callouts: 0, popsMerged: 0, popsDropped: 0 };
     // legend
     if (H.legend) this.legend(H.legendRows);
   }
@@ -447,7 +468,77 @@ export class Hud {
   }
 
   /**
-   * Rosa CUT-IN notification: a small pink pill pops up in the MIDDLE of the screen the moment a Rosa arrives —
+   * EVERY GIFT: one small pop-up sign in the MIDDLE of the screen the moment it arrives (gifts.js onGift) — the gift's
+   * picture (TikTok's https image, else our icon), the sender's photo, "@name" and what it does ("SENT A ROSE · +1",
+   * "SKIPPED THE LINE!", "SENT A MONEY GUN!"). About 2 s, then it goes. It is NOT read out and it never pauses
+   * anything: the turn, the voice and the line carry on underneath. The same sender + gift adds to the showing sign
+   * (the count goes up, the hold restarts: a streak is one sign); other gifts wait their turn (shorter holds while
+   * others wait; max 6 waiting — the oldest are dropped and counted). CSS only: cheap on the laptop.
+   * Only ever called for a gift event that really arrived (or the DEMO, which shows its DEMO badge).
+   * o: { name, avatarUrl, img, gift, kind: 'rose'|'rosa'|'vip'|'party'|'gift', count (this event's), text? (overrides the line) }
+   */
+  giftPop(o = {}) {
+    if (!this.enabled) return false;
+    const kind = o.kind || (normGiftName(o.gift || '') === 'rose' ? 'rose' : 'gift');
+    const key = `${o.name}|${kind}|${normGiftName(o.gift || '')}`;
+    const add = Math.max(1, Math.floor(Number(o.count) || 1));
+    const live = this._gp && !this._gp.leaving && this._gp.key === key ? this._gp : null;
+    const rec = live || this.gpQ.find((x) => x.key === key);
+    if (rec) {
+      rec.o.count += add; this.stats.popsMerged++;
+      if (live) {
+        this._gpFill(live); replay(live.x, 'bump');
+        clearTimeout(live.timer); live.timer = setTimeout(() => this._gpOut(live), this._gpHold() * 1000);
+      }
+      return true;
+    }
+    this.gpQ.push({ key, o: { ...o, kind, count: add } });
+    while (this.gpQ.length > 6) { this.gpQ.shift(); this.stats.popsDropped++; }
+    // someone is waiting now: the sign showing gets the shorter hold (once), so signs never pile up behind it
+    const cur = this._gp;
+    if (cur && !cur.leaving && !cur.short) { cur.short = true; clearTimeout(cur.timer); cur.timer = setTimeout(() => this._gpOut(cur), this._gpHold() * 1000); }
+    this._gpPump();
+    return true;
+  }
+  _gpHold() {
+    const base = Math.max(0.8, Number(this.H.popSeconds) || 2);
+    return this.gpQ.length ? Math.max(0.9, base * 0.6) : base;
+  }
+  _gpFill(rec) { rec.x.textContent = popLine(rec.o); }
+  _gpPump() {
+    if (this._gp || !this.gpQ.length) return;
+    const p = this.gpQ.shift();
+    const wrap = h('div', 'hrc-wrap'); wrap.style.top = (Number(this.H.calloutTop) || 840) + 'px';
+    const el = h('div', `hrc ${p.o.kind}`);
+    const gi = h('div', 'gi');
+    const ico = p.o.kind === 'rosa' ? 'rosa' : ICON_FOR(p.o.gift || '');
+    const src = typeof p.o.img === 'string' && /^https:\/\//i.test(p.o.img) ? p.o.img : '';
+    if (src) {
+      const im = document.createElement('img'); im.className = 'gi'; im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onerror = () => { im.replaceWith(iconEl(ico)); };
+      im.src = src; gi.appendChild(im);
+    } else gi.appendChild(iconEl(ico));
+    const col = h('div'); col.style.cssText = 'display:flex;flex-direction:column;min-width:0';
+    const x = h('div', 'x');
+    col.append(h('div', 'n', at(p.o.name, 18)), x);
+    el.append(gi, avatarEl(p.o.avatarUrl, p.o.name), col);
+    wrap.appendChild(el); this.root.appendChild(wrap);
+    const rec = { ...p, wrap, el, x, leaving: false };
+    this._gp = rec; this._gpFill(rec);
+    this.stats.callouts++;
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    this._sfx('pop');
+    rec.timer = setTimeout(() => this._gpOut(rec), (0.38 + this._gpHold()) * 1000);
+  }
+  _gpOut(rec) {
+    if (rec.leaving) return; rec.leaving = true;
+    rec.el.classList.remove('on'); rec.el.classList.add('off');
+    setTimeout(() => { rec.wrap.remove(); if (this._gp === rec) this._gp = null; this._gpPump(); }, 320);
+  }
+
+  /**
+   * Rosa CUT-IN notification (only when hud.giftPop is off — otherwise giftPop already showed every gift, Rosa
+   * included): a small pink pill pops up in the MIDDLE of the screen the moment a Rosa arrives —
    * the gift's own picture (TikTok's https image; the 🌷 icon when there is none), the sender's photo,
    * "@name" and "SKIPPED THE LINE!". About 2 s (1.3 s when fast). A new one replaces the one showing. Only ever
    * called for a real Rosa (or the DEMO / host test). CSS only: cheap on the laptop.

@@ -10,9 +10,8 @@ town… only names with the letter E get in!") is shown first as **TONIGHT'S RUL
 the viewer's name and comment, and Gus only comments on the outcome.
 
 * **Real gifts do funny things.** 🌹 A Rose = **+1** (move up one place), 🌷 a Rosa = **SKIP THE LINE** (straight to
-  the front, next at the gate: a pink "**@name SKIPPED THE LINE!**" pill with the gift's picture pops up mid-screen
-  and the reader cuts in with "**Ava! Skipped the line!**" over whoever is talking — they are only turned down,
-  never stopped), ⭐ 50–99 coins = **VIP ENTRY** (red carpet, guaranteed in), 🫶 Hand Heart (100) =
+  the front, next at the gate: a pink "**@name SKIPPED THE LINE!**" sign with the gift's picture pops up mid-screen),
+  ⭐ 50–99 coins = **VIP ENTRY** (red carpet, guaranteed in), 🫶 Hand Heart (100) =
   **DANCE PARTY**, 😎 Sunglasses = **JAILBREAK**, 💸 Money Gun = **MONEY
   RAIN**, 🌌 Galaxy = **NUKE THE TOWN** (everyone in line gets in). See [What each gift does](#what-each-gift-does).
 * **Gus the gatekeeper reacts to every comment.** The comment types out in a big bubble, Gus "thinks…", then
@@ -37,8 +36,8 @@ the viewer's name and comment, and Gus only comments on the outcome.
 * **Skip gift switch.** Rosa is the skip-the-line gift. To give that job back to the Rose:
   `"gifts": { "byName": { "Rose": "skipLine" } }` in config.json.
 
-* **One neural voice for every line.** The viewer's comment, Gus's "In this town…" answer, the Rosa cut-in "<name>! Skipped
-  the line!" and "Thanks for the gift, <name>!" are all said in the **same** young, bright
+* **One neural voice for every line.** The viewer's comment and Gus's "In this town…" answer (and, only if you switch
+  them on, the gift lines) are all said in the **same** young, bright
   narrator voice from our videos (Kokoro `am_fenrir` + the "youthify" pitch/formant lift). It runs on your PC,
   offline, after a one-time `npm run setup-voice` — see [The neural voice](#the-neural-voice-one-voice-for-every-line).
   **One voice only:** no Windows or browser voice ever stands in for it — while it loads or the PC is busy, a line
@@ -61,11 +60,15 @@ the viewer's name and comment, and Gus only comments on the outcome.
 * **Turn-taking.** Viewer and gate in a two-shot while their comment is read → a ~0.5 s silent beat while the camera
   moves → Gus close-up while he answers → a short beat → the stamp. The caption shows a **name pill** for who is
   talking. Captions start when the audio really starts, follow the spoken words and end when the audio ends.
-* **Gift notes at the bottom.** Each gift is ONE small line near the bottom of the screen ("🌹 Ava sent a Rose · +1",
-  "🌷 Ben skipped the line!"): it slides in, stays ~2 s, slides out; at most 2 on screen, the rest queue. A gift spam
-  from one person becomes one note with a count ("🌹 Ava sent a Rose ×5 · +5"). They sit at about 72–78 % of the
-  screen height, clear of TikTok's comments on the left (`hud.notes`: `top` 1380, `left` 470, `seconds` 2, `max` 2;
-  `"notes": false` brings the old pop-ups back). The big 3D gift animations stay.
+* **Gifts never pause anything.** Each gift is ONE small sign that pops up in the **middle of the screen** the moment
+  it arrives — the gift's picture, "**@name**" and what it does ("SENT A ROSE · +1", "SKIPPED THE LINE!",
+  "SENT A MONEY GUN!") — stays ~2 s and goes, while the comment, Gus and the line carry on underneath. Gifts are
+  **not read out** (no "Thanks for the gift", no Rosa cut-in), so a gift never takes the voice away from the viewer
+  at the gate. A streak from one person adds up on the same sign ("SENT 5 ROSES · +5"); other gifts wait their turn
+  (shorter while several wait). `hud.giftPop` (`true`), `hud.popSeconds` (`2`), `hud.calloutTop` (`840` px);
+  `"giftPop": false` brings back the older small notes at the bottom (`hud.notes`). Turn the spoken lines back on
+  with `tts.speak.thanks` / `tts.speak.rosa`. The 3D gift animations stay; the big ones (Sunglasses, Money Gun,
+  Galaxy) still play their show between turns, never over a viewer's turn.
 * **Gifters still get their question.** A Rose only moves the sender up one place; when it's their turn their latest
   comment is read and answered like anyone's. A Rosa / VIP sender goes to the front with a **gold boarding pass**
   flip-up and their message is answered too (if they haven't commented yet, they wait in line until they do).
@@ -855,8 +858,14 @@ back to the Windows voice for that line).
 
 ### Never laggy, never late
 
-* The voice runs as a separate process at **below-normal priority** with **2** ONNX threads (1 on a 2-core PC),
-  so the browser source and LIVE Studio keep the rest of the CPU. `tts.neural.threads` changes it.
+* The voice runs as a separate process at **normal priority** (`tts.neural.priority`: `normal` · `below` · `above`)
+  with **2** ONNX threads (1 on a 2-core PC). `tts.neural.threads` changes the threads. (Below-normal was tried: on
+  the 2-core laptop a Rosa effect took the browser to ~65 % CPU and the voice got almost nothing — lines took 17–30 s;
+  at normal 5–10 s, with the same frame rate.)
+* On a **2-core PC** (`graphics.weakPc`, detected) the Rosa arrival is the short, light kind (no spotlight cone, a
+  small petal puff), and the auto quality step-down does not count the minutes while the voice is still loading.
+* A line waiting for the voice is shown without a voice after 36 s at the latest (the server gives up at 30 s), and
+  a gift thank-you (when switched on) waits 8 s at most — so it never holds up the comment or Gus behind it.
 * Lines are made **ahead of time**: the comment and Gus's answer are made while the viewer walks up to the gate,
   the **next person in line's comment** right after Gus's line (so it is ready when their turn starts), and the next
   lines in the speech queue while the current one plays. Every line is kept on disk (`live\tts\cache`, newest 400)
@@ -952,7 +961,8 @@ refresh the overlay source after changing settings.
 | `tts.maxChars` | `240` | Comments are read **in full** up to this many characters (TikTok comments are ~150), after the safety filter. |
 | `tts.readComments` | `true` | `false` means viewers' comments are shown but not read out. |
 | `tts.announcer` | `{ voice: "", pitch: 1.18, rate: 1.08, wavShift: 1.05 }` | The announcer (thank-yous and any optional call-outs): a light / female voice by default (`voice` = part of a name to force one), a bit higher and faster. `wavShift`: Windows voices have no pitch, so the clip plays this much higher (0.9–1.1). |
-| `tts.speak.comments` / `gus` / `thanks` | `true` | The main parts that are spoken: viewers' messages, Gus's answer (verdict included), "Thank you for the gift, <name>!". |
+| `tts.speak.comments` / `gus` | `true` | The main parts that are spoken: viewers' messages and Gus's answer (verdict included). |
+| `tts.speak.thanks` / `rosa` | `false` | Gift lines, off so a gift never takes the voice from the comment / Gus: "Thank you for the gift, <name>!" (said in a calm moment, merged) and the Rosa cut-in "<name>! Skipped the line!" (said over whoever talks, who is turned down). Each gift is the pop-up sign instead (`hud.giftPop`). |
 | `tts.speak.verdict` / `banners` / `jail` / `status` / `censored` | `false` | Extra lines, off by default: the separate "ACCEPTED as …!" call-out, gift banners ("X skipped the queue!", "Make it rain!", rule cards), jail / citizen call-outs, "X wants to get in!" / "Next!", "X's comment got censored!". `true` turns one back on. |
 | `tts.thanksEvery` | `10` | At most one spoken thank-you per gifter every this many seconds (gifts close together are merged into one line). |
 | `tts.thanksGap` | `20` | Two spoken thank-you lines are at least this many seconds apart; names that arrive in between are merged into the next line (no back-to-back thanks). |
@@ -977,6 +987,7 @@ refresh the overlay source after changing settings.
 | `sfx.hussChance` | `0.1` | One short huss after Gus's verdict on about this share of turns; never two turns in a row. |
 | `sfx.townStingChance` / `townStingCooldown` / `townStingVolume` | `0.35` / `20` / `0.9` | The "in this town" clip (from the trend video) before Gus answers: chance per answer (0 = off), at most once per cooldown seconds, volume × the effects volume. Skipped during gift effects and thank-you lines. Control page: "In this town" sting on/off. |
 | `gus.outfit` | `"trend"` | Gus's look: `"trend"` (blue star beanie, "in this town!" hoodie), `"hoodie"` (mustard beanie, green GUS hoodie), `"officer"` (the old look). `?outfit=hoodie` on the link. |
+| `hud.giftPop` / `popSeconds` | `true` / `2` | Every gift: one small sign mid-screen (at `hud.calloutTop`, 840 px) for this many seconds, never read out, nothing waits for it. `false` = the bottom notes below. |
 | `hud.notes` | `{ "enabled": true, "top": 1380, "left": 470, "seconds": 2, "max": 2 }` | The small bottom gift notes: px of the 1080×1920 stage (top edge of the lane, left edge; the right edge keeps `hud.safeRight`), seconds each stays, how many at once (the rest queue). `false` = the old pop-ups. |
 | `hud.giftHeadlines` | `false` | `true` brings back the big gift headlines across the screen. |
 | `overlay.showHelp` | `true` | The on-screen help: one rotating pill ("type !join…", "🌹 ROSE = ACCEPTED", "citizens: !dance !worm"…), only while nothing else is on screen. |

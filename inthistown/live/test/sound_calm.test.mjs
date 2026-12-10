@@ -115,11 +115,17 @@ test('no separate verdict announcement: off by default, and game.js puts the ver
 });
 
 test('only the main parts are spoken by default; the rest is configurable back on', () => {
-  for (const k of ['comments', 'gus', 'thanks']) assert.equal(speakOn({ tts: {} }, k), true, k);
-  for (const k of ['verdict', 'banners', 'jail', 'status', 'censored', 'roles', 'whatever']) assert.equal(speakOn({ tts: {} }, k), false, k);
+  for (const k of ['comments', 'gus']) assert.equal(speakOn({ tts: {} }, k), true, k);
+  // gifts are never spoken by default (the pop-up sign mid-screen shows them; the voice stays on the comment / Gus)
+  for (const k of ['thanks', 'rosa', 'verdict', 'banners', 'jail', 'status', 'censored', 'roles', 'whatever']) assert.equal(speakOn({ tts: {} }, k), false, k);
   assert.equal(speakOn({ tts: { speak: { banners: true } } }, 'banners'), true);
-  assert.equal(speakOn({ tts: { thanks: false } }, 'thanks'), false);
-  assert.deepEqual(DEFAULTS.tts.speak, { comments: true, gus: true, thanks: true, rosa: true, verdict: false, banners: false, jail: false, status: false, censored: false });
+  assert.equal(speakOn({ tts: { speak: { thanks: true } } }, 'thanks'), true, 'thank-yous can be switched back on');
+  assert.equal(speakOn({ tts: { thanks: false, speak: { thanks: true } } }, 'thanks'), false);
+  assert.deepEqual(DEFAULTS.tts.speak, { comments: true, gus: true, thanks: false, rosa: false, verdict: false, banners: false, jail: false, status: false, censored: false });
+  const json = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'config.json'), 'utf8'));
+  assert.equal(json.tts.speak.thanks, false, 'config.json: no spoken gift thank-you');
+  assert.equal(json.tts.speak.rosa, false, 'config.json: no Rosa cut-in');
+  assert.equal(json.hud.giftPop, true, 'config.json: every gift is the pop-up sign');
   // every other narrator line in the overlay goes through announce(kind) (muted by default), none through say()
   for (const f of ['game.js', 'gifts.js']) {
     const src = SRC(f);

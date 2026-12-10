@@ -171,11 +171,13 @@ test('H. captions follow the real audio: begin on voice start, highlight from bo
 });
 
 // ── I. gifts never pause the game ────────────────────────────────────────────────────────────────────────────────
-test('I. gifts never interrupt a turn: the camera keeps the turn, the effect waits for the gate, Rosa = mid-screen pill + cut-in', () => {
+test('I. gifts never interrupt a turn: the camera keeps the turn, the effect waits for the gate, Rosa = mid-screen sign', () => {
   const main = SRC('main.js'), gifts = SRC('gifts.js'), game = SRC('game.js'), hud = SRC('hud.js');
   assert.match(main, /const turnLive = T && !T\.cancelled && T\.phase !== 'walk' && !T\.verdictShown;/);
   assert.match(gifts, /for \(let i = 0; i < 300 && G\.current && !G\.current\.cancelled; i\+\+\) await this\.wait\(0\.1\);/);
-  assert.match(game, /this\.hud\.rosaCallout\?\.\(\{ name: v\.display, avatarUrl: v\.avatar, img: job\.thanks\?\.img/);
+  assert.match(gifts, /this\.g\.hud\.giftPop\(\{ name: v\.display/, 'every gift: the pop-up sign (Rosa included)');
+  assert.match(game, /if \(this\.hud && \(job\.host \|\| this\.hud\.H\?\.giftPop === false\)\) this\.hud\.rosaCallout\?\.\(\{ name: v\.display, avatarUrl: v\.avatar, img: job\.thanks\?\.img/,
+    'the older Rosa pill only with giftPop off (or a HOST test)');
   assert.match(hud, /SKIPPED THE LINE!/);
   assert.match(game, /narrator\.cutIn\?\.\('rosa', `\$\{cleanForSpeech\(v\.display, 24\)\}! Skipped the line!`\)/);
   assert.ok(!/priority pass! Straight to the front/.test(game), 'the old queued Rosa line is gone');

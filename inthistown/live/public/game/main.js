@@ -6,7 +6,8 @@
 // renderScale, shadows (off: cheap blob shadows instead), bloom, antialias, fxScale, skinned characters.
 // AUTO QUALITY STEP-DOWN (graphics.autoLow, default on; ?autolow=0 turns it off): when the average frame rate stays under
 // min(40, 0.85 × maxFps) for 4 s, the overlay switches to the LOW preset live (shadows off, renderScale 0.8,
-// fxScale 0.5, 10 citizens); still slow after another 6 s → renderScale 0.7. It never steps back up.
+// fxScale 0.5, 10 citizens); still slow after another 6 s → renderScale 0.7. It never steps back up. The time the
+// neural voice is still loading (server state 'starting') is not counted.
 
 import * as THREE from 'three';
 import { loadConfig, LOW_PRESET } from './config.js';
@@ -141,8 +142,18 @@ async function boot() {
   const maxFps = Math.max(12, Math.min(240, Number(cfg.graphics.maxFps) || 30));
   const minGap = 1000 / maxFps - 1.5;
   // auto low: frame times of drawn frames in a 1 s window, averaged over 4 windows
-  const QA = { step: 0, fps: 0, win: [], frames: 0, t0: performance.now(), slowSince: 0, stepAt: 0 };
+  const QA = { step: 0, fps: 0, win: [], frames: 0, t0: performance.now(), slowSince: 0, stepAt: 0, voiceLoading: true, bootAt: performance.now() };
   const lowAt = Math.min(40, maxFps * 0.85);
+  // the voice's first load (~2 min on the 2-core laptop) takes most of the CPU: frames are slow THEN only, so the
+  // step-down ignores that time (laptop retest: it stepped down twice while loading and stayed low all night).
+  // Checked every 5 s until the voice is ready (or failed / off), at most 4 minutes.
+  const voiceCheck = async () => {
+    try { const j = await (await fetch('/tts/voices', { cache: 'no-store' })).json(); QA.voiceLoading = j?.neural?.state === 'starting'; }
+    catch { QA.voiceLoading = false; }
+    if (QA.voiceLoading && performance.now() - QA.bootAt < 240000) setTimeout(voiceCheck, 5000);
+    else { QA.voiceLoading = false; QA.stepAt = performance.now(); QA.win.length = 0; }
+  };
+  voiceCheck();
   function stepDown() {
     const G = cfg.graphics;
     if (QA.step === 0) {
@@ -172,6 +183,7 @@ async function boot() {
     QA.win.push(f); if (QA.win.length > 4) QA.win.shift();
     QA.fps = Math.round(QA.win.reduce((a, b) => a + b, 0) / QA.win.length);
     if (cfg.graphics.autoLow === false || QA.step >= 2 || QA.win.length < 4) return;
+    if (QA.voiceLoading) return;                              // the voice is still loading: not the overlay's fault
     if (now - QA.stepAt < (QA.step ? 6000 : 4000)) return;   // after a step: give the new settings a few seconds
     if (QA.fps < lowAt) { stepDown(); QA.win.length = 0; }
   }

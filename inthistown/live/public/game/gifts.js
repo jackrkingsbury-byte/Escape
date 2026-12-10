@@ -218,16 +218,26 @@ export class GiftDirector {
       kind, big: `THANK YOU ${v.display.toUpperCase()}`, small: `FOR THE ${what}!`, img: g.image || null, shown: false,
       merge: { key: 'thanks:' + gname.toUpperCase(), name: v.display.toUpperCase(), what, whatMany: many },
     };
-    // ONE spoken thank-you per gifter (audio.js Narrator.thank): "Thanks for the gift, <name>!" — never names the gift,
-    // merged when several arrive together, max one per gifter per 10 s, dropped while anyone is talking
-    // (a Rosa's "<name>! Skipped the line!" is the reader's cut-in from game.js giftSkipLine, said at once)
+    // a spoken thank-you only when switched on (tts.speak.thanks — OFF by default: a gift never takes the voice away
+    // from the viewer's comment or Gus). Never for a Rosa: its "<name>! Skipped the line!" is game.js giftSkipLine's
+    // cut-in (tts.speak.rosa — also off by default)
     if (!m.host && !route.effects.includes('skipLine')) this.g.narrator?.thank?.(cleanForSpeech(v.display, 24));
-    // ONE small bottom note per gift (hud.note): "🌹 Ava sent a Rose · +1", "🌷 Ben skipped the line!". The same sender +
-    // gift combines into the showing note with an in-place count. The 3D effects below still play.
-    // a Rosa's notification is the pill in the middle of the screen (hud.rosaCallout), so no bottom note as well
-    if (this.g.hud?.notesOn && !(route.effects.includes('skipLine') && this.g.hud.H?.rosaCallout !== false)) {
-      const nk = route.effects.includes('vipEntry') ? 'vip' : route.effects.includes('skipLine') ? 'rosa'
-        : normGiftName(gname) === 'rose' || route.effects.every((e) => e === 'skipAhead' || e === 'mention') && /rose/i.test(gname) ? 'rose' : 'gift';
+    const isRosa = route.effects.includes('skipLine');
+    const nk = route.effects.includes('vipEntry') ? 'vip' : isRosa ? 'rosa'
+      : normGiftName(gname) === 'rose' || route.effects.every((e) => e === 'skipAhead' || e === 'mention') && /rose/i.test(gname) ? 'rose' : 'gift';
+    if (this.g.hud && this.g.hud.H?.giftPop !== false) {
+      // ONE small pop-up sign in the MIDDLE of the screen per gift, the moment it arrives (hud.giftPop): the gift's
+      // picture, "@name" and what it does ("SENT A ROSE · +1", "SKIPPED THE LINE!"). Not read out, never pauses
+      // anything — the turn, the voice and the line carry on underneath. The 3D effects below still play.
+      const inside = v.state === 'citizen' || v.state === 'gate';
+      try {
+        this.g.hud.giftPop({ name: v.display, avatarUrl: v.avatar || null, img: g.image || null, gift: gname, kind: nk, count,
+          text: isRosa && inside ? `SENT ${/^[aeiou]/i.test(gname) ? 'AN' : 'A'} ${gname}!` : undefined });
+      } catch (e) { console.warn('[gifts] giftPop', e); }
+      thanks.shown = true;                       // the pop-up IS the thank-you on screen
+    } else if (this.g.hud?.notesOn && !(isRosa && this.g.hud.H?.rosaCallout !== false)) {
+      // hud.giftPop false: the older small bottom note per gift (hud.note): "🌹 Ava sent a Rose · +1". The same sender +
+      // gift combines into the showing note with an in-place count. (A Rosa then gets hud.rosaCallout from giftSkipLine.)
       try { this.g.hud.note({ name: v.display, avatarUrl: v.avatar || null, gift: gname, kind: nk, count }); } catch (e) { console.warn('[gifts] note', e); }
       thanks.shown = true;                       // the note IS the thank-you on screen
     }

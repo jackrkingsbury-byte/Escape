@@ -48,6 +48,9 @@ export const NEURAL_DEFAULTS = {
   gusSpeed: 1,            // Gus's speed factor (same limits)
   cacheFiles: 400,        // WAVs kept in live/tts/cache (oldest removed)
   timeoutSec: 30,         // one line may take this long before it is given up (oneVoice false: the worker restarts)
+  priority: 'normal',     // the voice worker's CPU priority: 'normal' (default) · 'below' · 'above'. Laptop retest: during a
+                          // Rosa the browser took ~65 % CPU and a below-normal worker got 0.3-9 % → 17-30 s lines;
+                          // normal: 5-10 s, with the same frame rate (12-15 fps)
   stuckSec: 120,          // one voice only: a line still not done after this long means a stuck worker → restart
   startTimeoutSec: 120,   // loading + warm-up may take this long (a slow laptop's first start)
   maxRtf: 1.5,            // seconds of work per second of speech above which this PC is too slow to talk live:
@@ -74,6 +77,15 @@ export const piperPitch = (cfg = {}) => {
 };
 const modelDirs = (cfg = {}) => [cfg.modelDir, path.join(HERE, 'models'), path.resolve(LIVE_DIR, '..', 'models')].filter(Boolean).map((d) => path.resolve(LIVE_DIR, d));
 /** the free voice's model: { model } (its .onnx.json sits next to it) or { model: null } */
+/** the voice worker's OS priority from cfg.priority ('normal' default · 'below' · 'above') */
+export function workerPriority(want = 'normal') {
+  const P = os.constants.priority;
+  const w = String(want || 'normal').toLowerCase();
+  if (/^below|low/.test(w)) return P.PRIORITY_BELOW_NORMAL;
+  if (/^above|high/.test(w)) return P.PRIORITY_ABOVE_NORMAL;
+  return P.PRIORITY_NORMAL;
+}
+
 export function findPiper(cfg = {}, { exists = fs.existsSync } = {}) {
   const name = String(cfg.piperVoice || NEURAL_DEFAULTS.piperVoice).replace(/\.onnx$/i, '');
   for (const d of modelDirs(cfg)) {
@@ -246,8 +258,9 @@ export class NeuralVoice extends EventEmitter {
         env: { ...(this.env || process.env), PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } });
     } catch (e) { this._fail(`could not start Python (${e.code || e.message})`); return this; }
     this.proc = p;
-    // the voice renders in the background: below-normal priority keeps the overlay and the stream encoder smooth
-    try { if (p.pid) os.setPriority(p.pid, os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* optional */ }
+    // CPU priority (cfg.priority): NORMAL by default — below-normal starved the voice whenever a gift effect made the
+    // browser busy (a 2-core laptop), and normal cost no frames there
+    try { if (p.pid) os.setPriority(p.pid, workerPriority(this.cfg.priority)); } catch { /* optional */ }
     // a slow first load: one voice only → keep waiting (a warning each startTimeoutSec, given up after 3x); else fail
     let startTimer = null, loadWaits = 0;
     const onLoadTimeout = () => {

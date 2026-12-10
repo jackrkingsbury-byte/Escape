@@ -1256,11 +1256,12 @@ export class Game {
   giftSkipLine(job) {
     if (!job.v) return;
     const v = job.v;
-    // THE MOMENT IT ARRIVES (not when the Rosa lane gets to it): a small "SKIPPED THE LINE!" pill with the gift's
-    // picture in the middle of the screen, and the reader cuts in over whoever is talking: "Ava! Skipped the line!"
-    // (the voice underneath is only turned down, never stopped — audio.js Sound.playCutIn)
+    // THE MOMENT IT ARRIVES (not when the Rosa lane gets to it). The "SKIPPED THE LINE!" sign in the middle of the
+    // screen already came from gifts.js onGift (hud.giftPop, every gift); only with hud.giftPop off (or a HOST test,
+    // which skips onGift) does the older Rosa-only pill show here. The reader's cut-in "Ava! Skipped the line!" only
+    // when tts.speak.rosa is on (off by default: a gift never talks over the comment or Gus)
     if (v.state !== 'citizen' && v.state !== 'gate') {
-      if (this.hud) this.hud.rosaCallout?.({ name: v.display, avatarUrl: v.avatar, img: job.thanks?.img || null, fast: this.rosaJobs.length >= 1 });
+      if (this.hud && (job.host || this.hud.H?.giftPop === false)) this.hud.rosaCallout?.({ name: v.display, avatarUrl: v.avatar, img: job.thanks?.img || null, fast: this.rosaJobs.length >= 1 });
       if (!job.host) this.narrator.cutIn?.('rosa', `${cleanForSpeech(v.display, 24)}! Skipped the line!`)?.catch?.(() => { /* a voice problem never stops the Rosa */ });
     }
     this.rosaJobs.push(job);

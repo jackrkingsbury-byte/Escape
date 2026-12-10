@@ -475,6 +475,7 @@ test('overlay: Rosa cut-in "<name>! Skipped the line!" plays at once OVER the cu
     S.ctx = ctx; S.master = {}; S.sfxBus = null;
     S.decode = async () => ({ duration: 1.2 });
     const cfg = cfgFor('narrator=neural'); cfg.tts.enabled = true;
+    cfg.tts.speak = { ...(cfg.tts.speak || {}), rosa: true };          // (off by default: switched on for this test)
     const n = new Narrator(cfg, S);
     await n.init();
     assert.equal(n.engine, 'neural');
@@ -493,8 +494,9 @@ test('overlay: Rosa cut-in "<name>! Skipped the line!" plays at once OVER the cu
     assert.equal(await p, true);
     assert.equal(commentGain.gain.value, 1, 'and back up after');
     assert.ok(!comment.stopped);
-    // switched off → nothing said
-    const off = cfgFor('narrator=neural'); off.tts.enabled = true; off.tts.speak = { ...(off.tts.speak || {}), rosa: false };
+    // switched off (the default) → nothing said, nothing turned down
+    const off = cfgFor('narrator=neural'); off.tts.enabled = true;
+    assert.equal(off.tts.speak.rosa, false, 'the Rosa cut-in is OFF by default');
     const m = new Narrator(off, S); await m.init();
     assert.equal(await m.cutIn('rosa', 'Ben! Skipped the line!'), false);
     assert.equal(srcs.length, 2);

@@ -78,11 +78,13 @@ export const DEFAULTS = {
     // the ANNOUNCER (reads names / thanks): lighter and friendlier than Gus — '' = the first light / female natural
     // voice found (never Gus's or Cousin Dez's); wavShift = the Windows clip played this much higher (no pitch there)
     announcer: { voice: '', pitch: 1.18, rate: 1.08, wavShift: 1.05 },
-    // what is SPOKEN (audio.js SPEAK_DEFAULTS): only the main parts — the viewer's comment, Gus's answer (with the
-    // verdict at its end) and one short "Thanks for the gift, <name>!". Everything else is on screen only.
-    // rosa: the reader's "Ava! Skipped the line!" — a CUT-IN the moment the Rosa arrives, over whoever is talking
-    //       (that voice is turned down to sound.cutInDuck, never stopped, so a comment is still read in full)
-    speak: { comments: true, gus: true, thanks: true, rosa: true, verdict: false, banners: false, jail: false, status: false, censored: false },
+    // what is SPOKEN (audio.js SPEAK_DEFAULTS): only the main parts — the viewer's comment and Gus's answer (with the
+    // verdict at its end). Everything else is on screen only. GIFTS ARE NEVER SPOKEN by default: each gift is the
+    // small pop-up sign in the middle of the screen (hud.giftPop) and the voice carries on with the comment / Gus.
+    // thanks: "Thanks for the gift, <name>!" (true = said in a calm moment, merged)
+    // rosa:   the reader's "Ava! Skipped the line!" — a CUT-IN over whoever is talking (that voice is turned down to
+    //         sound.cutInDuck, never stopped)
+    speak: { comments: true, gus: true, thanks: false, rosa: false, verdict: false, banners: false, jail: false, status: false, censored: false },
     thanksEvery: 10,          // at most one spoken thank-you per gifter per this many seconds
     thanksGap: 20,            // two thank-you lines at least this many seconds apart (names in between are merged)
     thanksWait: 15,           // a thank-you waits up to this long for a calm moment (nobody talking), else it is dropped
@@ -146,8 +148,11 @@ export const DEFAULTS = {
     shareBanner: false,       // "@name shared the town!" strip
     chips: { rush: false, rule: false, rose: false, skip: false, party: false },   // small dock chips (the HOST TEST chip always shows)
     rosaSeconds: 1.6, comingSeconds: 1.25, pendingSeconds: 1.5, legend: false,
-    rosaCallout: true,        // Rosa: the small "@name SKIPPED THE LINE!" pill with the gift's picture, mid-screen, the moment it arrives
-    calloutTop: 840,          // where that pill sits (px from the top of the 1080×1920 overlay)
+    giftPop: true,            // EVERY gift: one small pop-up sign mid-screen the moment it arrives (gift picture, @name, "SENT A ROSE · +1",
+                              // "SKIPPED THE LINE!"), ~2 s, never read out, never pauses anything. false = the older bottom notes
+    popSeconds: 2,            // how long each pop-up stays (shorter while more gifts wait)
+    rosaCallout: true,        // (only with giftPop false) Rosa: the small "@name SKIPPED THE LINE!" pill, mid-screen
+    calloutTop: 840,          // where the pop-up sits (px from the top of the 1080×1920 overlay)
     promptTop: 'COMMENT', promptText: 'WHY YOU SHOULD ENTER THE TOWN', promptSub: 'Gus reads EVERY comment out loud!',
     giftBar: null,
     // gift NOTES: one small, clean notification per gift near the bottom ("🌹 Ava sent a Rose · +1"), slid in, held
@@ -377,6 +382,9 @@ export function applyConfig(raw, { cores = cpuThreads() } = {}) {
     cfg.graphics.maxFps = cores > 0 && cores <= 2 ? num(cfg.graphics.weakPcFps, 15) : 30;
   }
   cfg.graphics.maxFps = Math.max(12, Math.min(240, num(cfg.graphics.maxFps, 30)));
+  // a 2-core PC (the streaming laptop): the gift effects stay light there (spectacles.js lite Rosa arrival), because the
+  // voice is made on the same 2 cores. graphics.weakPc true / false in config.json forces it either way.
+  if (typeof cfg.graphics.weakPc !== 'boolean') cfg.graphics.weakPc = cores > 0 && cores <= 2;
   cfg.graphics.fxScale = Math.max(0.2, Math.min(1, num(cfg.graphics.fxScale, 1)));   // particle counts × this
   const T = cfg.timings;
   T.turnMin = Math.max(6, num(T.turnMin, 12)); T.turnMax = Math.max(T.turnMin, num(T.turnMax, 18));

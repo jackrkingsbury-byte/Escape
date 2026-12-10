@@ -174,7 +174,9 @@ export class Spectacles {
     return vs[Math.min(vs.length - 1, Math.floor(this.rand() * vs.length))] || 'sprint';
   }
   /** the LOW graphics preset is on (set in config / the link, or switched on live by graphics.autoLow) */
-  lowGfx() { const G = this.cfg.graphics || {}; return G.preset === 'low' || Number(G.fxScale ?? 1) <= 0.5; }
+  lowGfx() { const G = this.cfg.graphics || {}; return G.preset === 'low' || Number(G.fxScale ?? 1) <= 0.5 || G.weakPc === true; }
+  /** a 2-core PC (graphics.weakPc): the Rosa arrival is the short, light kind — no spotlight cone, a small petal puff */
+  lite() { return (this.cfg.graphics || {}).weakPc === true; }
   /**
    * Cartoon speed lines streaming off the back of a moving actor: ONE InstancedMesh (shared geometry + material).
    * Returns { stop() } — the lines shrink away and the mesh is removed.
@@ -219,11 +221,15 @@ export class Spectacles {
       if (!v) v = this.pickRosa();
       this.lastRosa = v;
       stopEmote(actor, true); actor.path = null; actor.cancelMotion?.(true); actor.lookCam = false;
-      const k = fast ? 0.6 : 1;
-      this.spotlight(to, 2.6 * k + 1.2);
+      // 2-core PC (lite): always the short timing, no spotlight cone, a small petal puff and no sparkles — the laptop's
+      // retest: a full Rosa pushed the browser from ~37 % to ~65 % CPU for 20 s+ and starved the voice
+      const lite = this.lite();
+      const k = fast || lite ? 0.6 : 1;
+      if (!lite) this.spotlight(to, 2.6 * k + 1.2);
       await this['rosa_' + v](actor, to, { line, k });
       this.settle(actor, 'cheer'); placeActor(actor, to); actor.faceYaw(0); actor.yaw = actor.targetYaw = 0;
-      this.petalBurst(to, fast ? 24 : 44); this.fx.sparkleBurst(to.clone().add(V(0, 1, 0)), 16, { color: '#ffd0ea' });
+      if (lite) this.petalBurst(to, 10);
+      else { this.petalBurst(to, fast ? 24 : 44); this.fx.sparkleBurst(to.clone().add(V(0, 1, 0)), 16, { color: '#ffd0ea' }); }
       this.play('tada');
       this.wait(0.9).then(() => { if (!actor.dead && actor.action === 'cheer') actor.act('idle'); });
       return { variant: v };
@@ -237,6 +243,7 @@ export class Spectacles {
     placeActor(a, pts[0]); a.expr = 'determined'; a.act('sprint', { speed: 1.5 });
     if (a.ch) a.ch.root.visible = true;
     const bumped = new Set(); let lastDust = 0;
+    const lite = this.lite();          // 2-core PC: less dust, no BONK! labels / stars (each label is a new texture)
     const dur = 1.9 * k;
     this.play('whoosh');
     const lines = this.speedLines(a);
@@ -245,18 +252,19 @@ export class Spectacles {
       const { p, dir } = at(d); placeActor(a, p);
       if (u > 0.85) a.lift = Math.sin(Math.PI * (u - 0.85) / 0.15) * 0.6;          // the dive
       a.yaw = a.targetYaw = Math.atan2(dir.x, dir.z);
-      if (this.time - lastDust > 0.08) { lastDust = this.time; this.fx.dust(p.clone(), 2, { size: 0.45, speed: 0.8, life: 0.6 }); }
-      for (const o of line) if (o && o !== a && !o.dead && !bumped.has(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.0) { bumped.add(o); this.bowl(o, Math.sign(o.pos.x - p.x) || 1); }
+      if (this.time - lastDust > (lite ? 0.25 : 0.08)) { lastDust = this.time; this.fx.dust(p.clone(), 2, { size: 0.45, speed: 0.8, life: 0.6 }); }
+      for (const o of line) if (o && o !== a && !o.dead && !bumped.has(o) && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.0) { bumped.add(o); this.bowl(o, Math.sign(o.pos.x - p.x) || 1, lite); }
     });
     lines.stop();
     this.fx.dust(to.clone(), 10, { size: 0.7 }); this.play('land');
   }
   /** a person in line gets bowled over like a pin, then gets back up */
-  bowl(o, side) {
-    this.play('clank'); this.label('BONK!', o.headWorld(V(), 0.3), { color: '#ffd23f', h: 0.45, dur: 0.8 });
+  bowl(o, side, lite = false) {
+    this.play('clank');
+    if (!lite) this.label('BONK!', o.headWorld(V(), 0.3), { color: '#ffd23f', h: 0.45, dur: 0.8 });
     const prev = { action: o.action, params: o.params, expr: o.expr };
     o.act('fall'); o.expr = 'shocked';
-    this.fx.starsBurst(o.headWorld(V(), 0), 5, { speed: 2, size: 0.5 });
+    if (!lite) this.fx.starsBurst(o.headWorld(V(), 0), 5, { speed: 2, size: 0.5 });
     this.tween(0.25, (u) => { o.spin.z = -side * 1.35 * easeOutCubic(u); o.lift = Math.sin(Math.PI * u) * 0.2; })
       .then(() => this.wait(0.65))
       .then(() => this.tween(0.35, (u) => { o.spin.z = -side * 1.35 * (1 - smooth(u)); }))

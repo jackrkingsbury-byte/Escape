@@ -342,15 +342,18 @@ export class Sound {
 // ═════════════════════════════════════════════ narrator ═════════════════════════════════════════════════════════════
 /**
  * What is SPOKEN (config.json tts.speak; the streamer: "maybe not read out everything, only the main parts"). By default
- * only: the viewer's comment (in their own voice), Gus's answer (which already ends with the verdict: "…Access
- * denied!") and one short "Thanks for the gift, <name>!". Every other line (verdict call-outs, banners, "is coming in",
- * Rose +1, counters, Gus blurts, combo lines, jail lines, "next!") stays on screen only, unless switched back on here.
+ * only: the viewer's comment (in their own voice) and Gus's answer (which already ends with the verdict: "…Access
+ * denied!"). Gifts are never spoken by default (the streamer: "it doesn't have to read it out … a sign pops up in the
+ * middle while everything carries on"): each gift is a pop-up sign (hud.giftPop). Every other line (gift thank-yous,
+ * the Rosa cut-in, verdict call-outs, banners, "is coming in", counters, jail lines, "next!") stays on screen only,
+ * unless switched back on here.
  */
 export const SPEAK_DEFAULTS = {
   comments: true,     // the viewer's comment, in their own voice
   gus: true,          // Gus's / Cousin Dez's "In this town…" answer (with the verdict at the end)
-  thanks: true,       // "Thank you for the gift, <name>!" (merged, calm moments only, max one line per 20 s, never under spam)
-  rosa: true,         // the reader's "<name>! Skipped the line!": a CUT-IN, said at once over whoever talks (they are turned down, never stopped)
+  thanks: false,      // "Thank you for the gift, <name>!" (merged, calm moments only, max one line per 20 s, never under spam) — OFF:
+                      // a gift is the pop-up sign mid-screen (hud.giftPop), the voice stays on the comment / Gus
+  rosa: false,        // the reader's "<name>! Skipped the line!": a CUT-IN, said at once over whoever talks (they are turned down) — OFF
   verdict: false,     // a separate "ACCEPTED!" / "DENIED!" call-out on top of Gus's answer
   banners: false,     // gift banners read aloud ("VIP coming through!", "Make it rain!", "Nuke incoming!", "skipped the queue")
   jail: false,        // "Keep it nice, chat!"
@@ -440,7 +443,8 @@ export class Narrator {
     }
     this.calm = null;           // game.js: () => true when no gate turn is talking (thanks / quiet lines wait for it)
     if (this.announcer) {
-      this.thanks = new GiftThanks((line) => this.say(line, { prio: 'thanks' }), {
+      // (a thank-you not ready within 8 s is dropped: it never holds up the comment / Gus behind it)
+      this.thanks = new GiftThanks((line) => this.say(line, { prio: 'thanks', maxWait: 8 }), {
         perGifterSec: Number(cfg.tts?.thanksEvery ?? 10), mergeSec: 1.2, gapSec: Number(cfg.tts?.thanksGap ?? 20),
         waitSec: Number(cfg.tts?.thanksWait ?? 15), spamCount: Number(cfg.tts?.thanksSpam ?? 6), spamSec: 10,
         isBusy: () => this.queue.isBusy, isCalm: () => (this.calm ? !!this.calm() : true),
@@ -655,7 +659,7 @@ export class Narrator {
   quietSay(kind, text) {
     if (!speakOn(this.cfg, kind) || !this.enabled) return false;
     if (this.queue.isBusy || (this.calm && !this.calm())) { audioLog({ type: 'speech-muted', kind, text: String(text || ''), why: 'busy' }); return false; }
-    this.say(text, { prio: 'thanks' });
+    this.say(text, { prio: 'thanks', maxWait: 8 });
     return true;
   }
   /**
@@ -682,7 +686,7 @@ export class Narrator {
    *   onBoundary({ charIndex, length }) a word boundary (browser voices that report them)
    *   onEnd()                        the audio ended (or the safety net fired)
    */
-  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = null, onStart = null, onBoundary = null, onEnd = null } = {}) {
+  _speak(text, { rate, pitch, voiceName = null, minTime = 0, wavShift = null, maxWait = null, onStart = null, onBoundary = null, onEnd = null } = {}) {
     const est = Narrator.estimate(text);
     const call = (f, x) => { try { f && f(x); } catch (e) { console.warn('[narrator] hook', e); } };
     if (!text || !this.enabled) {
@@ -694,18 +698,26 @@ export class Narrator {
     if (this.server) {
       return new Promise((resolve) => {
         const gen = this.gen;
-        let done = false, safety = null;
+        let done = false, safety = null, late = false;
         const finish = () => { if (!done) { done = true; clearTimeout(safety); audioLog({ type: 'voice-end', voice: this.key }); call(onEnd); resolve(); } };
-        // safety net (includes the time the server needs to make the clip: the neural voice may be loading)
-        safety = setTimeout(finish, (est * 1.8 + (this.neural || this.oneVoice ? 20 : 6)) * 1000);
         const t0 = performance.now();
         const silent = (why) => {
+          late = true;                          // a clip that still comes after this is not played over the next line
           audioLog({ type: 'voice-busy', voice: this.key, why, text: String(text).slice(0, 60) });
           const d = Math.max(minTime, est * 0.7);
           call(onStart, { duration: d, engine: 'none' });
           clearTimeout(safety); safety = setTimeout(finish, d * 1000);
         };
+        // safety net while the clip is being made. It must outlast the server: the neural voice answers within its
+        // timeoutSec (30 s; then 503 "busy") — a shorter net ended lines silently with no log (laptop retest, 25 s).
+        // maxWait (s): a line that is only worth saying soon (a gift thank-you: 8 s) is dropped after that, logged.
+        const wait = maxWait != null ? Math.max(1, Number(maxWait) || 8) : this.neural || this.oneVoice ? 36 : est * 1.8 + 6;
+        safety = setTimeout(() => {
+          audioLog({ type: 'voice-timeout', voice: this.key, sec: Math.round(wait), dropped: maxWait != null, text: String(text).slice(0, 60) });
+          if (maxWait != null) { late = true; finish(); } else silent('timeout');
+        }, wait * 1000);
         this._wav(text, { voiceName, rate: rate ?? this.baseRate, now: true }).then((clip) => {
+          if (late) return;                     // given up already (the line was shown / dropped): finish() comes from there
           if (done || gen !== this.gen) return finish();
           // ONE VOICE ONLY: the voice could not make this line in time (still loading / a busy PC) — no browser or
           // Windows voice stands in: the line is shown (bubble / captions) for its reading time, without a voice

@@ -1,0 +1,211 @@
+// Gifts never pause or interrupt (the streamer: "a sign pops up in the middle while everything carries on … it doesn't
+// have to read it out"): every gift is ONE small pop-up sign mid-screen (hud.giftPop), nothing about a gift is spoken
+// by default (no thank-you line, no Rosa cut-in that turns the comment down), and a Rose / Rosa never holds the gate.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Hud, popLine } from '../public/game/hud.js';
+import { Narrator } from '../public/game/audio.js';
+import { DEFAULTS } from '../public/game/config.js';
+import { MAJOR, routeGift, DEFAULT_GIFT_ROUTES } from '../public/game/giftroutes.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SRC = (f) => fs.readFileSync(path.join(HERE, '..', 'public', 'game', f), 'utf8');
+
+/** a tiny stand-in for the browser DOM: enough for h() / avatarEl() / iconEl() / replay() */
+function fakeEl(tag) {
+  const cls = new Set();
+  const e = {
+    tag, children: [], parent: null, textContent: '', style: { setProperty() {} }, offsetWidth: 0,
+    get className() { return [...cls].join(' '); },
+    set className(v) { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach((c) => cls.add(c)); },
+    classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c) },
+    set innerHTML(_v) { /* static SVG */ },
+    appendChild(c) { e.children.push(c); c.parent = e; return c; },
+    append(...cs) { for (const c of cs) e.appendChild(typeof c === 'string' ? { text: c } : c); },
+    remove() { if (e.parent) e.parent.children = e.parent.children.filter((x) => x !== e); e.parent = null; },
+    replaceWith() {},
+  };
+  return e;
+}
+const find = (el, pred) => { if (pred(el)) return el; for (const c of el.children || []) { const r = find(c, pred); if (r) return r; } return null; };
+
+/** manual clock for setTimeout / requestAnimationFrame */
+function withClock(fn) {
+  const keep = { st: globalThis.setTimeout, ct: globalThis.clearTimeout, raf: globalThis.requestAnimationFrame, doc: globalThis.document };
+  let now = 0, id = 0; const timers = new Map();
+  globalThis.setTimeout = (f, ms = 0) => { timers.set(++id, { f, at: now + ms }); return id; };
+  globalThis.clearTimeout = (i) => { timers.delete(i); };
+  globalThis.requestAnimationFrame = (f) => { f(); return 0; };
+  globalThis.document = { createElement: fakeEl };
+  const advance = (ms) => {
+    const end = now + ms;
+    for (;;) {
+      let next = null;
+      for (const [k, t] of timers) if (t.at <= end && (!next || t.at < next[1].at)) next = [k, t];
+      if (!next) break;
+      timers.delete(next[0]); now = next[1].at; next[1].f();
+    }
+    now = end;
+  };
+  try { return fn(advance); } finally {
+    globalThis.setTimeout = keep.st; globalThis.clearTimeout = keep.ct; globalThis.requestAnimationFrame = keep.raf;
+    if (keep.doc === undefined) delete globalThis.document; else globalThis.document = keep.doc;
+  }
+}
+function hudStub() {
+  const self = Object.create(Hud.prototype);
+  Object.assign(self, { enabled: true, H: { ...DEFAULTS.hud }, root: fakeEl('div'), gpQ: [], _gp: null, sound: { pop() { self.pops = (self.pops || 0) + 1; } },
+    stats: { callouts: 0, popsMerged: 0, popsDropped: 0 } });
+  return self;
+}
+const signs = (hud) => hud.root.children.filter((c) => c.className === 'hrc-wrap');
+const signText = (wrap) => find(wrap, (x) => x.classList?.contains('x'))?.textContent;
+
+test('popLine: short, clear second lines for the gift sign', () => {
+  assert.equal(popLine({ gift: 'Rose', kind: 'rose' }), 'SENT A ROSE · +1');
+  assert.equal(popLine({ gift: 'Rose', kind: 'rose', count: 5 }), 'SENT 5 ROSES · +5');
+  assert.equal(popLine({ gift: 'Rosa', kind: 'rosa' }), 'SKIPPED THE LINE!');
+  assert.equal(popLine({ gift: 'Rosa', kind: 'rosa', count: 2 }), 'SKIPPED THE LINE! ×2');
+  assert.equal(popLine({ kind: 'vip' }), 'VIP ENTRY!');
+  assert.equal(popLine({ gift: 'Money Gun' }), 'SENT A MONEY GUN!');
+  assert.equal(popLine({ gift: 'Ice Cream Cone' }), 'SENT AN ICE CREAM CONE!');
+  assert.equal(popLine({ gift: 'Galaxy', count: 3 }), 'SENT 3× GALAXY!');
+  assert.equal(popLine({ gift: 'Rosa', kind: 'rosa', text: 'Sent a Rosa!' }), 'SENT A ROSA!', 'text overrides (a Rosa from someone already inside)');
+});
+
+test('hud.giftPop: one sign mid-screen, a streak adds up in place, others wait their turn, it goes away by itself', () => withClock((advance) => {
+  const hud = hudStub();
+  assert.equal(DEFAULTS.hud.giftPop, true, 'on by default');
+  hud.giftPop({ name: 'Ava', gift: 'Rose', kind: 'rose', count: 1 });
+  let s = signs(hud);
+  assert.equal(s.length, 1, 'one sign');
+  assert.equal(s[0].style.top, '840px', 'in the middle of the 1920 px screen (hud.calloutTop)');
+  assert.ok(s[0].children[0].className.includes('rose') && s[0].children[0].className.includes('on'));
+  assert.equal(signText(s[0]), 'SENT A ROSE · +1');
+  assert.equal(hud.pops, 1, 'a small pop sound (no voice)');
+  // the same sender sends another Rose: the same sign counts up
+  advance(500);
+  hud.giftPop({ name: 'Ava', gift: 'Rose', kind: 'rose', count: 1 });
+  s = signs(hud);
+  assert.equal(s.length, 1);
+  assert.equal(signText(s[0]), 'SENT 2 ROSES · +2');
+  assert.equal(hud.stats.popsMerged, 1);
+  // a Rosa from someone else waits for Ava's sign to go
+  hud.giftPop({ name: 'Ben', gift: 'Rosa', kind: 'rosa', count: 1 });
+  assert.equal(signs(hud).length, 1, 'never two signs on top of each other');
+  assert.equal(hud.gpQ.length, 1);
+  advance(1700);                 // Ava's hold is shortened once Ben waits: 1.2 s from then, then 0.32 s out
+  s = signs(hud);
+  assert.equal(s.length, 1);
+  assert.equal(signText(s[0]), 'SKIPPED THE LINE!', 'then Ben\'s sign');
+  assert.ok(s[0].children[0].className.includes('rosa'));
+  advance(4000);
+  assert.equal(signs(hud).length, 0, 'gone by itself');
+  assert.equal(hud._gp, null);
+  // gift spam: at most 6 waiting, the oldest dropped (counted, never silent)
+  for (let i = 0; i < 9; i++) hud.giftPop({ name: 'P' + i, gift: 'Lion', count: 1 });
+  assert.equal(signs(hud).length, 1);
+  assert.equal(hud.gpQ.length, 6);
+  assert.equal(hud.stats.popsDropped, 2);
+  advance(30000);
+  assert.equal(signs(hud).length, 0, 'the queue drains');
+  // off → nothing (the caller then uses the older bottom notes)
+  const off = hudStub(); off.enabled = false;
+  assert.equal(off.giftPop({ name: 'Ava', gift: 'Rose' }), false);
+}));
+
+test('a gift says nothing by default: no thank-you line, no Rosa cut-in (the comment is never turned down)', async () => {
+  assert.equal(DEFAULTS.tts.speak.thanks, false);
+  assert.equal(DEFAULTS.tts.speak.rosa, false);
+  let added = 0;
+  assert.equal(Narrator.prototype.thank.call({ thanks: { add: () => { added++; return true; } }, cfg: { tts: DEFAULTS.tts } }, 'Ava'), false);
+  assert.equal(added, 0, 'no thank-you queued');
+  let said = 0, fetched = 0;
+  const cut = await Narrator.prototype.cutIn.call({ cfg: { tts: DEFAULTS.tts }, enabled: true, server: true,
+    say: () => { said++; return Promise.resolve(true); }, _wav: () => { fetched++; return Promise.resolve(null); }, sound: { playCutIn() { throw new Error('no cut-in'); } } },
+  'rosa', 'Ava! Skipped the line!');
+  assert.equal(cut, false);
+  assert.equal(said + fetched, 0, 'nothing made, nothing queued, the voice worker stays on the comment / Gus');
+  // still switchable back on
+  const on = { ...DEFAULTS.tts, speak: { ...DEFAULTS.tts.speak, thanks: true } };
+  assert.equal(Narrator.prototype.thank.call({ thanks: { add: () => { added++; return true; } }, cfg: { tts: on } }, 'Ava'), true);
+});
+
+test('Rose and Rosa never hold the gate; every gift arrives as the pop-up (onGift), the older Rosa pill only with it off', () => {
+  const routes = { ...DEFAULT_GIFT_ROUTES };
+  for (const name of ['Rose', 'Rosa']) {
+    const r = routeGift(routes, { name, coins: name === 'Rose' ? 1 : 10, count: 1 });
+    for (const e of r.effects) assert.ok(!MAJOR.has(e), `${name}: ${e} is not a gate-holding effect`);
+  }
+  const gifts = SRC('gifts.js'), game = SRC('game.js');
+  assert.match(gifts, /if \(this\.g\.hud && this\.g\.hud\.H\?\.giftPop !== false\) \{/);
+  assert.match(gifts, /this\.g\.hud\.giftPop\(\{ name: v\.display, avatarUrl: v\.avatar \|\| null, img: g\.image \|\| null, gift: gname, kind: nk, count,/);
+  assert.match(gifts, /\} else if \(this\.g\.hud\?\.notesOn/, 'the bottom note only when the pop-up is off');
+  assert.match(game, /job\.host \|\| this\.hud\.H\?\.giftPop === false\)\) this\.hud\.rosaCallout/);
+  // a Rosa's lane never waits on a voice line, never holds the gate
+  const i = game.indexOf('async runRosas()'), j = game.indexOf('async vipArrival', i);
+  assert.ok(i > 0);
+  const body = game.slice(i, j > i ? j : i + 4000);
+  assert.ok(!/holdsGate|narrator\.say|await this\.narrator/.test(body), 'the Rosa lane does not wait for the voice');
+});
+
+// ── the laptop retest of 2dbe623 (2-core Celeron, plugged in) ────────────────────────────────────────────────────
+test('laptop fixes: the voice worker runs at NORMAL priority; 2-core PCs get the light Rosa; the loading time is not counted', async () => {
+  const os = await import('node:os');
+  const { workerPriority, NEURAL_DEFAULTS } = await import('../tts/neural.js');
+  const { applyConfig } = await import('../public/game/config.js');
+  const P = os.constants.priority;
+  assert.equal(NEURAL_DEFAULTS.priority, 'normal');
+  assert.equal(workerPriority(NEURAL_DEFAULTS.priority), P.PRIORITY_NORMAL);
+  assert.equal(workerPriority(), P.PRIORITY_NORMAL);
+  assert.equal(workerPriority('below'), P.PRIORITY_BELOW_NORMAL);
+  assert.equal(workerPriority('above'), P.PRIORITY_ABOVE_NORMAL);
+  assert.match(fs.readFileSync(path.join(HERE, '..', 'tts', 'neural.js'), 'utf8'), /os\.setPriority\(p\.pid, workerPriority\(this\.cfg\.priority\)\)/);
+  globalThis.location ||= { search: '' };
+  assert.equal(applyConfig({}, { cores: 2 }).graphics.weakPc, true, 'the laptop (2 threads)');
+  assert.equal(applyConfig({}, { cores: 8 }).graphics.weakPc, false);
+  assert.equal(applyConfig({ graphics: { weakPc: false } }, { cores: 2 }).graphics.weakPc, false, 'config.json can force it off');
+  const sp = SRC('spectacles.js');
+  assert.match(sp, /G\.weakPc === true; \}/, 'weak PC → only the light arrivals');
+  assert.match(sp, /if \(!lite\) this\.spotlight\(to/, 'no spotlight cone on a weak PC');
+  assert.match(sp, /if \(lite\) this\.petalBurst\(to, 10\);/);
+  const main = SRC('main.js');
+  assert.match(main, /if \(QA\.voiceLoading\) return;/, 'no quality step-down while the voice loads');
+  assert.match(main, /QA\.voiceLoading = j\?\.neural\?\.state === 'starting'/);
+});
+
+test('laptop fixes: a line waiting for the voice is never ended silently before the server gives up; a thank-you waits 8 s at most', async () => {
+  const keep = { st: globalThis.setTimeout, ct: globalThis.clearTimeout };
+  const timers = [];
+  const log = [];
+  globalThis.__ittAudioHook = (e) => log.push(e);
+  globalThis.setTimeout = (f, ms) => { timers.push({ f, ms }); return timers.length; };
+  globalThis.clearTimeout = () => {};
+  try {
+    const mk = () => Object.assign(Object.create(Narrator.prototype), {
+      cfg: { tts: { ...DEFAULTS.tts, enabled: true } }, enabled: true, engine: 'neural', neural: true, gen: 0, key: 'narrator',
+      _wav: () => new Promise(() => {}),          // the server is still making it
+    });
+    // a normal line: the net is longer than the server's 30 s (timeoutSec) and, when it fires, the line is shown + logged
+    const starts = [];
+    mk()._speak('Gus says hello there friend', { onStart: (i) => starts.push(i) });
+    const net = timers[0];
+    assert.ok(net.ms >= 34000, `the wait is ${net.ms} ms (the server answers within 30 s)`);
+    net.f();
+    assert.equal(log.find((e) => e.type === 'voice-timeout')?.dropped, false, 'logged');
+    assert.equal(starts[0]?.engine, 'none', 'shown for its reading time (not cut silently)');
+    // a thank-you: dropped after 8 s, logged, so the comment / Gus behind it never waits on it
+    timers.length = 0; log.length = 0;
+    let ended = 0;
+    const p = mk()._speak('Thanks for the gift, Ava!', { maxWait: 8, onEnd: () => { ended++; } });
+    assert.equal(timers[0].ms, 8000);
+    timers[0].f();
+    await p;
+    assert.equal(ended, 1);
+    assert.equal(log.find((e) => e.type === 'voice-timeout')?.dropped, true);
+    assert.match(SRC('audio.js'), /this\.say\(line, \{ prio: 'thanks', maxWait: 8 \}\)/);
+  } finally { globalThis.setTimeout = keep.st; globalThis.clearTimeout = keep.ct; delete globalThis.__ittAudioHook; }
+});
