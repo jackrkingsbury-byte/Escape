@@ -136,7 +136,8 @@ a typo can never make Roses do nothing. `"none"` switches a gift's effect off (t
 
 ### The gate: comment, answer, verdict
 
-1. The visitor walks up. Their **comment types out** on the entry card and in huge karaoke captions, and the
+1. The visitor walks up. Their **comment types out** in their speech bubble (the entry card; no second copy as a
+   caption at the bottom — `ceremony.viewerCaption: true` brings that back; Gus's answer keeps its caption), and the
    camera **zooms in on the message** (`camera.cinematic`). It is read out first, **in full** (by the reader voice):
    if someone says something weird, the whole weird thing is shown and said, never cut off with "…" (it still
    goes through the safety filter first; long ones shrink to fit the card, captions page two lines at a time).
@@ -314,7 +315,7 @@ The screen shows **only the main things**, one at a time, so a viewer understand
 
 1. **The viewer talks.** Their **entry card** sits right under TikTok's top bar: profile picture, name,
    **REASON FOR ENTRY:** (their comment, typed out) and **REQUESTED ROLE:** (a funny job like *Trampoline Inspector*).
-   Their comment is read out by the reader voice, with **big captions** (the whole sentence, the spoken word lit up).
+   Their comment is read out by the reader voice and shown in their speech bubble (no bottom caption by default).
 2. **Gus answers.** Always one short line that starts with **"In this town…"** ("In this town, we don't do that."),
    in his own voice and big captions. Then the **stamp** slams across the card (ACCEPTED · DENIED · TOWN JAIL ·
    K.O. · VIP) and the outcome plays: confetti and a passport, the launcher, the jail.
@@ -388,6 +389,7 @@ Settings in `config.json` (all optional):
 | `hud.goal` | off · 100 Roses = town party | `{ "enabled", "label", "target", "icon" }` (only real gifts count while live) |
 | `hud.promptText` / `promptSub` | see config.js | the empty-gate prompt text |
 | `ceremony.captionBottom` / `captionSize` | `1330` / `76` | where the captions end (px from the top of 1920) and their size |
+| `ceremony.viewerCaption` | `false` | the viewer's comment also as the big caption at the bottom (off: only in their speech bubble; it is still read out) |
 | `ceremony.focusZoom` | `true` | the card zooms in on the message, then on the avatar |
 | `ceremony.passportHold` | `1.4` | seconds the passport stays big in the middle |
 | `ceremony.petals` | `true` | rose petals on Rosa / VIP cards |

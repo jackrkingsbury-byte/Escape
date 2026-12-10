@@ -352,3 +352,24 @@ test('I. soak leaks: unused face / emblem textures leave the GPU, a departed vie
   assert.equal((actors.match(/watchCharacter\(this\.ch\.root\)/g) || []).length, 2, 'every build / rebuild is watched');
   assert.match(SRC('avatar.js'), /face: \{ scale: 1\.2, stroke: 1\.3, res: 384, sclera: true \}/);
 });
+
+// ── the viewer's comment: read out, shown only in their speech bubble (streamer, Dec 10) ───────────────────────────
+test('viewer comment: no second copy as the bottom caption (still read; Gus keeps his caption); timing contract kept', async () => {
+  assert.equal(DEFAULTS.ceremony.viewerCaption, false);
+  const cer = SRC('ceremony.js');
+  assert.match(cer, /if \(who === 'viewer' && this\.C\.viewerCaption !== true\) return this\._silentSay\(o, tok\);/);
+  const { Ceremony } = await import('../public/game/ceremony.js');
+  let hidden = 0;
+  const fake = { cap: { classList: { remove: () => { hidden++; } } }, _capTok: 1, _capTimers: [] };
+  // follow mode: resolves after the voice finishes (+ hold), not before
+  const p = Ceremony.prototype._silentSay.call(fake, { text: 'let me in please', follow: true, hold: 0 }, 1);
+  let done = false; p.then(() => { done = true; });
+  p.begin(5); p.at(0.5);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(done, false, 'waits for the voice');
+  p.finish();
+  assert.equal(await p, true);
+  assert.equal(hidden, 1, 'the old caption is hidden');
+  // the comment is still read: game.js still queues it on the narrator
+  assert.match(SRC('game.js'), /const voice = sayLine \? this\.narrator\.say\(sayLine, \{ prio: 'comment'/);
+});

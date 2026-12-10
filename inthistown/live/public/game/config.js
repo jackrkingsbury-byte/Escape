@@ -157,7 +157,9 @@ export const DEFAULTS = {
   // the gate card + captions (ceremony.js): card height, where the karaoke captions end (px from the top), their font
   // size, the message/avatar zoom moves, how long the passport stays big in the middle, rose petals on Rosa/VIP cards
   // speakerTags: the small "GATEKEEPER" / "GUEST" word in the caption's name pill (off = just the name)
-  ceremony: { cardHeight: 356, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true, speakerTags: false },
+  // viewerCaption: the viewer's comment also as the big caption at the bottom (false: only in their speech bubble — it
+  // is still read out; Gus's answer keeps its caption)
+  ceremony: { cardHeight: 356, captionBottom: 1330, captionSize: 76, focusZoom: true, passportHold: 1.4, petals: true, speakerTags: false, viewerCaption: false },
   // the 3D town extras (town.js): the jail at the back of the square, role signs over citizens, the launcher that
   // throws denied people out ('auto' alternates spring/cannon), Gus's stamp desk, gate fanfare lights, camera kick
   town: {

@@ -657,6 +657,10 @@ export class Ceremony {
     const tok = ++this._capTok;
     const cap = this.cap, pill = this.capPill, txt = this.capText, meas = this.capMeasure;
     const who = o.who === 'gus' || o.who === 'guest' ? o.who : 'viewer';
+    // the viewer's comment is already in their speech bubble (the entry card): no second copy as a caption at the
+    // bottom (ceremony.viewerCaption, default false — the streamer). It is still READ OUT; this only keeps the same
+    // timing contract (begin / at / finish, resolves when the voice ends + hold) with nothing drawn.
+    if (who === 'viewer' && this.C.viewerCaption !== true) return this._silentSay(o, tok);
     const follow = !!o.follow;
     // follow mode: the pill and the words appear together WITH THE VOICE (begin()), not before
     cap.className = `cer-cap${follow ? '' : ' show'} ${who}${o.rosa ? ' rosa' : ''}${o.censored ? ' censored' : ''}`;
@@ -786,6 +790,27 @@ export class Ceremony {
       if (wi < words.length) { const p = pages.length - 1; page = p; showPage(p); for (const i of pages[p]) spans[i].classList.add('on'); }
       end();
     };
+    done.id = tok;
+    this._capTimers = timers;
+    return done;
+  }
+  /** say() without a caption on screen (see viewerCaption): same promise / begin / at / finish as a drawn one */
+  _silentSay(o, tok) {
+    (this._capTimers || []).forEach(clearTimeout);
+    this.cap.classList.remove('show');                 // Gus's last line does not linger over the next comment
+    const k = (typeof window !== 'undefined' && window.__uiTimeScale) || 1;
+    const total = Math.max(0.6, Number(o.duration) || (0.6 + String(o.text ?? '').length * 0.062));
+    const hold = o.hold === undefined ? 1.2 : Number(o.hold);
+    let finished = false, resolveDone;
+    const done = new Promise((r) => { resolveDone = r; });
+    const timers = [];
+    const end = () => { if (finished) return; finished = true; timers.forEach(clearTimeout); if (hold > 0) setTimeout(() => resolveDone(tok === this._capTok), hold * 1000 * k); else resolveDone(tok === this._capTok); };
+    let begun = !o.follow;
+    done.begin = (dur) => { if (begun || finished) return; begun = true; if (!o.follow) return; timers.push(setTimeout(end, (Math.max(0.4, Number(dur) || total) + 1.5) * 1000 * k)); };
+    done.at = () => { if (!begun) done.begin(total); };
+    done.finish = () => end();
+    if (!o.follow) timers.push(setTimeout(end, total * 1000 * k));
+    else timers.push(setTimeout(() => { if (!begun) done.begin(total); }, (Number(o.followWait) || 12) * 1000 * k));
     done.id = tok;
     this._capTimers = timers;
     return done;
