@@ -1,0 +1,210 @@
+diff --git a/roblox/throw-bread-for-pigeons/src/shared/Config.luau b/roblox/throw-bread-for-pigeons/src/shared/Config.luau
+index 017f74c..5b1b35b 100644
+--- a/roblox/throw-bread-for-pigeons/src/shared/Config.luau
++++ b/roblox/throw-bread-for-pigeons/src/shared/Config.luau
+@@ -5,7 +5,8 @@
+ 
+ local Config = {}
+ 
+-Config.GAME_NAME = "Throw Bread for Pigeons"
++Config.GAME_NAME = "+1 Throw Power Every Second"
++Config.SUBTITLE = "Throw Bread for Pigeons"
+ Config.TAGLINE = "In this town… a pigeon is mayor."
+ 
+ ------------------------------------------------------------------------------------------------
+@@ -150,16 +151,27 @@ Config.BREADS = {
+ } :: { Bread }
+ 
+ ------------------------------------------------------------------------------------------------
+--- Upgrades (cost = base * growth ^ (level - 1), or ^ bought for slots)
++-- POWER and upgrades (cost = base * growth ^ level, or ^ bought for slots)
+ ------------------------------------------------------------------------------------------------
+ 
+-Config.ARM = {
+-	name = "Arm Strength",
+-	maxLevel = 70,
+-	baseDistance = 40, -- meters at level 1 with a full meter
+-	perLevel = 1.18, -- each level throws 18% farther
+-	cost = 30,
+-	growth = 1.62,
++-- THE hook: +1 POWER every second you play. POWER is how far you throw.
++Config.POWER = {
++	name = "Throw Power",
++	perSecond = 1, -- +1 POWER every second (before Training, rebirths and boosts)
++	startDistance = 40, -- meters a full meter throws with 0 POWER
++	metersPerPower = 1, -- every POWER adds this many meters
++	throwSeconds = 2, -- a throw also trains your arm: worth this many seconds of POWER
++	perfectSeconds = 5, -- a PERFECT throw is worth this many
++	milestones = { 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1e6, 1e7, 1e8, 1e9 },
++}
++
++-- bought with cash: every level adds +1 POWER per second
++Config.TRAIN = {
++	name = "Training",
++	maxLevel = 300,
++	perLevel = 1,
++	cost = 40,
++	growth = 1.2,
+ }
+ 
+ Config.LUCK = {
+@@ -210,7 +222,7 @@ Config.REBIRTH = {
+ 	costGrowth = 7,
+ 	incomeBonus = 0.5, -- +50% income per rebirth (adds up)
+ 	luckBonus = 0.1,
+-	distanceBonus = 0.1,
++	powerBonus = 1, -- +100% POWER per second per rebirth (x2, x3, x4 ...)
+ }
+ 
+ Config.INDEX_BONUS = 0.02 -- +2% income for every different bird you have ever caught
+@@ -236,6 +248,7 @@ export type TownEvent = {
+ 	income: number?,
+ 	mutation: number?,
+ 	lucky: number?,
++	power: number?,
+ 	color: { number },
+ }
+ 
+@@ -245,6 +258,7 @@ Config.EVENTS = {
+ 	{ id = "party", title = "In this town… everybody goes out partying.", effect = "x2 CASH", income = 2, color = { 255, 60, 220 } },
+ 	{ id = "blink", title = "In this town… nobody blinks.", effect = "x3 MUTATIONS", mutation = 3, color = { 178, 92, 255 } },
+ 	{ id = "mayor", title = "In this town… the Mayor is watching.", effect = "x4 LUCKY THROWS", lucky = 4, color = { 255, 120, 60 } },
++	{ id = "armday", title = "In this town… nobody skips arm day.", effect = "x3 POWER", power = 3, color = { 255, 90, 60 } },
+ } :: { TownEvent }
+ 
+ Config.EVENT_TIMING = {
+@@ -271,11 +285,13 @@ Config.CODES = {
+ 	PIGEON = { cash = 250, text = "$250 for bread money!" },
+ 	HUSS = { boost = "income", minutes = 15, text = "x2 cash for 15 minutes!" },
+ 	MAYOR = { boost = "luck", minutes = 5, text = "x2 luck for 5 minutes!" },
++	PLUSONE = { boost = "power", minutes = 10, text = "x2 POWER for 10 minutes!" },
+ }
+ 
+ Config.BOOSTS = {
+ 	luck = { name = "x2 Luck", mult = 2 },
+ 	income = { name = "x2 Cash", mult = 2 },
++	power = { name = "x2 Power", mult = 2 },
+ }
+ 
+ ------------------------------------------------------------------------------------------------
+diff --git a/roblox/throw-bread-for-pigeons/src/shared/Formula.luau b/roblox/throw-bread-for-pigeons/src/shared/Formula.luau
+index 8f75469..0b06a0f 100644
+--- a/roblox/throw-bread-for-pigeons/src/shared/Formula.luau
++++ b/roblox/throw-bread-for-pigeons/src/shared/Formula.luau
+@@ -31,8 +31,8 @@ function Formula.isPerfect(meter: number): boolean
+ 	return meter >= Config.THROW.perfectAt
+ end
+ 
+--- how much of the full throw you get for a meter position
+-function Formula.power(meter: number): number
++-- how much of the full throw you get for a meter position (0.3 - 1.25)
++function Formula.meterMult(meter: number): number
+ 	local m = math.clamp(meter, 0, 1)
+ 	local p = Config.THROW.minPower + (1 - Config.THROW.minPower) * m ^ 1.5
+ 	if Formula.isPerfect(m) then
+@@ -45,12 +45,13 @@ end
+ -- Distance and districts
+ ------------------------------------------------------------------------------------------------
+ 
+-function Formula.armDistance(level: number): number
+-	return Config.ARM.baseDistance * Config.ARM.perLevel ^ (math.max(1, level) - 1)
++-- meters a full (not perfect) meter throws with this much POWER
++function Formula.powerDistance(power: number): number
++	return Config.POWER.startDistance + math.max(0, power) * Config.POWER.metersPerPower
+ end
+ 
+-function Formula.rebirthDistanceMult(rebirths: number): number
+-	return 1 + Config.REBIRTH.distanceBonus * rebirths
++function Formula.rebirthPowerMult(rebirths: number): number
++	return 1 + Config.REBIRTH.powerBonus * rebirths
+ end
+ 
+ function Formula.rebirthLuckMult(rebirths: number): number
+@@ -65,9 +66,29 @@ function Formula.luckUpgradeMult(level: number): number
+ 	return 1 + Config.LUCK.perLevel * level
+ end
+ 
+-export type ThrowInput = {
+-	arm: number,
++export type RateInput = {
++	train: number,
+ 	rebirths: number,
++	eventPower: number?,
++	boostPower: number?,
++}
++
++-- POWER gained every second
++function Formula.powerRate(input: RateInput): number
++	return Config.POWER.perSecond
++		* (1 + Config.TRAIN.perLevel * math.max(0, input.train))
++		* Formula.rebirthPowerMult(input.rebirths)
++		* (input.eventPower or 1)
++		* (input.boostPower or 1)
++end
++
++-- POWER a throw gives on top (throwing trains your arm)
++function Formula.throwPower(rate: number, perfect: boolean): number
++	return math.floor(rate * (if perfect then Config.POWER.perfectSeconds else Config.POWER.throwSeconds) + 0.5)
++end
++
++export type ThrowInput = {
++	power: number,
+ 	meter: number,
+ 	variance: number, -- 0..1 random number
+ 	lucky: boolean,
+@@ -77,7 +98,7 @@ export type ThrowInput = {
+ function Formula.throwDistance(input: ThrowInput): number
+ 	local t = Config.THROW
+ 	local variance = t.varianceMin + (t.varianceMax - t.varianceMin) * math.clamp(input.variance, 0, 1)
+-	local d = Formula.armDistance(input.arm) * Formula.rebirthDistanceMult(input.rebirths) * Formula.power(input.meter) * variance
++	local d = Formula.powerDistance(input.power) * Formula.meterMult(input.meter) * variance
+ 	if input.lucky then
+ 		d *= t.luckyDistance
+ 	end
+@@ -85,9 +106,15 @@ function Formula.throwDistance(input: ThrowInput): number
+ 	return math.floor(d * 10 + 0.5) / 10
+ end
+ 
+--- the best distance a full, perfect, unlucky throw reaches (shown in the shop)
+-function Formula.maxDistance(arm: number, rebirths: number): number
+-	return Formula.armDistance(arm) * Formula.rebirthDistanceMult(rebirths) * Formula.power(1)
++-- the best distance a full, perfect, unlucky throw reaches (shown on the HUD)
++function Formula.maxDistance(power: number): number
++	return Formula.powerDistance(power) * Formula.meterMult(1)
++end
++
++-- POWER needed for a full, perfect throw to reach `distance` meters
++function Formula.powerForDistance(distance: number): number
++	local full = distance / Formula.meterMult(1)
++	return math.max(0, math.ceil((full - Config.POWER.startDistance) / Config.POWER.metersPerPower))
+ end
+ 
+ function Formula.districtIndex(distance: number): number
+@@ -287,9 +314,9 @@ end
+ -- Prices, rebirth, offline
+ ------------------------------------------------------------------------------------------------
+ 
+--- price of the NEXT arm level when you are at `level`
+-function Formula.armCost(level: number): number
+-	return math.floor(Config.ARM.cost * Config.ARM.growth ^ (level - 1))
++-- price of the NEXT Training level when you are at `level` (0 = none bought yet)
++function Formula.trainCost(level: number): number
++	return math.floor(Config.TRAIN.cost * Config.TRAIN.growth ^ level)
+ end
+ 
+ function Formula.luckCost(level: number): number
+diff --git a/roblox/throw-bread-for-pigeons/tests/test_formula.luau b/roblox/throw-bread-for-pigeons/tests/test_formula.luau
+index aa879fa..70d0a23 100644
+--- a/roblox/throw-bread-for-pigeons/tests/test_formula.luau
++++ b/roblox/throw-bread-for-pigeons/tests/test_formula.luau
+@@ -45,8 +45,8 @@ near(Formula.meterPosition(p / 2), 1, 1e-9, "meter top")
+ near(Formula.meterPosition(p / 4), 0.5, 1e-9, "meter half")
+ near(Formula.meterPosition(p), 0, 1e-9, "meter loops")
+ ok(Formula.isPerfect(1) and not Formula.isPerfect(0.5), "perfect zone")
+-ok(Formula.power(1) > Formula.power(0.92) * 1.2, "perfect bonus")
+-near(Formula.power(0), Config.THROW.minPower, 1e-9, "empty meter power")
++ok(Formula.meterMult(1) > Formula.meterMult(0.92) * 1.2, "perfect bonus")
++near(Formula.meterMult(0), Config.THROW.minPower, 1e-9, "empty meter power")
+ 
+ -- distance
+ local base = { arm = 1, rebirths = 0, meter = 1, variance = 0.5, lucky = false }
