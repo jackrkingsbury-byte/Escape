@@ -1,0 +1,1694 @@
+{
+ "title": "Everything New in Fortnite Infinite in 60 Seconds",
+ "channel": "@alexlivealert",
+ "lead_in": 0.05,
+ "master": "cine",
+ "lufs": -16,
+ "voices": {
+  "narr": [
+   "am_fenrir",
+   1.2,
+   "en-us",
+   [
+    1.45,
+    1.12,
+    1.1
+   ]
+  ]
+ },
+ "source": "episodes/fn02_new/script.md (fact-checked against episodes/fn02_new/factcheck.md)",
+ "huss_plan": "3 stings, 4 hits, all the real HUSS sample (speaker me): H1 b03 single (padlock snaps open, white-out), H2 b19 single (the Infinite lands in a match underway), H3 b27 double (hit 1 the seal dome bursts, hit 2 lightning lifts the hammer). No other meme sound anywhere.",
+ "music_plan": "cine_swell from frame 0 (impact boom + riser) building into H1, dead cut -> cine_drone for numbers 9-7 -> cine_heart (accelerating pulse) for numbers 6-4 -> cine_swell for number 3 building into H2, dead cut -> cine_drone for the Infinite / number 2 -> cine_heart dark pulse on the number 1 slab -> cine_swell under the 22-win counter, dead cut to near-silence for \"Players did it on the first night\" + 0.32 s held breath -> H3 -> cine_drone back up for the lift and the ending. Ambience: storm_wind (low) throughout.",
+ "structure": {
+  "HOOK": "b01-b03 (H1 = b03)",
+  "NUMBER 9": "b04-b04",
+  "NUMBER 8": "b05-b07",
+  "NUMBER 7": "b08-b08",
+  "NUMBER 6": "b09-b11",
+  "NUMBER 5": "b12-b14",
+  "NUMBER 4": "b15-b16",
+  "NUMBER 3": "b17-b21 (H2 = b19)",
+  "NUMBER 2": "b22-b23",
+  "NUMBER 1": "b24-b28 (H3 = b27)",
+  "ENDING": "b29-b30"
+ },
+ "beats": [
+  {
+   "id": "b01",
+   "line": "L01",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "9 new things in Fortnite Infinite.",
+   "red": [
+    "9"
+   ],
+   "slot": "HOOK",
+   "gapAfter": 0.1,
+   "music": "cine_swell",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.12
+   },
+   "markers": {
+    "l01_impact": "start-0.05",
+    "l01_title": "start-0.05",
+    "l01_pips": "start+0.15",
+    "l01_ringcoast": "end"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start-0.05",
+     "dur": 1.6,
+     "gain": 0.5
+    },
+    {
+     "type": "thump",
+     "at": "start-0.05",
+     "gain": 0.6
+    },
+    {
+     "type": "thunder_far",
+     "at": "start",
+     "dur": 2.0,
+     "gain": 0.2
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Frame 0 is the instant of impact, at night, seen from `impactWide`. A white-gold `comet` has just hit the middle of the diorama. A column of light runs from the top of the frame to the ground, the shock ring is already 15% of the way across the map, and every toy-town window is lit. From frame 0 the top third carries the title: \"9 NEW THINGS\" in huge yellow Luckiest Guy, and under it \"FORTNITE INFINITE\" in white Nunito Black with \"IN 60 SECONDS\" small beside it. So the hook reads with the sound off. Over the line the ring races out to the coast and the wall, the camera pushes in 8%, and the 9 empty pips draw in under the title from left to right.",
+   "sound": "impact boom on frame 0, a rising riser under it."
+  },
+  {
+   "id": "b02",
+   "line": "L02",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Number 1 lasted less than 1 day.",
+   "red": [
+    "day"
+   ],
+   "slot": "HOOK",
+   "gapAfter": 0.1,
+   "markers": {
+    "l02_wallface": "start",
+    "l02_slab": "start",
+    "l02_flip": "w:less",
+    "l02_shake": "w:lasted"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "w:less",
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "w:less+0.09",
+     "gain": 0.26
+    },
+    {
+     "type": "knock",
+     "at": "w:less+0.18",
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "w:than",
+     "gain": 0.1
+    },
+    {
+     "type": "knock",
+     "at": "w:than+0.06",
+     "gain": 0.1
+    },
+    {
+     "type": "knock",
+     "at": "w:day",
+     "gain": 0.13
+    },
+    {
+     "type": "knock",
+     "at": "w:day+0.05",
+     "gain": 0.13
+    },
+    {
+     "type": "knock",
+     "at": "w:day+0.1",
+     "gain": 0.13
+    },
+    {
+     "type": "riser",
+     "at": "end+0.1",
+     "dur": 2.8,
+     "align": "peak",
+     "gain": 0.4
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Hard cut to `wallFace`, flat-on to a clear stretch of the wall. A slab hangs in front of the stone with a big \"1\" on it and, where the name should be, \"? ? ? ? ?\". A heavy `padlock` sits across it. Under the slab the flip `counter` reads \"LASTED:\" and flips from \"? ? ?\" to \"LESS THAN 1 DAY\" on the word \"less\". The padlock shakes harder on every word and light leaks from its seam. Do not show a hammer here.",
+   "sound": "3 counter clacks, a rattling lock, the riser climbs."
+  },
+  {
+   "id": "b03",
+   "line": "H1",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS!",
+   "n": 1,
+   "gate": false,
+   "knock": false,
+   "slot": "HOOK",
+   "gapAfter": 0.3,
+   "music": "cine_silence",
+   "markers": {
+    "h1_hit": "start",
+    "h1_white": "start+0.05"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.1,
+     "gain": 0.45
+    },
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.6
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.35
+    }
+   ],
+   "visual": "The padlock snaps open and flies off. The slab starts to flip and the frame burns to white before its face can be seen. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The title drops away. The chip and the 9-pip strip stay.",
+   "sound": "the HUSS sample, a metal snap, the riser cuts."
+  },
+  {
+   "id": "b04",
+   "line": "L03",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Over 19 million players joined the finale, a Fortnite record.",
+   "red": [
+    "million"
+   ],
+   "slot": "NUMBER 9",
+   "gapAfter": 0.24,
+   "music": "cine_drone",
+   "markers": {
+    "l03_slab": "start-0.36",
+    "l03_slabland": "start-0.06",
+    "l03_day": "start",
+    "l03_dots": "start+0.05",
+    "l03_counter": "start+0.1",
+    "l03_million": "w:million",
+    "l03_quote": "w:joined",
+    "l03_bars": "w:record",
+    "l03_stamp": "w:record+0.12"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "knock",
+     "at": "start+0.15",
+     "gain": 0.07
+    },
+    {
+     "type": "knock",
+     "at": "start+0.30",
+     "gain": 0.082
+    },
+    {
+     "type": "knock",
+     "at": "start+0.42",
+     "gain": 0.093
+    },
+    {
+     "type": "knock",
+     "at": "start+0.52",
+     "gain": 0.105
+    },
+    {
+     "type": "knock",
+     "at": "start+0.60",
+     "gain": 0.117
+    },
+    {
+     "type": "knock",
+     "at": "start+0.66",
+     "gain": 0.128
+    },
+    {
+     "type": "knock",
+     "at": "start+0.71",
+     "gain": 0.14
+    },
+    {
+     "type": "knock",
+     "at": "w:million",
+     "gain": 0.3
+    },
+    {
+     "type": "rumble",
+     "at": "start+0.1",
+     "dur": 2.0,
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:record+0.12",
+     "gain": 0.5
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 9,
+    "name": "19 MILLION AT THE FINALE"
+   },
+   "visual": "Day. `topDown` over the whole diorama. White `playerDots` pour in from all 4 edges and fill the land until it is almost solid white. Upper third: the flip `counter` with the label \"PLAYERS AT THE FINALE\" races from 0 to \"19,000,000+\" and lands on the word \"million\". Sub-line: \"Out of Time, 5 Dec 2026\". On \"record\", the compare bars draw under the counter: a short grey bar \"PREVIOUS RECORD: 14.3 MILLION (2024)\" and a long yellow bar \"OVER 19 MILLION\" that overshoots and bounces back. A red \"RECORD\" stamp lands at an angle. Quote pill with the strip \"EPIC ON X, 6 DEC\": \"Over 19 million players\".",
+   "sound": "a crowd swell, counter ticks speeding up, stamp thud."
+  },
+  {
+   "id": "b05",
+   "line": "L04",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "It's not called Chapter 8.",
+   "red": [
+    "not"
+   ],
+   "slot": "NUMBER 8",
+   "gapAfter": 0.1,
+   "markers": {
+    "l04_slab": "start-0.36",
+    "l04_slabland": "start-0.06",
+    "l04_lake": "start",
+    "l04_banner": "start+0.1",
+    "l04_strike": "w:not"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "whoosh",
+     "at": "w:not",
+     "gain": 0.28
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 8,
+    "name": "NOT CHAPTER 8"
+   },
+   "visual": "Cut to `lakeHero`. The yellow `infinity8` stands upright on the lake as a big 8, with its reflection in the water. Above it a `banner` reads \"CHAPTER 8\". On the word \"not\", a red strike line slashes through the banner and the banner drops out of frame.",
+   "sound": "pencil-scratch for the strike."
+  },
+  {
+   "id": "b06",
+   "line": "L05",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "It's Fortnite Infinite.",
+   "red": [
+    "infinite"
+   ],
+   "slot": "NUMBER 8",
+   "gapAfter": 0.1,
+   "markers": {
+    "l05_banner": "start",
+    "l05_wobble": "w:Infinite"
+   },
+   "sfx": [
+    {
+     "type": "ding",
+     "at": "start",
+     "gain": 0.12
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Same shot. A new `banner` snaps in where the old one was: \"FORTNITE INFINITE: SEASON 1\". The 8 starts to wobble on its base.",
+   "sound": "label ping."
+  },
+  {
+   "id": "b07",
+   "line": "L06",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "The infinity sign is a sideways 8.",
+   "red": [
+    "sideways"
+   ],
+   "ph": "ðɪ ɪnfˈɪnᵻɾi sˈaɪn ɪz ɐ sˈaɪdwˌeɪz ˈeɪt.",
+   "slot": "NUMBER 8",
+   "gapAfter": 0.24,
+   "markers": {
+    "l06_tip": "w:sideways",
+    "l06_land": "end",
+    "l06_label": "end+0.05",
+    "l06_note": "end+0.1"
+   },
+   "sfx": [
+    {
+     "type": "wood_creak",
+     "at": "w:sideways",
+     "dur": 0.6,
+     "pitch": 0.5,
+     "gain": 0.1
+    },
+    {
+     "type": "splash",
+     "at": "end",
+     "size": 0.8,
+     "gain": 0.3
+    },
+    {
+     "type": "ding",
+     "at": "end+0.1",
+     "gain": 0.12
+    }
+   ],
+   "chip": "FACT",
+   "visual": "On \"sideways\", the 8 tips over 90 degrees, lands on its side with one bounce and becomes an infinity sign. A ripple ring spreads over the lake. Small label next to it: \"8, ON ITS SIDE\". Small grey `note` under the chip: \"fans still call it Chapter 8\".",
+   "sound": "a heavy wobble, a splashy thud, one bright chime."
+  },
+  {
+   "id": "b08",
+   "line": "L07",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Your whole locker carries over.",
+   "red": [
+    "locker"
+   ],
+   "ph": "jˈɔːɹ hˈoʊl lˈɑːkɚ kˈæɹiz ˈoʊvɚ.",
+   "slot": "NUMBER 7",
+   "gapAfter": 0.24,
+   "markers": {
+    "l07_slab": "start-0.36",
+    "l07_slabland": "start-0.06",
+    "l07_beach": "start",
+    "l07_slide": "start+0.1",
+    "l07_kept": "w:over",
+    "l07_quote": "w:over+0.2"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "whoosh_low",
+     "at": "start+0.1",
+     "dur": 1.0,
+     "gain": 0.15
+    },
+    {
+     "type": "thump",
+     "at": "w:over",
+     "gain": 0.4
+    },
+    {
+     "type": "knock",
+     "at": "w:over+0.15",
+     "gain": 0.22
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 7,
+    "name": "YOUR LOCKER STAYS"
+   },
+   "visual": "Cut to `beachSide`. A dotted line runs across the sand toward the camera, with the ground labels \"CHAPTER 7\" on its left and \"INFINITE\" on its right. The `locker` slides from left to right across the line with its 5 coloured pictograms and the music note standing inside. Nothing falls out. A green tick `stamp` \"KEPT\" lands on it. Quote pill with the strip \"EPIC, FORTNITE STATUS\": \"Your locker isn’t going anywhere.\"",
+   "sound": "a sliding scrape, a soft thud, a tick."
+  },
+  {
+   "id": "b09",
+   "line": "L08",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "The new map, Barrier Bay, has 14 new locations.",
+   "red": [
+    "14"
+   ],
+   "slot": "NUMBER 6",
+   "gapAfter": 0.12,
+   "music": "cine_heart",
+   "markers": {
+    "l08_slab": "start-0.36",
+    "l08_slabland": "start-0.06",
+    "l08_topdown": "start",
+    "l08_label": "w:Barrier",
+    "l08_pins": "we:14",
+    "l08_counter": "we:14"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.28",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.36",
+     "gain": 0.13
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.44",
+     "gain": 0.14
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.52",
+     "gain": 0.15
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.60",
+     "gain": 0.16
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.68",
+     "gain": 0.17
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.76",
+     "gain": 0.18
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.84",
+     "gain": 0.19
+    },
+    {
+     "type": "pop",
+     "at": "we:14+0.92",
+     "gain": 0.2
+    },
+    {
+     "type": "pop",
+     "at": "we:14+1.00",
+     "gain": 0.21
+    },
+    {
+     "type": "pop",
+     "at": "we:14+1.08",
+     "gain": 0.22
+    },
+    {
+     "type": "pop",
+     "at": "we:14+1.16",
+     "gain": 0.23
+    },
+    {
+     "type": "pop",
+     "at": "we:14+1.24",
+     "gain": 0.24
+    },
+    {
+     "type": "pop",
+     "at": "we:14+1.32",
+     "gain": 0.25
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 6,
+    "name": "BARRIER BAY"
+   },
+   "visual": "`topDown`. The label BARRIER BAY glows in over the middle. From the word \"14\", the `pins14` drop one after another in a wave from north to south, each with a small bounce. Upper third: the flip `counter`, label \"NEW LOCATIONS\", ticks from 0 to 14 in step with the pins. Under it the name ticker flashes the 14 names in the same order, one per pin: Signal Summit, Ripe Retreat, Biters Bay, Weeping Waters, Slurp Station, Peely's Point, Ruins Reef, Rifted Relics, Wallside Watch, Flaming Fields, Hungry Heights, Pitcher's Pit, Burdies, Bluebell Bluffs. The pins carry numbers only, because our diorama is not Epic's layout. Only the pin at our Wallside Watch shows its name.",
+   "sound": "14 quick pin pops rising in pitch."
+  },
+  {
+   "id": "b10",
+   "line": "L09",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "It's the first Battle Royale map that is not an island.",
+   "red": [
+    "island"
+   ],
+   "slot": "NUMBER 6",
+   "gapAfter": 0.12,
+   "markers": {
+    "l09_shrink": "start",
+    "l09_outline": "w:first",
+    "l09_banner": "w:Battle",
+    "l09_strike": "w:island"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "w:island",
+     "gain": 0.28
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Same top-down (copy fn01 shot A03). The pins shrink to dots. A dotted outline draws all the way round the map, as if it were an island, then a red strike line slashes through the outline on the word \"island\". `banner` in the upper third: \"FIRST BATTLE ROYALE MAP THAT ISN'T AN ISLAND\".",
+   "sound": "a pencil-scratch for the strike."
+  },
+  {
+   "id": "b11",
+   "line": "L10",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "A giant wall cuts it off from a bigger continent.",
+   "red": [
+    "wall"
+   ],
+   "slot": "NUMBER 6",
+   "gapAfter": 0.24,
+   "markers": {
+    "l10_pullback": "start",
+    "l10_wallline": "w:wall",
+    "l10_continent": "w:continent",
+    "l10_watchpin": "end",
+    "l10_quote": "end+0.05"
+   },
+   "sfx": [
+    {
+     "type": "whoosh_low",
+     "at": "start",
+     "dur": 1.6,
+     "gain": 0.16
+    },
+    {
+     "type": "impact",
+     "at": "w:giant",
+     "dur": 1.8,
+     "gain": 0.18
+    },
+    {
+     "type": "thunder_far",
+     "at": "w:continent",
+     "dur": 2.4,
+     "gain": 0.22
+    }
+   ],
+   "chip": "FACT",
+   "visual": "`eastReveal` (copy fn01 shot A04). The camera pulls back and tilts toward the east. The diorama turns out to be one corner piece: the ground carries on past the wall as a flat plane under fog. The wall lights up as a bright line with the label THE WALL. The dotted label UNCHARTED CONTINENT fades in over the fog, with \"?\" glyphs drifting in it. A pin label WALLSIDE WATCH pops up at the foot of the wall. Quote pill with the strip \"EPIC, LAUNCH POST\": \"what lies beyond it is a mystery. For now…\" Nothing but fog is ever visible beyond the wall.",
+   "sound": "a low boom as the scale is revealed, wind."
+  },
+  {
+   "id": "b12",
+   "line": "L11",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "There's a first-person mode.",
+   "red": [
+    "first-person"
+   ],
+   "slot": "NUMBER 5",
+   "gapAfter": 0.1,
+   "markers": {
+    "l11_slab": "start-0.36",
+    "l11_slabland": "start-0.06",
+    "l11_dive": "start",
+    "l11_pov": "w:mode"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "whoosh_low",
+     "at": "start",
+     "dur": 1.0,
+     "align": "peak",
+     "gain": 0.25
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+0.00",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+0.42",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+0.84",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+1.26",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+1.68",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+2.10",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+2.52",
+     "gain": 0.1
+    },
+    {
+     "type": "thump",
+     "at": "w:mode+2.94",
+     "gain": 0.1
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 5,
+    "name": "FIRST PERSON"
+   },
+   "visual": "The camera dives out of the sky into the south-east toy town and stops at `streetPOV`. Now we look through a player's eyes: box houses on both sides, the street ahead, a chunky `blaster` cut-out fixed in the lower right of the frame (above the bottom 18%), bobbing with each step. No crosshair, no bars, no numbers.",
+   "sound": "a falling whoosh, then footsteps."
+  },
+  {
+   "id": "b13",
+   "line": "L12",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "It's a separate 100-player Zero Build mode.",
+   "red": [
+    "separate"
+   ],
+   "slot": "NUMBER 5",
+   "gapAfter": 0.1,
+   "markers": {
+    "l12_tag1": "w:separate",
+    "l12_tag2": "w:100",
+    "l12_tag3": "w:Zero",
+    "l12_tag4": "w:mode"
+   },
+   "sfx": [
+    {
+     "type": "pop",
+     "at": "w:separate",
+     "gain": 0.25
+    },
+    {
+     "type": "pop",
+     "at": "w:100",
+     "gain": 0.25
+    },
+    {
+     "type": "pop",
+     "at": "w:Zero",
+     "gain": 0.25
+    },
+    {
+     "type": "pop",
+     "at": "w:mode",
+     "gain": 0.2
+    }
+   ],
+   "chip": "FACT",
+   "visual": "The walk carries on. 4 tag pills pop in a column under the chip, one per beat: \"SEPARATE MODE\" on \"separate\", \"100 PLAYERS\" on \"100-player\", \"ZERO BUILD\" on \"Zero Build\", then a grey one, \"LIMITED-TIME MODE\". All 4 stay up until the end of L13.",
+   "sound": "4 soft pops."
+  },
+  {
+   "id": "b14",
+   "line": "L13",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Third person stays.",
+   "red": [
+    "stays"
+   ],
+   "slot": "NUMBER 5",
+   "gapAfter": 0.24,
+   "markers": {
+    "l13_popback": "start",
+    "l13_tick": "w:stays"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.05",
+     "gain": 0.3
+    },
+    {
+     "type": "pop",
+     "at": "start",
+     "gain": 0.25
+    },
+    {
+     "type": "knock",
+     "at": "w:stays",
+     "gain": 0.22
+    }
+   ],
+   "chip": "FACT",
+   "visual": "The camera pops backward out of the head to `shoulder`. Now a `person` pictogram stands in the street in front of us, a small `blaster` cut-out in its hand. A green tick tag pill lands: \"THIRD PERSON: STILL THE NORMAL MODE\".",
+   "sound": "a rubbery pop, a tick."
+  },
+  {
+   "id": "b15",
+   "line": "L14",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "The storm can split into separate safe zones.",
+   "red": [
+    "split"
+   ],
+   "ph": "ðə stˈɔːɹm kˈæn splˈɪt ˌɪntʊ sˈɛpɹət sˈeɪf zˈoʊnz.",
+   "slot": "NUMBER 4",
+   "gapAfter": 0.14,
+   "markers": {
+    "l14_slab": "start-0.36",
+    "l14_slabland": "start-0.06",
+    "l14_topdown": "start",
+    "l14_tint": "start+0.1",
+    "l14_split": "w:split",
+    "l14_scatter": "w:separate"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "rumble",
+     "at": "start",
+     "dur": 2.2,
+     "gain": 0.3
+    },
+    {
+     "type": "pop",
+     "at": "w:split+0.15",
+     "gain": 0.3
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 4,
+    "name": "THE STORM SPLITS"
+   },
+   "visual": "`topDown`. The `stormSplit` tint turns everything purple outside one white safe circle centred on the lake. About 40 `playerDots` run inward as the circle shrinks. On the word \"split\", the circle pinches in the middle like a cell dividing and becomes 2 circles, one north of the lake and one south. The dots scatter into 2 groups. Show 2 circles only, and put no number of zones on screen.",
+   "sound": "storm rumble, a wet stretch and a pop on the split."
+  },
+  {
+   "id": "b16",
+   "line": "L15",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Each zone gets its own winner.",
+   "red": [
+    "winner"
+   ],
+   "slot": "NUMBER 4",
+   "gapAfter": 0.24,
+   "markers": {
+    "l15_shrink": "start",
+    "l15_trophy1": "w:own",
+    "l15_trophy2": "w:winner",
+    "l15_quote": "end"
+   },
+   "sfx": [
+    {
+     "type": "ding",
+     "at": "w:own",
+     "gain": 0.12
+    },
+    {
+     "type": "ding",
+     "at": "w:winner",
+     "gain": 0.14
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Both circles shrink to small spots. In each one the dots thin out to a single dot, and a gold `trophy` pops up beside it: the north one on \"own\", the south one on \"winner\". A pin label \"WINNER\" over each. Quote pill with the strip \"EPIC, UPDATE NOTES\": \"each with its own winner\". Small grey sub-line under it: \"Solos and Duos, at random\".",
+   "sound": "2 bright pings a third apart."
+  },
+  {
+   "id": "b17",
+   "line": "L16",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Win a match and you become an Infinite.",
+   "red": [
+    "win"
+   ],
+   "ph": "wˈɪːn ɐ mˈætʃ ænd juː bɪkˌʌm ɐn ˈɪnfɪnət.",
+   "slot": "NUMBER 3",
+   "gapAfter": 0.12,
+   "music": "cine_swell",
+   "markers": {
+    "l16_slab": "start-0.36",
+    "l16_slabland": "start-0.06",
+    "l16_dusk": "start",
+    "l16_drop": "start+0.1",
+    "l16_glow": "w:Infinite",
+    "l16_launch": "end"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "whoosh_low",
+     "at": "end",
+     "dur": 1.0,
+     "gain": 0.25
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 3,
+    "name": "BECOME AN INFINITE"
+   },
+   "visual": "The light slides to cold dusk. The camera drops from top-down to a close three-quarter view of the south winner: a `person` pictogram standing next to its trophy. On \"Infinite\", the pictogram turns glowing white-gold and a small `infinity8` halo spins up over its head. As the line ends it shoots straight up as a `comet` and the camera tilts up after it into the clouds.",
+   "sound": "a power-up swell, a launch whoosh."
+  },
+  {
+   "id": "b18",
+   "line": "L17",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "You drop straight into a match already underway.",
+   "red": [
+    "underway"
+   ],
+   "slot": "NUMBER 3",
+   "gapAfter": 0.08,
+   "markers": {
+    "l17_aerial": "start",
+    "l17_banner": "start+0.1",
+    "l17_comet": "w:drop",
+    "l17_hit": "end"
+   },
+   "sfx": [
+    {
+     "type": "riser",
+     "at": "end+0.08",
+     "dur": 2.2,
+     "align": "peak",
+     "gain": 0.4
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Cut to `aerialBay`, dusk. This is a different match: one storm circle sits in a new place, over the north-west town, and about 40 `playerDots` are already moving inside it. `banner` in the upper third: \"MATCH ALREADY UNDERWAY\". The comet comes in at the top of the frame on \"drop\" and streaks down toward the town. It hits the ground on the last word. Do not show how many players are left.",
+   "sound": "a falling whistle that gets louder."
+  },
+  {
+   "id": "b19",
+   "line": "H2",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS!",
+   "n": 1,
+   "gate": false,
+   "knock": false,
+   "slot": "NUMBER 3",
+   "gapAfter": 0.3,
+   "music": "cine_silence",
+   "markers": {
+    "h2_hit": "start"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.2,
+     "gain": 0.55
+    },
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.55
+    },
+    {
+     "type": "rumble",
+     "at": "start+0.05",
+     "dur": 1.2,
+     "gain": 0.3
+    }
+   ],
+   "visual": "Impact. The same image as frame 0, from closer. A white flash, the column of light, the shock ring starting outward, a `dustRing` kicking up, the nearest dots thrown back a step. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion.",
+   "sound": "the HUSS sample, a deep impact, the music cuts."
+  },
+  {
+   "id": "b20",
+   "line": "L18",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "You keep your winning loadout, plus extra shield.",
+   "red": [
+    "loadout"
+   ],
+   "slot": "NUMBER 3",
+   "gapAfter": 0.12,
+   "music": "cine_drone",
+   "markers": {
+    "l18_close": "start",
+    "l18_cards": "start+0.1",
+    "l18_row": "w:loadout",
+    "l18_shield": "w:extra"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "w:loadout+0.00",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "w:loadout+0.08",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "w:loadout+0.16",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "w:loadout+0.24",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "w:loadout+0.32",
+     "gain": 0.2
+    },
+    {
+     "type": "ding",
+     "at": "w:shield",
+     "gain": 0.1
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Close on the landed Infinite: the white-gold pictogram with its halo, standing in a small scorched ring. The 5 `loadoutCards` circle it once and snap into a row over its head, with the label \"WINNING LOADOUT: KEPT\". On \"extra shield\", the blue `shieldBubble` closes around it with a ripple and a second label lands: \"+ EXTRA SHIELD\". No hotbar, no shield number.",
+   "sound": "5 quick card snaps, a glassy hum."
+  },
+  {
+   "id": "b21",
+   "line": "L19",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Your landing shockwave opens locked chests and vaults.",
+   "red": [
+    "shockwave"
+   ],
+   "slot": "NUMBER 3",
+   "gapAfter": 0.24,
+   "markers": {
+    "l19_rise": "start",
+    "l19_ring": "w:shockwave",
+    "l19_banner": "w:opens",
+    "l19_chests": "w:chests",
+    "l19_vaults": "w:vaults"
+   },
+   "sfx": [
+    {
+     "type": "rumble",
+     "at": "start",
+     "dur": 2.4,
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.00",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.14",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.28",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.42",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.56",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:opens+0.70",
+     "gain": 0.18
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:vaults",
+     "dur": 0.8,
+     "pitch": 0.4,
+     "gain": 0.16
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:vaults+0.35",
+     "dur": 0.8,
+     "pitch": 0.38,
+     "gain": 0.16
+    }
+   ],
+   "chip": "FACT",
+   "visual": "The camera rises to `ringChase`, following the shock ring outward across the map. As the ring passes each of the 6 `chest` props, its padlock pops off and its lid flips open with a glow, one after another. As it passes the 2 `vaultDoor` props, each door rolls aside. `banner`: \"LOCKED CHESTS + VAULTS: OPEN\". Small sub-line: \"for everyone in the match\".",
+   "sound": "a rolling rumble, 6 lock snaps, 2 stone grinds."
+  },
+  {
+   "id": "b22",
+   "line": "L20",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Infinite Vaults and Infinite Towers hold Infinite-rarity weapons.",
+   "red": [
+    "vaults"
+   ],
+   "ph": "ˈɪnfɪnət vˈɔlts ænd ˈɪnfɪnət tˈaʊɚz hˈoʊld ˈɪnfɪnət ɹˈɛɹəɾi wˈɛpənz.",
+   "slot": "NUMBER 2",
+   "gapAfter": 0.12,
+   "markers": {
+    "l20_slab": "start-0.36",
+    "l20_slabland": "start-0.06",
+    "l20_towerlow": "start",
+    "l20_vaultpin": "w:Vaults",
+    "l20_towerpin": "w:Towers",
+    "l20_pushin": "w:hold"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "ding",
+     "at": "w:Vaults",
+     "gain": 0.12
+    },
+    {
+     "type": "ding",
+     "at": "w:Towers",
+     "gain": 0.13
+    },
+    {
+     "type": "whoosh_low",
+     "at": "w:hold",
+     "dur": 1.4,
+     "gain": 0.15
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 2,
+    "name": "INFINITE VAULTS + TOWERS"
+   },
+   "visual": "Cut to `towerLow`, dusk. The `tower` stands on the left third with its ring of light turning. An open `vaultDoor` sits in its mound on the right third, light spilling out. Pin labels land on the beat of each name: \"INFINITE VAULT\" on the door, \"INFINITE TOWER\" on the tower. Then the camera pushes forward and in through the vault door.",
+   "sound": "a low hum, 2 label pings."
+  },
+  {
+   "id": "b23",
+   "line": "L21",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "They're the strongest versions of this season's guns.",
+   "red": [
+    "strongest"
+   ],
+   "ph": "ðˈɛɹ ðə stɹˈɔŋɡɪst vˈɜːʒənz ʌv ðɪs sˈiːzənz ɡˈʌnz.",
+   "slot": "NUMBER 2",
+   "gapAfter": 0.3,
+   "markers": {
+    "l21_room": "start",
+    "l21_banner": "start+0.1",
+    "l21_pulse": "w:strongest"
+   },
+   "sfx": [
+    {
+     "type": "ding",
+     "at": "w:strongest",
+     "gain": 0.12
+    },
+    {
+     "type": "whoosh_low",
+     "at": "start",
+     "dur": 1.6,
+     "gain": 0.1
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Inside the `vaultRoom`. On the middle pedestal a long `blaster` cut-out floats and turns slowly in a white-gold glow. The short and stubby ones float on the 2 pedestals behind. `banner`: \"INFINITE RARITY\". Sub-line: \"strongest versions of this season's guns\". The glow pulses once on \"strongest\".",
+   "sound": "a choir-like shimmer."
+  },
+  {
+   "id": "b24",
+   "line": "L22",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "And number 1.",
+   "red": [
+    "1"
+   ],
+   "slot": "NUMBER 1",
+   "gapAfter": 0.12,
+   "music": "cine_heart",
+   "markers": {
+    "l22_slab": "start-0.36",
+    "l22_slabland": "start-0.06",
+    "l22_night": "start",
+    "l22_glitch": "start+0.05",
+    "l22_bolt": "start+0.1",
+    "l22_pip9": "we:1"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.34",
+     "gain": 0.4
+    },
+    {
+     "type": "thump",
+     "at": "start-0.06",
+     "gain": 0.5
+    },
+    {
+     "type": "impact",
+     "at": "start-0.06",
+     "dur": 0.7,
+     "gain": 0.13
+    },
+    {
+     "type": "thunder_crack",
+     "at": "start-0.06",
+     "dur": 1.0,
+     "gain": 0.24
+    }
+   ],
+   "chip": "FACT",
+   "slab": {
+    "n": 1,
+    "name": "THOR'S HAMMER"
+   },
+   "visual": "Hard cut to night. The slab from L02 slams back in, and this time its name is filled in: \"1\" / \"THOR'S HAMMER\". It glitches as it lands (`glitch`), and the ninth pip fills, overshoots and shakes. A `bolt` flashes behind the slab.",
+   "sound": "slab slam, a thunder crack, the music drops to a low drone."
+  },
+  {
+   "id": "b25",
+   "line": "L23",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Thor's hammer was sealed until someone, anywhere, won 22 matches in a row.",
+   "red": [
+    "22"
+   ],
+   "slot": "NUMBER 1",
+   "gapAfter": 0.14,
+   "music": "cine_swell",
+   "markers": {
+    "l23_hero": "start",
+    "l23_pin": "start+0.1",
+    "l23_counter": "start+0.1",
+    "l23_quote": "w:sealed",
+    "l23_race": "w:won",
+    "l23_reach21": "end"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "w:won+0.00",
+     "gain": 0.06
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.14",
+     "gain": 0.064
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.26",
+     "gain": 0.068
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.37",
+     "gain": 0.072
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.47",
+     "gain": 0.076
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.56",
+     "gain": 0.081
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.64",
+     "gain": 0.085
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.71",
+     "gain": 0.089
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.78",
+     "gain": 0.093
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.84",
+     "gain": 0.097
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.90",
+     "gain": 0.101
+    },
+    {
+     "type": "knock",
+     "at": "w:won+0.95",
+     "gain": 0.105
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.00",
+     "gain": 0.109
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.05",
+     "gain": 0.114
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.10",
+     "gain": 0.118
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.15",
+     "gain": 0.122
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.20",
+     "gain": 0.126
+    },
+    {
+     "type": "knock",
+     "at": "w:won+1.25",
+     "gain": 0.13
+    }
+   ],
+   "chip": "FACT",
+   "visual": "`hammerHero`, night. The plain `hammer` stands head-down on a small rise under the `sealDome`, the padlock glowing on the dome's front. Pin label: \"MJOLNIR\". Upper third: the flip `counter`, label \"WINS IN A ROW\", starts at 0. From the word \"won\" it races up, and the 22 pips round the dome's base light one by one in step with it. It reaches 21 as the line ends. Quote pill with the strip \"EPIC, UPDATE NOTES\": \"sealed until the first player anywhere in the world reaches 22 wins in a row\".",
+   "sound": "counter clacks speeding up, a rising hum."
+  },
+  {
+   "id": "b26",
+   "line": "L24",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Players did it on the first night.",
+   "red": [
+    "night"
+   ],
+   "slot": "NUMBER 1",
+   "gapAfter": 0.32,
+   "music": "cine_silence",
+   "markers": {
+    "l24_flip22": "w:did",
+    "l24_cracks": "w:did+0.1",
+    "l24_timeline": "w:it",
+    "l24_slide": "w:first",
+    "l24_stop": "end"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "w:did",
+     "gain": 0.35
+    },
+    {
+     "type": "branch_snap",
+     "at": "w:did+0.1",
+     "gain": 0.14
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Same shot, slow push-in. The counter flips to 22 and the last pip lights on \"did\". Cracks of light spread over the dome. The timeline bar draws across the upper third, under the counter: left tick \"LAUNCH: 5 DEC, 7:55 PM ET\", right tick \"FIRST HAMMER CLIP: 6 DEC, ABOUT 1:20 AM ET\", a small moon between them. The marker slides from the left tick to the right tick and stops. Name no player and no squad.",
+   "sound": "one last clack, cracking glass, then a held breath of near-silence before H3."
+  },
+  {
+   "id": "b27",
+   "line": "H3",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS! HUSS!",
+   "n": 2,
+   "gate": false,
+   "knock": false,
+   "slot": "NUMBER 1",
+   "gapAfter": 0.4,
+   "markers": {
+    "h3_hit1": "start",
+    "h3_hit2": "start+0.21",
+    "h3_unsealed": "end+0.05"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.2,
+     "gain": 0.5
+    },
+    {
+     "type": "static",
+     "at": "start",
+     "dur": 0.25,
+     "gain": 0.15
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.4
+    },
+    {
+     "type": "thunder_crack",
+     "at": "start+0.21",
+     "dur": 1.8,
+     "gain": 0.4
+    },
+    {
+     "type": "impact",
+     "at": "start+0.21",
+     "dur": 1.8,
+     "gain": 0.55
+    }
+   ],
+   "visual": "Hit 1: the dome bursts outward in shards and the padlock spins away. Punch-in, \"HUSS!\" stamp. Hit 2: a `bolt` strikes the hammer with a white flash, and the hammer leaps off the ground and turns head-up in the air. Second punch-in, second \"HUSS!\" stamp, 0.3 s slow motion. A red \"UNSEALED\" stamp lands at an angle in the upper third.",
+   "sound": "the HUSS sample twice, shattering glass on the first, thunder on the second, a sub drop."
+  },
+  {
+   "id": "b28",
+   "line": "L25",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Now 1 win is enough to lift it.",
+   "red": [
+    "lift"
+   ],
+   "ph": "nˈaʊ wˈʌn wˈɪnn ɪz ɪnˈʌf tə lˈɪft ɪt.",
+   "slot": "NUMBER 1",
+   "gapAfter": 0.14,
+   "music": "cine_drone",
+   "markers": {
+    "l25_walk": "start",
+    "l25_label": "start+0.1",
+    "l25_flip1": "we:1",
+    "l25_lift": "w:lift"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "we:1",
+     "gain": 0.3
+    },
+    {
+     "type": "static",
+     "at": "w:lift",
+     "dur": 0.3,
+     "gain": 0.12
+    }
+   ],
+   "chip": "FACT",
+   "visual": "A white-gold Infinite pictogram with its halo walks in from the left. The floating hammer drifts across to its raised hand on \"lift\", and a small `bolt` flickers. The counter's label swaps to \"WINS NEEDED NOW\" and its value flips down from 22 to 1 on the word \"1\". Sub-line: \"while your Run is active\".",
+   "sound": "counter clack, a short electric buzz, the music comes back up."
+  },
+  {
+   "id": "b29",
+   "line": "L26",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Which change is the best?",
+   "red": [
+    "best"
+   ],
+   "slot": "ENDING",
+   "gapAfter": 0.12,
+   "markers": {
+    "l26_grid": "start",
+    "l26_card9": "start+0.00",
+    "l26_card8": "start+0.11",
+    "l26_card7": "start+0.22",
+    "l26_card6": "start+0.33",
+    "l26_card5": "start+0.44",
+    "l26_card4": "start+0.55",
+    "l26_card3": "start+0.66",
+    "l26_card2": "start+0.77",
+    "l26_card1": "start+0.88"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "start+0.00",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.11",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.22",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.33",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.44",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.55",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.66",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.77",
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start+0.88",
+     "gain": 0.2
+    }
+   ],
+   "visual": "`wallFace`, night. The `cards9` flip face-up in a 3 by 3 grid that fills the top half of the frame, in countdown order from 9 at the top left to 1 at the bottom right, each landing with a snap. Card 1, the hammer, lands last and glows.",
+   "sound": "9 fast card snaps."
+  },
+  {
+   "id": "b30",
+   "line": "L27",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Comment 1 to 9.",
+   "red": [
+    "comment"
+   ],
+   "slot": "ENDING",
+   "gapAfter": 0.9,
+   "markers": {
+    "l27_pulse": "start",
+    "l27_text": "start",
+    "l27_icon": "w:Comment",
+    "l27_whip": "end+0.63",
+    "l27_cut": "end+0.9"
+   },
+   "sfx": [
+    {
+     "type": "ding",
+     "at": "start+0.00",
+     "gain": 0.06
+    },
+    {
+     "type": "ding",
+     "at": "start+0.10",
+     "gain": 0.065
+    },
+    {
+     "type": "ding",
+     "at": "start+0.20",
+     "gain": 0.07
+    },
+    {
+     "type": "ding",
+     "at": "start+0.30",
+     "gain": 0.075
+    },
+    {
+     "type": "ding",
+     "at": "start+0.40",
+     "gain": 0.08
+    },
+    {
+     "type": "ding",
+     "at": "start+0.50",
+     "gain": 0.085
+    },
+    {
+     "type": "ding",
+     "at": "start+0.60",
+     "gain": 0.09
+    },
+    {
+     "type": "ding",
+     "at": "start+0.70",
+     "gain": 0.095
+    },
+    {
+     "type": "ding",
+     "at": "start+0.80",
+     "gain": 0.1
+    },
+    {
+     "type": "riser",
+     "at": "end+0.9",
+     "dur": 1.0,
+     "align": "peak",
+     "gain": 0.3
+    }
+   ],
+   "visual": "A wave of pulses runs through the cards from 1 to 9. Text above the grid: \"BEST CHANGE? COMMENT 1 TO 9\". A plain comment-bubble pictogram (`commentIcon`) appears lower left with an arrow pointing down toward the comment button. In the last 8 frames the camera whips up off the wall to the night sky, where a `comet` is already falling, and settles on `impactWide`. Hard cut on the frame the comet hits the ground. That frame is frame 0, so the video loops.",
+   "sound": "9 rising pings, a falling whistle, cut."
+  }
+ ]
+}

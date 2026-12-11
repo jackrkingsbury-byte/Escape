@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In This Town – HUD test</title>
+<!--
+  Test bench for hud.js + ceremony.js (no 3D, no server events): open http://127.0.0.1:8787/ui-test.html
+  It auto-plays every HUD / ceremony piece in a loop over a painted stand-in backdrop.
+  ?manual=1  don't auto-play (drive it from devtools: __uiTest.scenes.accept() …)
+  ?speed=2   play 2× faster
+  ?frame=1   draw TikTok's covered areas (top bar, comments, right buttons) as shaded zones
+-->
+<style>
+  @font-face { font-family: "ITT Luckiest"; src: url(/assets/fonts/LuckiestGuy-Regular.ttf) format("truetype"); font-display: block; }
+  @font-face { font-family: "ITT Nunito"; font-weight: 900; src: url(/assets/fonts/Nunito-Black.ttf) format("truetype"); font-display: block; }
+  :root { --title: "ITT Luckiest", "Luckiest Guy", Impact, sans-serif; --body: "ITT Nunito", "Nunito", "Arial Black", sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+  body { font-family: var(--body); -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; }
+  /* painted stand-in for the 3D town (sky, clouds, houses, road, gate desk) */
+  #bg { position: absolute; inset: 0; background: linear-gradient(#4fb6ff 0%, #9fdcff 38%, #c8f0ff 46%, #7ad35a 46.2%, #5cbf45 52%, #6d6f78 52.2%, #55575f 100%); }
+  #bg .cloud { position: absolute; width: 260px; height: 90px; border-radius: 60px; background: #fff; box-shadow: 70px -30px 0 10px #fff, 150px 0 0 -6px #fff; opacity: .95; }
+  #bg .house { position: absolute; bottom: 1000px; width: 150px; height: 170px; border: 6px solid #1b1030; border-radius: 8px; }
+  #bg .house::before { content: ""; position: absolute; left: -16px; right: -16px; top: -70px; height: 70px; background: #e8173a; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  #bg .road { position: absolute; left: 50%; top: 1000px; width: 16px; height: 920px; margin-left: -8px; background: repeating-linear-gradient(#ffd23f 0 70px, transparent 70px 140px); }
+  #bg .who { position: absolute; width: 170px; height: 330px; border-radius: 30px 30px 10px 10px; border: 6px solid #1b1030; }
+  #bg .who::before { content: ""; position: absolute; left: 25px; top: -130px; width: 120px; height: 120px; border-radius: 18px; background: #f4c79b; border: 6px solid #1b1030; }
+  #bg .desk { position: absolute; left: 470px; top: 1210px; width: 520px; height: 200px; background: linear-gradient(#3fcf5a, #23a03c); border: 7px solid #1b1030; border-radius: 16px; }
+  #bg .desk::before { content: ""; position: absolute; left: -12px; right: -12px; top: -30px; height: 34px; background: #b36a2f; border: 7px solid #1b1030; border-radius: 10px; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  /* DEMO badge, as on the overlay (index.html body.hud2 rules) */
+  #demo { position: absolute; top: 1348px; left: 24px; z-index: 50; display: flex; align-items: center; gap: 14px; padding: 6px 20px 8px; border-radius: 18px; color: #1a1a1a;
+    background: repeating-linear-gradient(-45deg, #ffd23f 0 26px, #ffbf00 26px 52px); border: 6px solid #1a1a1a; box-shadow: 0 10px 0 rgba(0,0,0,.35); transform: rotate(-2deg); }
+  #demo b { font: 60px/1 var(--title); letter-spacing: 3px; padding-top: 8px; } #demo small { width: 250px; font: 900 21px/1.12 var(--body); }
+  .unsafe { position: absolute; background: rgba(0,0,0,.35); outline: 3px dashed rgba(255,255,255,.6); z-index: 99; display: none; color: #fff; font: 900 22px var(--body); padding: 6px; box-sizing: border-box; }
+  body.frame .unsafe { display: block; }
+  #log { position: absolute; left: 8px; bottom: 8px; z-index: 100; color: #0f0; font: 18px monospace; background: rgba(0,0,0,.6); padding: 2px 8px; }
+</style>
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="cloud" style="left:80px;top:430px"></div><div class="cloud" style="left:640px;top:520px;transform:scale(.8)"></div>
+    <div class="house" style="left:20px;background:#ff8ac8"></div><div class="house" style="left:200px;background:#ffd23f;height:210px"></div>
+    <div class="house" style="left:740px;background:#7fd3ff"></div><div class="house" style="left:910px;background:#b6f08a;height:200px"></div>
+    <div class="road"></div>
+    <div class="who" style="left:120px;top:980px;background:#2f9bff"></div>
+    <div class="who" style="left:640px;top:950px;background:#ffd23f;transform:scale(1.1)"></div>
+    <div class="desk"></div>
+  </div>
+  <div id="ui">
+    <div id="demo"><b>DEMO</b><small>TEST MODE · simulated viewers &amp; gifts · not a real LIVE</small></div>
+  </div>
+  <div class="unsafe" style="left:0;right:0;top:0;height:180px">TikTok top bar</div>
+  <div class="unsafe" style="left:0;right:0;bottom:0;height:420px">TikTok comments + gift buttons</div>
+  <div class="unsafe" style="right:0;width:140px;top:180px;bottom:420px">like/share</div>
+  <div id="log"></div>
+</div>
+<script type="module">
+import { Hud } from '/game/hud.js';
+import { Ceremony, pickRole, ROLES } from '/game/ceremony.js';
+import { wait } from '/game/uikit.js';
+
+const q = new URLSearchParams(location.search);
+if (q.get('frame') === '1') document.body.classList.add('frame');
+window.__uiTimeScale = 1 / (Number(q.get('speed')) || 1);
+const stage = document.getElementById('stage');
+const fit = () => { const s = Math.min(innerWidth / 1080, innerHeight / 1920); stage.style.transform = `translate(${-540 * s}px, ${-960 * s}px) scale(${s})`; };
+addEventListener('resize', fit); fit();
+try { await Promise.race([document.fonts.load('80px "ITT Luckiest"'), wait(2500)]); await document.fonts.load('900 40px "ITT Nunito"'); } catch {}
+
+const cfg = { hud: {}, ceremony: {}, overlay: { safeBottom: 1340 }, graphics: { fxScale: 1 } };
+// a tiny stand-in for audio.js Sound, so the sound hooks are exercised (and logged)
+const calls = [];
+const sound = new Proxy({}, { get: (_, k) => () => { calls.push(k); } });
+const root = document.getElementById('ui');
+const hud = new Hud(root, cfg, sound);
+const cer = new Ceremony(root, cfg, sound);
+cer.setCounterTarget(hud.counterEl('citizens'));
+cer.setJailTarget(hud.counterEl('jailed'));
+const log = (s) => { document.getElementById('log').textContent = s; };
+const kicks = []; addEventListener('itt:kick', (e) => kicks.push(e.detail.strength));
+const focuses = []; addEventListener('itt:focus', (e) => focuses.push(e.detail.target));
+
+// avatars: drawn locally (no network) — a data-URI SVG face per viewer; one viewer has a broken URL to show the fallback
+const face = (bg, skin = '#f4c79b') => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${bg}"/><circle cx="50" cy="58" r="30" fill="${skin}"/><path d="M20 44c0-22 60-22 60 0-8-8-52-8-60 0z" fill="#3b2416"/><circle cx="40" cy="58" r="4" fill="#1b1030"/><circle cx="60" cy="58" r="4" fill="#1b1030"/><path d="M40 72q10 8 20 0" stroke="#1b1030" stroke-width="4" fill="none"/></svg>`);
+const V = {
+  kayla: { name: 'Kayla_B', avatarUrl: face('#ff8ac8'), text: 'can I bring my pet goose to the party please' },
+  max: { name: 'MaxTheGamer', avatarUrl: face('#7fd3ff', '#c68642'), text: 'I will fix all the street lights for free' },
+  rosa: { name: 'Zara💖Rosa', avatarUrl: face('#ffd23f', '#e0ac69'), text: 'I sent a Rosa so let me in NOW 😎' },
+  rude: { name: 'spam_bot_99', avatarUrl: '/no-such-avatar.png', text: 'something I can’t repeat', censored: true },
+  ko: { name: 'PineapplePizzaFan', avatarUrl: face('#b6f08a', '#8d5524'), text: 'pineapple on pizza is the best food ever' },
+};
+let n = { inLine: 9, citizens: 41, jailed: 2 }, goal = 34;
+hud.setCounts(n); hud.goal({ label: '100 ROSES = TOWN PARTY', coins: goal, target: 100, icon: 'rose' });
+
+const say = async (o) => { const p = cer.say(o); await p; return p; };
+const scenes = {
+  async empty() { log('gate empty: comment prompt'); cer.clearSay(); hud.gate(null); await wait(2600); },
+  async roses() {
+    log('Rose +1 pops + combo');
+    hud.mention({ name: V.max.name, avatarUrl: V.max.avatarUrl, gift: 'Rose' }); hud.pulseGift('Rose', 1); goal += 1; hud.goal({ label: '100 ROSES = TOWN PARTY', coins: goal, target: 100 });
+    await wait(350);
+    hud.mention({ name: V.kayla.name, avatarUrl: V.kayla.avatarUrl, gift: 'Rose' }); hud.pulseGift('Rose', 1); goal += 1; hud.goal({ label: '100 ROSES = TOWN PARTY', coins: goal, target: 100 });
+    await wait(350);
+    hud.mention({ name: 'tiny_tim', gift: 'GG' }); hud.pulseGift('GG', 1);
+    for (let i = 2; i <= 6; i++) { await wait(220); hud.combo({ name: V.kayla.name, avatarUrl: V.kayla.avatarUrl, count: i, gift: 'Rose' }); }
+    hud.thanks({ name: 'Ollie', gift: 'Heart Me', coins: 1 });
+    await wait(1800);
+  },
+  async accept(v = V.kayla) {
+    log('ACCEPT: card → read out → Gus → stamp → passport');
+    hud.gate({ name: v.name, avatarUrl: v.avatarUrl });
+    const typed = cer.application({ id: v.name, ...v });
+    await wait(500); cer.focusMessage(v.name);
+    await typed;
+    await say({ who: 'viewer', name: v.name, avatarUrl: v.avatarUrl, text: v.text, hold: 0.4 });
+    cer.unfocus(v.name);
+    await say({ who: 'gus', name: 'Gus', text: 'In this town, geese are the mayor. ACCEPTED as Goose Ambassador!', hold: 0.3 });
+    cer.focusAvatar(v.name); await wait(500);
+    await cer.stamp(v.name, 'approved');
+    await wait(700);
+    const p = cer.passport({ id: v.name, citizenNo: n.citizens + 1 });
+    await wait(1700); n.citizens++; n.inLine--; setTimeout(() => hud.setCounts(n), 900);
+    await p; cer.clearSay();
+  },
+  async rosa(v = V.rosa) {
+    log('ROSA: SKIPPED THE QUEUE → is coming in → pending → card');
+    hud.pulseGift('Rosa', 10); goal += 10; hud.goal({ label: '100 ROSES = TOWN PARTY', coins: goal, target: 100 });
+    const role = pickRole(v.text, v.name);
+    await hud.skipQueue({ name: v.name, avatarUrl: v.avatarUrl, gift: 'Rosa' });
+    hud.pending({ name: v.name, avatarUrl: v.avatarUrl, role, gift: 'Rosa' });
+    await hud.comingIn({ name: v.name, avatarUrl: v.avatarUrl });
+    hud.gate({ name: v.name, avatarUrl: v.avatarUrl, kind: 'rosa' });
+    await cer.application({ id: v.name, ...v, role, kind: 'rosa' });
+    await say({ who: 'viewer', rosa: true, name: v.name, avatarUrl: v.avatarUrl, text: v.text, hold: 0.3 });
+    await say({ who: 'guest', name: 'Cousin Dougie', text: 'Ina dis town, wi nuh skip di line fi free… but yu did pay! DENIED anyway!', hold: 0.3 });
+    await cer.stamp(v.name, 'denied');
+    await wait(500); await cer.denied({ id: v.name }); cer.clearSay();
+  },
+  async jail(v = V.rude) {
+    log('JAIL: censored comment → TOWN JAIL mugshot');
+    hud.gate({ name: v.name, avatarUrl: v.avatarUrl });
+    await cer.application({ id: v.name, ...v });
+    await say({ who: 'viewer', censored: true, name: v.name, avatarUrl: v.avatarUrl, text: '(something I can’t repeat)', hold: 0.3 });
+    await say({ who: 'gus', name: 'Gus', text: 'In this town, we keep it kind. Straight to JAIL!', hold: 0.3 });
+    await cer.stamp(v.name, 'jailed');
+    const p = cer.jailed({ id: v.name }); await wait(1900); n.jailed++; n.inLine--; hud.setCounts(n); await p; cer.clearSay();
+  },
+  async ko(v = V.ko) {
+    log('K.O.: rest in pixels');
+    hud.gate({ name: v.name, avatarUrl: v.avatarUrl });
+    await cer.application({ id: v.name, ...v });
+    await say({ who: 'gus', name: 'Gus', text: 'In this town, we do NOT do pineapple on pizza. BONK!', hold: 0.3 });
+    await cer.stamp(v.name, 'ko');
+    await cer.ko({ id: v.name }); cer.clearSay();
+  },
+  async nuke() {
+    log('NUKE: MASS APPROVAL batch');
+    hud.thanks({ name: 'BigSpender', gift: 'Galaxy', coins: 1000 }); hud.pulseGift('Galaxy', 1000);
+    hud.statusText('🌌 THE TOWN GOT NUKED — EVERYONE IS IN!', 'vip');
+    const list = ['Ana', 'Bo', 'Chen', 'Dee', 'Eli', 'Fay', 'Gus Jr', 'Hana', 'Ivo', 'Jo', 'Kim', 'Lu', 'Mo', 'Nia', 'Oz'].map((x, i) => ({ name: x, avatarUrl: i % 3 ? face(['#ff8ac8', '#7fd3ff', '#ffd23f', '#b6f08a'][i % 4]) : null }));
+    const p = cer.batch(list);
+    await wait(2600); n.citizens += list.length; n.inLine = 0; hud.setCounts(n); await p;
+  },
+  async bigThanks() { log('big thank-you banner'); hud.pulseGift('Money Gun', 500); await hud.thanks({ name: 'MoneyMike', avatarUrl: V.max.avatarUrl, gift: 'Money Gun', coins: 500 }); },
+};
+window.__uiTest = { hud, cer, scenes, V, calls, kicks, focuses, pickRole, ROLES, wait };
+async function autoplay() {
+  for (;;) {
+    for (const k of ['empty', 'roses', 'accept', 'rosa', 'jail', 'ko', 'nuke', 'bigThanks']) { try { await scenes[k](); } catch (e) { console.error(k, e); } await wait(400); }
+    n = { inLine: 9, citizens: 41, jailed: 2 }; goal = 34; hud.setCounts(n);
+  }
+}
+window.__uiReady = true;
+if (q.get('manual') !== '1') autoplay();
+</script>
+</body>
+</html>

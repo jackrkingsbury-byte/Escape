@@ -1,0 +1,6 @@
+# made by rojo sourcemap / downloaded by tools/check.sh
+sourcemap.json
+tools/globalTypes.d.luau
+# Studio autosaves and lock files
+*.rbxl.lock
+*.rbxlx.lock

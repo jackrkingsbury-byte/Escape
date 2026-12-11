@@ -1,0 +1,171 @@
+In This Town LIVE — sound timeline (60 s demo, real server, builtin Gus, browser voices stand-in)
+generated 2026-12-08T21:09:04.710Z · node test/sound_timeline.mjs
+
+SUMMARY
+  voice lines spoken ........ 9 (thanks: 2; max one at a time: yes)
+  lines muted by tts.speak .. 1 (banners)
+  lines dropped under load .. 0 (thanks dropped while busy: 3)
+  sound effects played ...... whoosh×4 pop×6 stamp×3 chime×2 fanfare×1 fx:cannon×1 ding×1 fx:kaChing×1
+  effects held back ......... repeat×13 voice-still-talking×4 moment×25 crowded×1
+  HUSS ...................... 0 (gaps: -)
+  stamp / HUSS on a voice ... 0
+  long comment read in full . yes (156 chars)
+  caption start vs voice .... avg 1 ms, max |1| ms (n=6)  (limit 150 ms)
+  caption end vs voice end .. avg 0 ms, max |0| ms (n=6)
+  sfx over a voice .......... 0
+  stamp after Gus ends ...... 3979 ms, 766 ms, 743 ms
+  town sting → Gus voice .... - (no sting this run)  (target 120 ms)
+  DEMO badge ................ DEMO
+  CHECKS .................... all passed
+
+TIMELINE (seconds from page ready; VOICE = what is audible, speech-* = the queue, sfx = an effect that played)
+  0.05  — gate: idle (0 waiting)
+  0.28  — gate: idle (1 waiting)
+  0.50  — gate: idle (2 waiting)
+  1.17  — gate: Kai · walk · ko
+  6.24  sfx  whoosh
+  6.25  duck-on
+  6.25  VOICE ▶ [Microsoft Aria r1.08 p1.18] "okay so my grandma said if I ask nicely the gatekeeper lets me in, and I brought my pet goose Gerald, three snacks, a tiny umbrella and a song about pigeons"
+  6.28  caption ▶ viewer "okay so my grandma said if I ask nicely the gatekeeper lets "
+  6.39  — gate: Kai · speak · ko
+  9.01  sfx  pop waits for the voice to finish
+  9.11  sfx  pop skipped (repeat)
+  9.61  sfx  pop skipped (repeat)
+ 11.02  sfx  pop skipped (voice-still-talking)
+ 12.20  sfx  pop waits for the voice to finish
+ 13.21  sfx  pop skipped (repeat)
+ 14.26  sfx  pop skipped (voice-still-talking)
+ 15.79  VOICE ■ (done)
+ 15.83  caption ■ viewer
+ 15.83  duck-off
+ 16.31  sfx  pop
+ 16.44  — gate: Kai · think · ko
+ 16.81  duck-on
+ 16.82  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, we don't accept people who make Gus read. Access denied!"
+ 16.86  caption ▶ gus "In this town, we don't accept people who make Gus read. Acce"
+ 16.92  — gate: Kai · react · ko
+ 17.34  sfx  boing waits for the voice to finish
+ 19.43  sfx  boing skipped (voice-still-talking)
+ 21.47  VOICE ■ (done)
+ 21.51  caption ■ gus
+ 21.51  duck-off
+ 22.03  sfx  pop
+ 22.03  duck-on
+ 22.03  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Ruby has a priority pass! Straight to the front!"
+ 22.03  MOMENT rosa (up to 4 s: only its own sound)
+ 22.03  sfx  signature:rosa waits for the voice to finish
+ 22.03  sfx  chime skipped (moment:rosa)
+ 22.43  MOMENT verdict (up to 1.6 s: only its own sound)
+ 22.43  sfx  stamp waits for the voice to finish
+ 22.48  — gate: Kai · verdict · ko
+ 22.69  sfx  stamp skipped (repeat)
+ 23.12  sfx  stamp skipped (repeat)
+ 23.48  sfx  fx:whistle skipped (moment:verdict)
+ 24.05  sfx  thud skipped (moment:verdict)
+ 24.05  sfx  fx:clank skipped (moment:verdict)
+ 24.11  sfx  fx:whirr skipped (moment:verdict)
+ 24.20  sfx  signature:rosa skipped (voice-still-talking)
+ 25.31  sfx  whoosh skipped (moment:verdict)
+ 25.35  VOICE ■ (done)
+ 25.40  duck-off
+ 25.49  sfx  stamp
+ 25.49  sfx  thud skipped (moment:verdict)
+ 25.86  sfx  fx:harp skipped (moment:verdict)
+ 25.96  sfx  fx:land skipped (moment:verdict)
+ 25.96  sfx  fx:tada skipped (moment:verdict)
+ 28.04  — gate: idle (9 waiting)
+ 29.43  — gate: Ruby · walk · accept
+ 30.31  sfx  whoosh
+ 30.31  duck-on
+ 30.31  VOICE ▶ [Microsoft Aria r1.08 p1.18] "LET ME IN"
+ 30.34  caption ▶ viewer "LET ME IN"
+ 30.50  — gate: Ruby · speak · accept
+ 31.20  sfx  pop waits for the voice to finish
+ 31.24  sfx  pop skipped (repeat)
+ 31.24  sfx  pop skipped (repeat)
+ 31.41  VOICE ■ (done)
+ 31.41  caption ■ viewer
+ 31.41  duck-off
+ 31.49  sfx  pop
+ 31.85  — gate: Ruby · think · accept
+ 32.36  duck-on
+ 32.36  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, I'll think about it, Ruby. You're in!"
+ 32.39  caption ▶ gus "In this town, I'll think about it, Ruby. You're in!"
+ 32.52  — gate: Ruby · react · accept
+ 35.23  sfx  chime waits for the voice to finish
+ 35.88  VOICE ■ (done)
+ 35.91  caption ■ gus
+ 35.91  duck-off
+ 35.94  sfx  chime
+ 36.67  MOMENT verdict (up to 1.6 s: only its own sound)
+ 36.67  sfx  stamp
+ 36.68  sfx  fanfare skipped (moment:verdict)
+ 36.75  — gate: Ruby · verdict · accept
+ 36.92  sfx  stamp skipped (repeat)
+ 37.31  sfx  chime skipped (moment:verdict)
+ 37.31  sfx  stamp skipped (repeat)
+ 37.68  duck-on
+ 37.68  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gift, Mega Panda!"
+ 38.71  sfx  fanfare waits for the voice to finish
+ 39.19  sfx  chime waits for the voice to finish
+ 39.34  sfx  whoosh waits for the voice to finish
+ 40.03  sfx  pop waits for the voice to finish
+ 40.31  VOICE ■ (done)
+ 40.38  duck-off
+ 40.38  sfx  fanfare
+ 40.38  sfx  chime
+ 40.38  sfx  whoosh
+ 40.38  sfx  pop
+ 41.84  sfx  pop skipped (repeat)
+ 41.94  — gate: idle (14 waiting)
+ 42.40  — gate: idle (15 waiting)
+ 43.08  — gate: Ava · walk · deny
+ 44.60  sfx  whoosh
+ 44.61  duck-on
+ 44.61  VOICE ▶ [Microsoft Aria r1.08 p1.18] "I love this town"
+ 44.64  caption ▶ viewer "I love this town ❤️"
+ 44.68  — gate: Ava · speak · deny
+ 45.84  sfx  pop waits for the voice to finish
+ 46.01  sfx  pop skipped (repeat)
+ 46.16  VOICE ■ (done)
+ 46.21  caption ■ viewer
+ 46.21  duck-off
+ 46.36  sfx  pop
+ 46.66  — gate: Ava · think · deny
+ 47.15  duck-on
+ 47.15  VOICE ▶ [Microsoft Guy r1.08 p0.70] "In this town, compliments are nice, but the gate is jealous. Access denied!"
+ 47.19  caption ▶ gus "In this town, compliments are nice, but the gate is jealous."
+ 47.33  — gate: Ava · react · deny
+ 52.05  VOICE ■ (done)
+ 52.08  caption ■ gus
+ 52.08  duck-off
+ 52.25  sfx  pop
+ 52.82  MOMENT verdict (up to 1.6 s: only its own sound)
+ 52.82  sfx  stamp
+ 53.04  sfx  stamp skipped (repeat)
+ 53.04  — gate: Ava · verdict · deny
+ 53.42  sfx  whoosh skipped (moment:verdict)
+ 53.42  sfx  fx:whirr skipped (moment:verdict)
+ 53.42  sfx  stamp skipped (repeat)
+ 54.02  sfx  pop skipped (moment:verdict)
+ 54.79  sfx  fx:cannon
+ 54.79  sfx  fx:boom skipped (crowded)
+ 56.04  sfx  ding
+ 56.10  MOMENT money (up to 25 s: only its own sound)
+ 56.10  sfx  ★ money (the moment's one sound)
+ 56.10  sfx  fx:kaChing
+ 56.10  speech muted [banners] "Zoe is buying the town!"
+ 56.16  — gate: idle (19 waiting, a gift effect holds the gate)
+ 56.73  sfx  fx:cheer skipped (moment:money)
+ 56.78  sfx  fx:kaChing skipped (moment:money)
+ 56.78  sfx  fx:cannon skipped (moment:money)
+ 57.25  sfx  pop skipped (moment:money)
+ 57.25  — gate: idle (20 waiting, a gift effect holds the gate)
+ 57.69  duck-on
+ 57.69  VOICE ▶ [Microsoft Aria r1.08 p1.18] "Thank you for the gifts, Mia, Zoe and Omar!"
+ 57.73  sfx  fx:kaChing skipped (moment:money)
+ 57.73  sfx  fx:cannon skipped (moment:money)
+ 58.59  sfx  fx:kaChing skipped (moment:money)
+ 58.59  sfx  fx:cannon skipped (moment:money)
+ 59.53  sfx  fx:kaChing skipped (moment:money)
+ 59.53  sfx  fx:cannon skipped (moment:money)

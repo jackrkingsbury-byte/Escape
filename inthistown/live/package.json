@@ -1,0 +1,34 @@
+{
+  "name": "inthistown-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "In This Town... HUSS! HUSS! - TikTok LIVE interactive overlay (local server + overlay)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "tikfinity": "node server.js --tikfinity",
+    "check": "node check_tiktok.mjs",
+    "test": "node --test test/server.test.mjs test/gift_router.test.mjs test/appeal.test.mjs test/ceremony_roles.test.mjs test/brain.test.mjs test/safety_rules.test.mjs test/claude_mock.test.mjs test/ai_server_e2e.test.mjs test/voices.test.mjs test/sound_calm.test.mjs test/tweaks.test.mjs test/gift_popup.test.mjs test/neural_voice.test.mjs test/neural_smoke.test.mjs test/neural_cloud.test.mjs test/arrivals.test.mjs test/sapi.test.mjs",
+    "qa": "node test/qa_session.mjs",
+    "soak": "node test/perf_soak.mjs",
+    "setup-voice": "node tts/setup_voice.mjs",
+    "test:ai": "node --test test/brain.test.mjs test/claude_mock.test.mjs",
+    "screens:ai": "node test/ai_screens.mjs",
+    "qa:nuke": "node test/nuke_brightness.mjs",
+    "screens:arrivals": "node test/arrival_screens.mjs",
+    "screens:appeal": "node test/appeal_screens.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@fontsource/luckiest-guy": "5.1.0",
+    "@fontsource/nunito": "5.1.0",
+    "three": "0.170.0",
+    "tiktok-live-connector": "2.5.0",
+    "ws": "^8.18.2"
+  }
+}

@@ -1,0 +1,1944 @@
+{
+ "title": "Ranking all 14 new spots in Fortnite Infinite",
+ "channel": "@alexlivealert",
+ "lead_in": 0.05,
+ "master": "cine",
+ "lufs": -16,
+ "voices": {
+  "narr": [
+   "am_fenrir",
+   1.2,
+   "en-us",
+   [
+    1.45,
+    1.12,
+    1.1
+   ]
+  ]
+ },
+ "source": "episodes/fn03_spots/script.md (fact-checked against episodes/fn03_spots/factcheck.md)",
+ "huss_plan": "3 stings, 4 hits, all the real HUSS sample (speaker me): H1 b03 single (the 14 face-down cards dive off the board and land as pins), H2 b17 single (the metal shark jaws snap shut), H3 b27 double (hit 1 Hungry Heights slams into D tier, hit 2 its pin flips to a blue D). No other meme sound anywhere.",
+ "music_plan": "cine_swell from frame 0 (slam + riser) building to H1, dead cut to silence on H1 -> cine_drone for D and C tiers -> cine_heart (pulse accelerating) from B tier through Biters Bay -> dead cut to silence for \"And it bites.\" and H2 -> cine_drone for the rest of A tier -> cine_heart at S tier -> cine_drone, darker, for the last pick (dusk) -> cine_swell as the card climbs toward S -> dead cut to silence on the second \"D tier.\" -> H3 -> cine_drone under \"the whole lobby lands there\" -> cine_swell comes back up for the ending (board at full size), builds to the loop cut. Ambience: storm_wind, very low, throughout; out for b26 (second D tier) and H3, back from b28. Tier lines: one low drum hit (thump + short braam), root 33/35/37/38/40 for D/C/B/A/S. Spot beats: whoosh on the whip (start), pop for the icon (start+0.14), wooden thunk on the slam (end).",
+ "tts_note": "Every single-phrase line carries a ph field: the default phonemes with a leading \"… \" so Kokoro does not swallow the first consonant (Slurp, Burdies, Biters, Pitcher's, Peely's ...); A tier is fed as /eɪ/ (letter name); Rift ends in tʃ so the trim keeps its final t. Caption text is unchanged.",
+ "markers_plan": "Every spot beat carries lNN_pin (first word, whip + icon flip), lNN_icon, lNN_card, lNN_reason (red word: plate pops in), lNN_lift (end-0.30: card leaves the stage) and lNN_slam (end of last word: card lands in its row). L14 has no slam: the Biters Bay card slams on h2_slam. Hungry Heights lands on h3_hit1, its pin flips on h3_hit2. l27_loop = start of the last-6-frames flip back to frame 0.",
+ "structure": {
+  "HOOK": "b01-b03 (H1 = b03)",
+  "D TIER": "b04-b06",
+  "C TIER": "b07-b09",
+  "B TIER": "b10-b13",
+  "A TIER": "b14-b20 (H2 = b17)",
+  "S TIER": "b21-b23",
+  "THE LAST PICK": "b24-b28 (H3 = b27)",
+  "ENDING": "b29-b30"
+ },
+ "beats": [
+  {
+   "id": "b01",
+   "line": "L01",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "My ranking of all 14 new Fortnite Infinite spots.",
+   "red": [
+    "14"
+   ],
+   "ph": "… maɪ ɹˈæŋkɪŋ ʌv ˈɔːl fˈɔːɹtiːn nˈuː fˈɔːɹtnaɪt ˈɪnfɪnət spˈɑːts.",
+   "slot": "HOOK",
+   "gapAfter": 0.14,
+   "music": "cine_swell",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.1
+   },
+   "markers": {
+    "l01_slam": "start",
+    "l01_push": "start",
+    "l01_wave": "w:14",
+    "l01_pulse": "w:14"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start-0.05",
+     "gain": 0.8
+    },
+    {
+     "type": "impact",
+     "at": "start-0.05",
+     "dur": 1.4,
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "start-0.04",
+     "gain": 0.4
+    },
+    {
+     "type": "knock",
+     "at": "w:14",
+     "gain": 0.12
+    },
+    {
+     "type": "knock",
+     "at": "w:14+0.07",
+     "gain": 0.12
+    },
+    {
+     "type": "knock",
+     "at": "w:14+0.14",
+     "gain": 0.12
+    },
+    {
+     "type": "knock",
+     "at": "w:14+0.21",
+     "gain": 0.12
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Frame 0 is the tier board, caught 2 frames after it has slammed down. `tableWide`, day. Top of the frame, y 232 to 470: the title \"ALL 14 NEW SPOTS, RANKED\" in huge yellow Luckiest Guy on 2 lines, and under it \"FORTNITE INFINITE\" in white Nunito Black. Under the title the board in its HOOK size, already holding 13 face-down cards: 2 in S, 4 in A, 3 in B, 2 in C, 2 in D. The board is squashed 4%, a line of dust kicks out along its bottom edge, and the cards hang 10 px above their slots, falling back. The 14th card, twice the size of the others, floats tilted in front of the right half of the board with its edges glowing red. Its back shows a big \"?\" and the words \"LAST PICK\". Below the board the diorama lies empty: no pins yet. So with the sound off, frame 0 already says \"tier list, 14 spots, one mystery\". Over the line, on the word \"14\", the 13 cards hop in a wave from left to right and the row letters pulse from S down to D. The camera pushes in 6%.",
+   "sound": "a heavy slam on frame 0, then a rising riser."
+  },
+  {
+   "id": "b02",
+   "line": "L02",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "My last pick will make you mad.",
+   "red": [
+    "mad"
+   ],
+   "ph": "… maɪ lˈæst pˈɪk wɪl mˌeɪk juː mˈæd.",
+   "slot": "HOOK",
+   "gapAfter": 0.12,
+   "markers": {
+    "l02_swing": "start",
+    "l02_shake1": "w:My",
+    "l02_shake2": "w:last",
+    "l02_shake3": "w:pick",
+    "l02_shake4": "w:will",
+    "l02_shake5": "w:make",
+    "l02_shake6": "w:you",
+    "l02_spin": "w:mad"
+   },
+   "sfx": [
+    {
+     "type": "knock",
+     "at": "w:My",
+     "gain": 0.12
+    },
+    {
+     "type": "knock",
+     "at": "w:last",
+     "gain": 0.15
+    },
+    {
+     "type": "knock",
+     "at": "w:pick",
+     "gain": 0.18
+    },
+    {
+     "type": "knock",
+     "at": "w:will",
+     "gain": 0.21
+    },
+    {
+     "type": "knock",
+     "at": "w:make",
+     "gain": 0.24
+    },
+    {
+     "type": "knock",
+     "at": "w:you",
+     "gain": 0.27
+    },
+    {
+     "type": "knock",
+     "at": "w:mad",
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "w:mad+0.08",
+     "gain": 0.3
+    },
+    {
+     "type": "knock",
+     "at": "w:mad+0.15",
+     "gain": 0.32
+    },
+    {
+     "type": "whoosh",
+     "at": "w:mad",
+     "gain": 0.3
+    },
+    {
+     "type": "riser",
+     "at": "end+0.12",
+     "dur": 3.4,
+     "align": "peak",
+     "gain": 0.42
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Same shot. The LAST PICK card swings to the middle of the stage zone and shakes harder on every word. Red light leaks from cracks in its back. The 13 cards on the board lean away from it. On \"mad\" it spins once and is still face-down.",
+   "sound": "a rattle that gets faster, the riser climbs."
+  },
+  {
+   "id": "b03",
+   "line": "H1",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS!",
+   "n": 1,
+   "gate": false,
+   "knock": false,
+   "slot": "HOOK",
+   "gapAfter": 0.36,
+   "music": "cine_silence",
+   "markers": {
+    "h1_hit": "start",
+    "h1_pins": "start+0.04",
+    "h1_redpin": "start+0.5",
+    "h1_board": "start+0.3",
+    "h1_tab": "start+0.45"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.2,
+     "gain": 0.45
+    },
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.7
+    },
+    {
+     "type": "pop",
+     "at": "start+0.040",
+     "gain": 0.1
+    },
+    {
+     "type": "pop",
+     "at": "start+0.074",
+     "gain": 0.10400000000000001
+    },
+    {
+     "type": "pop",
+     "at": "start+0.108",
+     "gain": 0.10800000000000001
+    },
+    {
+     "type": "pop",
+     "at": "start+0.142",
+     "gain": 0.112
+    },
+    {
+     "type": "pop",
+     "at": "start+0.176",
+     "gain": 0.116
+    },
+    {
+     "type": "pop",
+     "at": "start+0.210",
+     "gain": 0.12000000000000001
+    },
+    {
+     "type": "pop",
+     "at": "start+0.244",
+     "gain": 0.124
+    },
+    {
+     "type": "pop",
+     "at": "start+0.278",
+     "gain": 0.128
+    },
+    {
+     "type": "pop",
+     "at": "start+0.312",
+     "gain": 0.132
+    },
+    {
+     "type": "pop",
+     "at": "start+0.346",
+     "gain": 0.136
+    },
+    {
+     "type": "pop",
+     "at": "start+0.380",
+     "gain": 0.14
+    },
+    {
+     "type": "pop",
+     "at": "start+0.414",
+     "gain": 0.14400000000000002
+    },
+    {
+     "type": "pop",
+     "at": "start+0.448",
+     "gain": 0.14800000000000002
+    },
+    {
+     "type": "pop",
+     "at": "start+0.482",
+     "gain": 0.15200000000000002
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "All 13 cards blast off the board and dive into the diorama. Each one lands as a grey \"?\" pin with a small `dustRing`, in a wave from north to south. The LAST PICK card dives last and lands as a red \"?\" pin on the biggest toy town. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The title drops away. The empty board shrinks up to its RUN size. A small red \"?\" tile parks at the right end of the chip row and the tab appears: \"MY RANKING · 0/14\".",
+   "sound": "the HUSS sample, 14 quick pin pops, the riser cuts."
+  },
+  {
+   "id": "b04",
+   "line": "L03",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "D tier.",
+   "red": [],
+   "ph": "… dˈiː tˈɪɹ.",
+   "slot": "D TIER",
+   "gapAfter": 0.16,
+   "music": "cine_drone",
+   "markers": {
+    "l03_tier": "start",
+    "l03_note": "start"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.75
+    },
+    {
+     "type": "braam",
+     "at": "start",
+     "dur": 1.0,
+     "root": 33,
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.18
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row D lights blue. The map note fades in at y 1500: \"OUR OWN MAP · PINS ARE NOT REAL POSITIONS\". It stays to the end of L05.",
+   "sound": "low drum hit."
+  },
+  {
+   "id": "b05",
+   "line": "L04",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Ruins Reef is a lagoon with the fewest chests on the map.",
+   "red": [
+    "fewest"
+   ],
+   "ph": "… ɹˈuːɪnz ɹˈiːf ɪz ɐ lɐɡˈuːn wɪððə fjˈuːɪst tʃˈɛsts ɔnðə mˈæp.",
+   "slot": "D TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l04_pin": "start",
+    "l04_icon": "start+0.12",
+    "l04_card": "start",
+    "l04_reason": "w:fewest",
+    "l04_lift": "end-0.3",
+    "l04_slam": "end",
+    "l04_lid": "w:fewest+0.35",
+    "l04_sub": "w:fewest"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "windwhistle",
+     "at": "start",
+     "dur": 3.0,
+     "gain": 0.1
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:fewest+0.35",
+     "dur": 0.7,
+     "pitch": 1.4,
+     "gain": 0.12
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 1/14, pin 1 in the west shallows. Name card: \"RUINS REEF\". The broken-arch cut-out pops up standing in the water, and a ring of bright turquoise spreads around it on the sea. One single `chest` sits on the sand next to it and nothing else. On \"fewest\", the plate: \"FEWEST CHESTS · 14TH OF 14\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". The chest's lid flaps once in the wind. Slam into row D, slot 1. The pin turns blue with a \"D\". Tab: 1/14.",
+   "sound": "a lonely wind, one creak, then the thunk."
+  },
+  {
+   "id": "b06",
+   "line": "L05",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Ripe Retreat has the second fewest.",
+   "red": [
+    "second"
+   ],
+   "ph": "… ɹˈaɪp ɹᵻtɹˈiːt hɐz ðə sˈɛkənd fjˈuːɪst.",
+   "slot": "D TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l05_pin": "start",
+    "l05_icon": "start+0.12",
+    "l05_card": "start",
+    "l05_reason": "w:second",
+    "l05_lift": "end-0.3",
+    "l05_slam": "end"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "pop",
+     "at": "w:second",
+     "gain": 0.14
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 2/14, pin 2 in the northern farmland. This one is fast. Name card: \"RIPE RETREAT\". The plain shed cut-out pops up with 2 `chest` props in front of it. Plate, on \"second\": \"2ND FEWEST · 13TH OF 14\". The sub-line from L04 stays. Slam into row D, slot 2. Tab: 2/14. Do not draw a factory, bananas or a resort (fact-check C4).",
+   "sound": "pop, thunk."
+  },
+  {
+   "id": "b07",
+   "line": "L06",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "C tier.",
+   "red": [],
+   "ph": "… sˈiː tˈɪɹ.",
+   "slot": "C TIER",
+   "gapAfter": 0.16,
+   "markers": {
+    "l06_tier": "start",
+    "l06_noteoff": "start"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.75
+    },
+    {
+     "type": "braam",
+     "at": "start",
+     "dur": 1.0,
+     "root": 35,
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.18
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row C lights green. The map note is gone.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b08",
+   "line": "L07",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Signal Summit is snow and satellite dishes, way up north.",
+   "red": [
+    "snow"
+   ],
+   "slot": "C TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l07_pin": "start",
+    "l07_icon": "start+0.12",
+    "l07_card": "start",
+    "l07_reason": "w:snow",
+    "l07_lift": "end-0.3",
+    "l07_slam": "end",
+    "l07_dish1": "start+0.2",
+    "l07_dish2": "start+0.45",
+    "l07_dish3": "start+0.7",
+    "l07_snow": "start+0.2",
+    "l07_pullback": "w:way"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "windwhistle",
+     "at": "start",
+     "dur": 2.8,
+     "gain": 0.1
+    },
+    {
+     "type": "ding",
+     "at": "start+0.2",
+     "gain": 0.05
+    },
+    {
+     "type": "ding",
+     "at": "start+0.45",
+     "gain": 0.05
+    },
+    {
+     "type": "ding",
+     "at": "start+0.7",
+     "gain": 0.05
+    },
+    {
+     "type": "whoosh_low",
+     "at": "w:way",
+     "dur": 1.1,
+     "gain": 0.18
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 3/14, pin 3 on the northern snowy ridge. Name card: \"SIGNAL SUMMIT\". 3 `dish` props pop up on the peak one after another and start to turn, each with a blinking red light. Fine snow drifts across the stage zone (`makeParticles`). Plate, on \"snow\": \"SNOW + SATELLITE DISHES\". On \"way up north\", the camera pulls back 25% so the pin is seen alone on the ridge at the top edge of the diorama, far from every other pin. Slam into row C, slot 1. Tab: 3/14.",
+   "sound": "cold wind, 3 soft beeps, thunk."
+  },
+  {
+   "id": "b09",
+   "line": "L08",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Burdies is a gas station with a free Rift.",
+   "red": [
+    "rift"
+   ],
+   "ph": "… bˈɜːdiz ɪz ɐ ɡˈæs stˈeɪʃən wɪð ɐ fɹˈiː ɹˈɪftʃ.",
+   "slot": "C TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l08_pin": "start",
+    "l08_icon": "start+0.12",
+    "l08_card": "start",
+    "l08_reason": "w:Rift",
+    "l08_lift": "end-0.3",
+    "l08_slam": "end",
+    "l08_person": "start+0.2",
+    "l08_free": "w:free",
+    "l08_rift": "w:Rift",
+    "l08_pulled": "w:Rift+0.15"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "ding",
+     "at": "start+0.3",
+     "gain": 0.08
+    },
+    {
+     "type": "pop",
+     "at": "w:free",
+     "gain": 0.18
+    },
+    {
+     "type": "riser",
+     "at": "w:Rift+0.6",
+     "dur": 0.6,
+     "align": "peak",
+     "gain": 0.2
+    },
+    {
+     "type": "whoosh_low",
+     "at": "w:Rift+0.2",
+     "dur": 0.9,
+     "gain": 0.2
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 4/14, pin 4 at the foot of the wall. The wall rises behind the stage. Name card: \"BURDIES\". The fuel-pump cut-out pops up beside a plain box shop with a flat canopy. No sign and no logo on either. A `person` pictogram stands at the pump. On \"free\", a green tick `tagPill`: \"FREE\". On \"Rift\", the `riftSwirl` opens above the forecourt and the pictogram is pulled straight up into it and is gone. Plate: \"GAS STATION · FREE RIFT\". Slam into row C, slot 2. Tab: 4/14.",
+   "sound": "a pump ding, a rising zip, thunk."
+  },
+  {
+   "id": "b10",
+   "line": "L09",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "B tier.",
+   "red": [],
+   "ph": "… bˈiː tˈɪɹ.",
+   "slot": "B TIER",
+   "gapAfter": 0.16,
+   "music": "cine_heart",
+   "markers": {
+    "l09_tier": "start"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.75
+    },
+    {
+     "type": "braam",
+     "at": "start",
+     "dur": 1.0,
+     "root": 37,
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.18
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row B lights yellow.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b11",
+   "line": "L10",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Bluebell Bluffs has a vault at the far south end.",
+   "red": [
+    "vault"
+   ],
+   "ph": "… blˈuːbɛl blˈʌfs hɐz ɐ vˈɔlt æt ðə fˈɑːɹ sˈaʊθ ˈɛnd.",
+   "slot": "B TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l10_pin": "start",
+    "l10_icon": "start+0.12",
+    "l10_card": "start",
+    "l10_reason": "w:vault",
+    "l10_lift": "end-0.3",
+    "l10_slam": "end",
+    "l10_flowers": "start+0.1",
+    "l10_door": "w:vault",
+    "l10_glint": "w:far"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "ding",
+     "at": "start+0.18",
+     "gain": 0.04
+    },
+    {
+     "type": "ding",
+     "at": "start+0.3",
+     "gain": 0.04
+    },
+    {
+     "type": "ding",
+     "at": "start+0.42",
+     "gain": 0.04
+    },
+    {
+     "type": "thump",
+     "at": "w:vault",
+     "gain": 0.6
+    },
+    {
+     "type": "rumble",
+     "at": "w:vault-0.1",
+     "dur": 0.9,
+     "gain": 0.25
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 5/14, pin 5 on the south coast, the sea behind it. Name card: \"BLUEBELL BLUFFS\". The `flowerField` spreads out from the pin as a carpet of swaying blue dots, and the bluebell cut-out pops up in the middle. On \"vault\", a `vaultDoor` in its mound rises out of the field at the edge of the flowers. It stays shut. A thin line of light runs round its edge once. Plate: \"VAULT · FAR SOUTH\". Slam into row B, slot 1. Tab: 5/14.",
+   "sound": "a soft chime run for the flowers, a stone thud for the door, thunk."
+  },
+  {
+   "id": "b12",
+   "line": "L11",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Flaming Fields is a chili farm with its own boss.",
+   "red": [
+    "boss"
+   ],
+   "ph": "… flˈeɪmɪŋ fˈiːldz ɪz ɐ tʃˈɪli fˈɑːɹm wɪð ɪts ˈoʊn bˈɔs.",
+   "slot": "B TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l11_pin": "start",
+    "l11_icon": "start+0.12",
+    "l11_card": "start",
+    "l11_reason": "w:boss",
+    "l11_lift": "end-0.3",
+    "l11_slam": "end",
+    "l11_silo": "start+0.12",
+    "l11_flame": "start+0.3",
+    "l11_boss": "w:boss"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "fire_ignite",
+     "at": "start+0.2",
+     "gain": 0.14
+    },
+    {
+     "type": "thump",
+     "at": "w:boss",
+     "gain": 0.75
+    },
+    {
+     "type": "impact",
+     "at": "w:boss",
+     "dur": 0.8,
+     "gain": 0.14
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 6/14, pin 6 in the western farmland. Name card: \"FLAMING FIELDS\". A `silo` pops up with the chili cut-out standing on its roof, a small flame flickering at the chili's tip. Rows of red dots (`flowerField` in red) run across the field. On \"boss\", the `guard` cut-out slams up in front of the silo with a ground shake, and a plain `tagPill` lands over its head: \"BOSS\". Plate: \"CHILI FARM + BOSS\". Slam into row B, slot 2. Tab: 6/14.",
+   "sound": "a sizzle, a heavy footfall, thunk."
+  },
+  {
+   "id": "b13",
+   "line": "L12",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Slurp Station gives you a free hire with explosives.",
+   "red": [
+    "free"
+   ],
+   "ph": "… slˈɜːp stˈeɪʃən ɡˈɪvz juː ɐ fɹˈiː hˈaɪɚ wɪð ɛksplˈoʊsɪvz.",
+   "slot": "B TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l12_pin": "start",
+    "l12_icon": "start+0.12",
+    "l12_card": "start",
+    "l12_reason": "w:free",
+    "l12_lift": "end-0.3",
+    "l12_slam": "end",
+    "l12_barrels": "start+0.12",
+    "l12_person": "start+0.35",
+    "l12_free": "w:free",
+    "l12_bomb": "w:explosives",
+    "l12_burst": "w:explosives+0.55"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "drip",
+     "at": "start+0.25",
+     "gain": 0.18
+    },
+    {
+     "type": "pop",
+     "at": "w:free",
+     "gain": 0.16
+    },
+    {
+     "type": "static",
+     "at": "w:explosives",
+     "dur": 0.4,
+     "gain": 0.06
+    },
+    {
+     "type": "pop",
+     "at": "w:explosives+0.55",
+     "gain": 0.3
+    },
+    {
+     "type": "thump",
+     "at": "w:explosives+0.55",
+     "gain": 0.45
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 7/14, pin 7 in the north-east, the wall behind. Name card: \"SLURP STATION\". 3 barrel cut-outs pop up, each with a blue drop on it. A `person` pictogram steps out from behind them. On \"free\", a green tick `tagPill` over its head: \"FREE HIRE\". On \"explosives\", it lobs a `bomb` cut-out in a high arc. The bomb lands on empty ground and bursts into a star-shaped puff. Nobody is hit. Plate: \"FREE HIRE · EXPLOSIVES\". Slam into row B, slot 3. Tab: 7/14.",
+   "sound": "a bubbly glug, a fuse hiss, a cartoon pop, thunk."
+  },
+  {
+   "id": "b14",
+   "line": "L13",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "A tier.",
+   "red": [],
+   "ph": "… ˈeɪ tˈɪɹ.",
+   "slot": "A TIER",
+   "gapAfter": 0.16,
+   "markers": {
+    "l13_tier": "start",
+    "l13_qpulse": "start"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.75
+    },
+    {
+     "type": "braam",
+     "at": "start",
+     "dur": 1.0,
+     "root": 38,
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.18
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row A lights orange. The red \"?\" tile in the chip row pulses once.",
+   "sound": "drum hit, one step higher."
+  },
+  {
+   "id": "b15",
+   "line": "L14",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Biters Bay has a giant metal shark with loot in its mouth.",
+   "red": [
+    "shark"
+   ],
+   "ph": "… bˈaɪɾɚz bˈeɪ hɐz ɐ dʒˈaɪənt mˈɛɾəl ʃˈɑːɹk wɪð lˈuːt ɪn ɪts mˈaʊθ.",
+   "slot": "A TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l14_pin": "start",
+    "l14_icon": "start+0.12",
+    "l14_card": "start",
+    "l14_reason": "w:shark",
+    "l14_open": "w:shark",
+    "l14_chests": "w:loot",
+    "l14_tiptoe": "w:in"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:shark",
+     "dur": 1.8,
+     "pitch": 0.4,
+     "gain": 0.2
+    },
+    {
+     "type": "ding",
+     "at": "w:loot",
+     "gain": 0.06
+    },
+    {
+     "type": "ding",
+     "at": "w:loot+0.12",
+     "gain": 0.05
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 8/14, pin 8 on the north-west shore, but with the camera on `sharkHero`: low, close, from the sea side. Name card: \"BITERS BAY\". The `sharkJaw` stands on the beach, shut. On \"shark\", the plate: \"METAL SHARK · LOOT INSIDE\". Over the rest of the line the jaws grind open until they gape, and 2 `chest` props glow gold deep inside the mouth. A `person` pictogram tiptoes up the beach toward them. The card does not slam yet.",
+   "sound": "grinding metal, a soft treasure shimmer."
+  },
+  {
+   "id": "b16",
+   "line": "L15",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "And it bites.",
+   "red": [
+    "bites"
+   ],
+   "ph": "… ænd ɪt bˈaɪts.",
+   "slot": "A TIER",
+   "gapAfter": 0.14,
+   "music": "cine_silence",
+   "markers": {
+    "l15_push": "start",
+    "l15_reach": "w:bites",
+    "l15_twitch": "w:bites+0.1"
+   },
+   "sfx": [
+    {
+     "type": "wood_creak",
+     "at": "start+0.05",
+     "dur": 0.8,
+     "pitch": 0.5,
+     "gain": 0.2
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Same shot, pushed in 10%. The pictogram leans into the mouth and reaches for a chest. The upper jaw twitches once.",
+   "sound": "the music drops out. One metal creak."
+  },
+  {
+   "id": "b17",
+   "line": "H2",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS!",
+   "n": 1,
+   "gate": false,
+   "knock": false,
+   "slot": "A TIER",
+   "gapAfter": 0.42,
+   "markers": {
+    "h2_hit": "start",
+    "h2_plate": "start",
+    "h2_slam": "start+0.45"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.2,
+     "gain": 0.5
+    },
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.6
+    },
+    {
+     "type": "knock",
+     "at": "start+0.45",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "start+0.45",
+     "gain": 0.35
+    }
+   ],
+   "chip": "FACT",
+   "visual": "The jaws snap shut. The pictogram has jumped back just in time and lands on the sand as `personSweat`, one sweat drop on its head. Sand kicks up in a `dustRing`. Punch-in on the teeth. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The plate flips to \"IT BITES\". Straight after the hit, the name card slams into row A, slot 1, and the pin turns orange with an \"A\". Tab: 8/14. Do not show the pictogram caught, hurt or eliminated, and put no timer or damage number on screen (fact-check C10).",
+   "sound": "the HUSS sample, a metal clang, thunk."
+  },
+  {
+   "id": "b18",
+   "line": "L16",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Weeping Waters has a giant stone face and a free healer.",
+   "red": [
+    "healer"
+   ],
+   "ph": "… wˈiːpɪŋ wˈɔːɾɚz hɐz ɐ dʒˈaɪənt stˈoʊn fˈeɪs ænd ɐ fɹˈiː hˈiːlɚ.",
+   "slot": "A TIER",
+   "gapAfter": 0.26,
+   "music": "cine_drone",
+   "markers": {
+    "l16_pin": "start",
+    "l16_icon": "start+0.12",
+    "l16_card": "start",
+    "l16_reason": "w:healer",
+    "l16_lift": "end-0.3",
+    "l16_slam": "end",
+    "l16_rise": "start+0.1",
+    "l16_tear": "w:stone",
+    "l16_drop": "w:face+0.35",
+    "l16_free": "w:free",
+    "l16_heal": "w:healer"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "rumble",
+     "at": "start+0.05",
+     "dur": 1.6,
+     "gain": 0.18
+    },
+    {
+     "type": "drip",
+     "at": "w:face+0.35",
+     "gain": 0.2
+    },
+    {
+     "type": "pop",
+     "at": "w:free",
+     "gain": 0.16
+    },
+    {
+     "type": "ding",
+     "at": "w:healer",
+     "gain": 0.09
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 9/14, pin 9 in the north-east. Name card: \"WEEPING WATERS\". The stone-face cut-out, 6 units tall, rises slowly out of the ground behind the pin. One blue tear rolls down its cheek and drops into a small glowing `pool` at its foot, with a ripple. On \"free\", a green tick `tagPill`: \"FREE HIRE\". On \"healer\", a `person` pictogram with a green cross on its chest pops up beside a second, plain pictogram, and green `plusBits` float up from the plain one. Plate: \"STONE FACE · FREE HEALER\". Slam into row A, slot 2. Tab: 9/14.",
+   "sound": "a low stone hum, one water drop, a soft heal chime, thunk."
+  },
+  {
+   "id": "b19",
+   "line": "L17",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Wallside Watch sits under the wall, with a vault next door.",
+   "red": [
+    "wall"
+   ],
+   "slot": "A TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l17_pin": "start",
+    "l17_icon": "start+0.12",
+    "l17_card": "start",
+    "l17_reason": "we:wall",
+    "l17_lift": "end-0.3",
+    "l17_slam": "end",
+    "l17_lamps": "we:wall",
+    "l17_vault": "w:vault",
+    "l17_repairs": "w:next"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "braam",
+     "at": "we:wall",
+     "dur": 1.4,
+     "root": 28,
+     "gain": 0.18
+    },
+    {
+     "type": "thump",
+     "at": "w:vault",
+     "gain": 0.55
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 10/14 on `wallStage`. Name card: \"WALLSIDE WATCH\". The town's small lit houses sit in the stage zone, and the wall climbs out of the top of the frame behind the board, its amber lamps in a row. On \"wall\", the lamps flare once from left to right. On \"vault\", a `vaultDoor` in its mound just outside the town gets a line of light round its edge. It stays shut. A small pin label on one plain box hut north of the town (new, a single box house): \"WALLY'S REPAIRS\". Plate: \"UNDER THE WALL · VAULT NEARBY\". Slam into row A, slot 3. Tab: 10/14.",
+   "sound": "a deep wall boom, a stone thud, thunk."
+  },
+  {
+   "id": "b20",
+   "line": "L18",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Peely's Point has a boss who drops a thermal rifle.",
+   "red": [
+    "thermal"
+   ],
+   "ph": "… pˈiːliz pˈɔɪnt hɐz ɐ bˈɔs hˌuː dɹˈɑːps ɐ θˈɜːməl ɹˈaɪfəl.",
+   "slot": "A TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l18_pin": "start",
+    "l18_icon": "start+0.12",
+    "l18_card": "start",
+    "l18_reason": "w:thermal",
+    "l18_lift": "end-0.3",
+    "l18_slam": "end",
+    "l18_banana": "start+0.12",
+    "l18_boss": "w:boss",
+    "l18_drop": "w:drops",
+    "l18_scope": "w:thermal"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "thump",
+     "at": "w:boss",
+     "gain": 0.7
+    },
+    {
+     "type": "thump",
+     "at": "w:drops+0.1",
+     "gain": 0.5
+    },
+    {
+     "type": "wood_creak",
+     "at": "w:drops",
+     "dur": 0.5,
+     "pitch": 0.7,
+     "gain": 0.12
+    },
+    {
+     "type": "riser",
+     "at": "w:rifle",
+     "dur": 0.9,
+     "align": "peak",
+     "gain": 0.18
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 11/14, pin 11 at the north-west toy town. Name card: \"PEELY'S POINT\". The plain banana cut-out pops up over the town like a sign. On \"boss\", the `guard` cut-out slams up in the square, with the \"BOSS\" `tagPill`. On \"drops\", the guard tips over backward and a long `blaster` cut-out pops out of it, spinning up to the middle of the stage. On \"thermal\", the `scopeRing` draws round a `person` pictogram at the far end of the street, and the pictogram glows orange inside the ring. Plate: \"BOSS DROP · THERMAL SCOPE RIFLE\". Slam into row A, slot 4. Row A is full. Tab: 11/14.",
+   "sound": "footfall, a toppling thud, a rising electronic hum, thunk."
+  },
+  {
+   "id": "b21",
+   "line": "L19",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "S tier.",
+   "red": [],
+   "ph": "… ˈɛs tˈɪɹ.",
+   "slot": "S TIER",
+   "gapAfter": 0.16,
+   "music": "cine_heart",
+   "markers": {
+    "l19_tier": "start",
+    "l19_flash": "start",
+    "l19_qpulse": "start"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.75
+    },
+    {
+     "type": "braam",
+     "at": "start",
+     "dur": 1.0,
+     "root": 40,
+     "gain": 0.2
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.18
+    },
+    {
+     "type": "ding",
+     "at": "start+0.02",
+     "gain": 0.1
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Tier beat. Row S lights red-pink and the whole board flashes once. The red \"?\" tile pulses again.",
+   "sound": "drum hit, the highest step, with a short shine."
+  },
+  {
+   "id": "b22",
+   "line": "L20",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Rifted Relics has the second most chests, plus 2 Infinite Ruins nearby.",
+   "red": [
+    "chests"
+   ],
+   "slot": "S TIER",
+   "gapAfter": 0.26,
+   "markers": {
+    "l20_pin": "start",
+    "l20_icon": "start+0.12",
+    "l20_card": "start",
+    "l20_reason": "w:chests",
+    "l20_lift": "end-0.3",
+    "l20_slam": "end",
+    "l20_chests": "w:chests",
+    "l20_widen": "w:2",
+    "l20_towers": "w:2"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.300",
+     "gain": 0.07
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.420",
+     "gain": 0.08
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.530",
+     "gain": 0.09000000000000001
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.630",
+     "gain": 0.1
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.720",
+     "gain": 0.11000000000000001
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.800",
+     "gain": 0.12000000000000001
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.870",
+     "gain": 0.13
+    },
+    {
+     "type": "pop",
+     "at": "w:chests+0.930",
+     "gain": 0.14
+    },
+    {
+     "type": "rumble",
+     "at": "w:2",
+     "dur": 1.4,
+     "gain": 0.22
+    },
+    {
+     "type": "whoosh_low",
+     "at": "w:2",
+     "dur": 1.2,
+     "gain": 0.14
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 12/14, pin 12 east of the middle. Name card: \"RIFTED RELICS\". The broken-columns cut-out pops up. On \"chests\", 8 `chest` props pop out of the ground one after another in a spiral round the pin, each a little faster than the last. Plate: \"#2 FOR CHESTS · 2 INFINITE RUINS\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". On \"2 Infinite Ruins\", the camera widens 15% and 2 `tower` props rise, one on each side of the pin, their rings of light turning. A pin label on each: \"INFINITE RUINS\". Slam into row S, slot 1. Tab: 12/14.",
+   "sound": "8 quick pops rising in pitch, 2 low hums, thunk."
+  },
+  {
+   "id": "b23",
+   "line": "L21",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Pitcher's Pit has a boss and a vault at 1 ballpark.",
+   "red": [
+    "ballpark"
+   ],
+   "ph": "… pˈɪtʃɚz pˈɪt hɐz ɐ bˈɔs ænd ɐ vˈɔlt æt wˈʌn bˈɔːlpɑːɹk.",
+   "slot": "S TIER",
+   "gapAfter": 0.28,
+   "markers": {
+    "l21_pin": "start",
+    "l21_icon": "start+0.12",
+    "l21_card": "start",
+    "l21_reason": "w:ballpark",
+    "l21_lift": "end-0.3",
+    "l21_slam": "end",
+    "l21_diamond": "start+0.1",
+    "l21_boss": "w:boss",
+    "l21_vault": "w:vault",
+    "l21_outline": "w:1"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.3",
+     "gain": 0.32
+    },
+    {
+     "type": "pop",
+     "at": "start+0.16",
+     "gain": 0.1
+    },
+    {
+     "type": "whoosh",
+     "at": "end-0.3",
+     "gain": 0.16
+    },
+    {
+     "type": "knock",
+     "at": "end",
+     "gain": 0.42
+    },
+    {
+     "type": "thump",
+     "at": "end",
+     "gain": 0.35
+    },
+    {
+     "type": "branch_snap",
+     "at": "start+0.15",
+     "gain": 0.3
+    },
+    {
+     "type": "thump",
+     "at": "w:boss",
+     "gain": 0.7
+    },
+    {
+     "type": "thump",
+     "at": "w:vault",
+     "gain": 0.5
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Spot beat 13/14, pin 13 in the south-east. Name card: \"PITCHER'S PIT\". The `ballDiamond` unrolls on the ground under the pin: a tan diamond with 4 white bases. On \"boss\", the `guard` cut-out slams up on the mound in the middle, with the \"BOSS\" `tagPill`. On \"vault\", a `vaultDoor` in its mound rises behind home base, shut, with a line of light round its edge. On \"1 ballpark\", a white outline draws once round the whole diamond, taking in both. Plate: \"BOSS + VAULT · 1 BALLPARK\". Slam into row S, slot 2. Tab: 13/14. The board now holds 13 tiles.",
+   "sound": "a bat crack, footfall, stone thud, thunk."
+  },
+  {
+   "id": "b24",
+   "line": "L22",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "That leaves Hungry Heights.",
+   "red": [
+    "hungry"
+   ],
+   "ph": "… ðæt lˈiːvz hˈʌŋɡɹi hˈaɪts.",
+   "slot": "THE LAST PICK",
+   "gapAfter": 0.14,
+   "music": "cine_drone",
+   "markers": {
+    "l22_dusk": "start",
+    "l22_leap": "start",
+    "l22_flip": "start+0.25",
+    "l22_whip": "start",
+    "l22_towers": "start+0.1",
+    "l22_pinflip": "w:Hungry"
+   },
+   "sfx": [
+    {
+     "type": "whoosh",
+     "at": "start-0.05",
+     "gain": 0.4
+    },
+    {
+     "type": "whoosh",
+     "at": "start+0.25",
+     "gain": 0.22
+    },
+    {
+     "type": "rumble",
+     "at": "start+0.1",
+     "dur": 1.8,
+     "gain": 0.42
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "The light slides to cold dusk. The red \"?\" tile leaps out of the chip row, grows into the name card in the stage zone and flips face-up: the skyline icon and \"HUNGRY HEIGHTS\". At the same time the camera whips to `townStage`, and the 5 `skyline` towers push up out of the south-east toy town with their windows lit. The red \"?\" pin on the town flips to the skyline icon.",
+   "sound": "a card flip, a low rumble as the towers rise. The music goes darker."
+  },
+  {
+   "id": "b25",
+   "line": "L23",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "The biggest town, with the most chests on the map.",
+   "red": [
+    "most"
+   ],
+   "slot": "THE LAST PICK",
+   "gapAfter": 0.3,
+   "music": "cine_swell",
+   "markers": {
+    "l23_biggest": "w:biggest",
+    "l23_chests": "w:most",
+    "l23_reason": "w:most",
+    "l23_lift": "w:on",
+    "l23_srow": "w:map",
+    "l23_hang": "end"
+   },
+   "sfx": [
+    {
+     "type": "pop",
+     "at": "w:most+0.000",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.050",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.100",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.150",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.200",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.250",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.300",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.350",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.400",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.450",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.500",
+     "gain": 0.12
+    },
+    {
+     "type": "pop",
+     "at": "w:most+0.550",
+     "gain": 0.12
+    },
+    {
+     "type": "riser",
+     "at": "end+0.3",
+     "dur": 1.4,
+     "align": "peak",
+     "gain": 0.3
+    }
+   ],
+   "chip": "FACT",
+   "visual": "Same shot. On \"biggest\", a pin label over the towers: \"BIGGEST TOWN\". On \"most chests\", 12 `chest` props pop up on the rooftops and along the main street, fast, like popcorn. Plate: \"BIGGEST TOWN · #1 FOR CHESTS\". Sub-line: \"chest spawn counts: 2 community maps, 6 Dec\". Then the name card lifts off and floats up to the board, past D, C, B and A. Row S lights, a third slot opens next to its 2 tiles with a glowing outline, and the card stops 20 px above that slot. It hangs there as the line ends.",
+   "sound": "12 pops, then a rising shimmer as the card climbs toward S."
+  },
+  {
+   "id": "b26",
+   "line": "L24",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "D tier.",
+   "red": [
+    "d"
+   ],
+   "ph": "… dˈiː tˈɪɹ.",
+   "slot": "THE LAST PICK",
+   "gapAfter": 0.12,
+   "music": "cine_silence",
+   "amb": "none",
+   "ambFade": 0.25,
+   "markers": {
+    "l24_dark": "start",
+    "l24_tilt": "start",
+    "l24_drop": "w:tier"
+   },
+   "sfx": [
+    {
+     "type": "whoosh_low",
+     "at": "w:tier",
+     "dur": 0.7,
+     "gain": 0.3
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Row S goes dark. The card tilts, as if looking down. Then it drops, straight down past A, B and C, leaving a red streak.",
+   "sound": "the shimmer cuts dead. A falling whistle."
+  },
+  {
+   "id": "b27",
+   "line": "H3",
+   "kind": "huss",
+   "speaker": "me",
+   "text": "HUSS! HUSS!",
+   "n": 2,
+   "gate": false,
+   "knock": false,
+   "slot": "THE LAST PICK",
+   "gapAfter": 0.45,
+   "markers": {
+    "h3_hit1": "start",
+    "h3_hit2": "start+0.21",
+    "h3_cut": "start+0.21"
+   },
+   "sfx": [
+    {
+     "type": "impact",
+     "at": "start",
+     "dur": 1.4,
+     "gain": 0.55
+    },
+    {
+     "type": "thump",
+     "at": "start",
+     "gain": 0.8
+    },
+    {
+     "type": "knock",
+     "at": "start",
+     "gain": 0.45
+    },
+    {
+     "type": "impact",
+     "at": "start+0.21",
+     "dur": 1.8,
+     "gain": 0.45
+    },
+    {
+     "type": "ding",
+     "at": "start+0.21",
+     "gain": 0.12
+    },
+    {
+     "type": "braam",
+     "at": "start+0.21",
+     "dur": 2.0,
+     "root": 29,
+     "gain": 0.22
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Hit 1: the card slams into row D, slot 3. The whole board jolts 14 px, every other tile hops, and a crack of light runs along row D. Punch-in, \"HUSS!\" stamp. Hit 2: cut to the town. The pin's head flips to a blue \"D\". Punch-in on the pin, second \"HUSS!\" stamp, 0.3 s slow motion. Tab: 14/14.",
+   "sound": "the HUSS sample twice, a deep slam on the first, a glassy ping on the second, a sub drop."
+  },
+  {
+   "id": "b28",
+   "line": "L25",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "No vault, and I think the whole lobby lands there.",
+   "red": [
+    "lobby"
+   ],
+   "slot": "THE LAST PICK",
+   "gapAfter": 0.18,
+   "music": "cine_drone",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.1
+   },
+   "ambFade": 0.6,
+   "markers": {
+    "l25_push": "start",
+    "l25_banner": "w:No",
+    "l25_rain": "we:I",
+    "l25_guess": "w:lobby"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "w:No",
+     "gain": 0.4
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.000",
+     "gain": 0.05
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.090",
+     "gain": 0.054000000000000006
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.180",
+     "gain": 0.058
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.270",
+     "gain": 0.062
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.360",
+     "gain": 0.066
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.450",
+     "gain": 0.07
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.540",
+     "gain": 0.07400000000000001
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.630",
+     "gain": 0.078
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.720",
+     "gain": 0.082
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.810",
+     "gain": 0.08600000000000001
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.900",
+     "gain": 0.09
+    },
+    {
+     "type": "pop",
+     "at": "we:I+0.990",
+     "gain": 0.094
+    },
+    {
+     "type": "pop",
+     "at": "we:I+1.080",
+     "gain": 0.098
+    },
+    {
+     "type": "pop",
+     "at": "we:I+1.170",
+     "gain": 0.10200000000000001
+    },
+    {
+     "type": "whoosh_low",
+     "at": "we:I",
+     "dur": 1.6,
+     "gain": 0.12
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "`townStage`, slow push-in. On \"no vault\", a `banner` in the stage zone: \"NO VAULT IN TOWN\", and under it in small grey type: \"3 Infinite Ruins nearby\". Both stay to the end of the line. On \"I think\", about 60 `playerDots` rain down from the top of the stage zone into the streets and onto the rooftops (`matchDots`), until the town is crowded. A pin label on the swarm, in violet: \"MY GUESS\". There is no reason plate and no green tick on this line, because the second half is opinion.",
+   "sound": "a soft patter of 60 landings, a rising crowd murmur."
+  },
+  {
+   "id": "b29",
+   "line": "L26",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "Which one would you drop at? Comment it.",
+   "red": [
+    "drop",
+    "comment"
+   ],
+   "slot": "ENDING",
+   "gapAfter": 0.16,
+   "music": "cine_swell",
+   "markers": {
+    "l26_day": "start",
+    "l26_rise": "start",
+    "l26_final": "start+0.3",
+    "l26_banner": "start+0.3",
+    "l26_comment": "w:Comment"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "start+0.3",
+     "gain": 0.7
+    },
+    {
+     "type": "knock",
+     "at": "start+0.3",
+     "gain": 0.4
+    },
+    {
+     "type": "whoosh_low",
+     "at": "start",
+     "dur": 0.8,
+     "gain": 0.14
+    },
+    {
+     "type": "ding",
+     "at": "w:Comment",
+     "gain": 0.1
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "The light comes back to day. The camera rises to `tableWide`. The board grows to its FINAL size in 0.3 s and every tile turns into a full card with its icon and its name: S: Rifted Relics, Pitcher's Pit. A: Biters Bay, Weeping Waters, Wallside Watch, Peely's Point. B: Bluebell Bluffs, Flaming Fields, Slurp Station. C: Signal Summit, Burdies. D: Ruins Reef, Ripe Retreat, Hungry Heights. Under the board the footer line (2.4). Below the captions, a `banner` at y 1290 to 1370: \"WHICH ONE WOULD YOU DROP AT?\". Behind it the diorama, with all 14 pins showing their tier letters in their tier colours. On \"Comment\", the `commentIcon` pops in at the lower left with its arrow pointing down toward the comment button. From the moment the board reaches full size, nothing on it moves again. This is the frame to pause on.",
+   "sound": "one big board thunk, the music comes back up, a ping on the comment icon."
+  },
+  {
+   "id": "b30",
+   "line": "L27",
+   "kind": "line",
+   "speaker": "narr",
+   "text": "And tell me where I'm wrong.",
+   "red": [
+    "wrong"
+   ],
+   "ph": "… ænd tˈɛl mˌiː wˌɛɹ aɪm ɹˈɔŋ.",
+   "slot": "ENDING",
+   "gapAfter": 1.5,
+   "markers": {
+    "l27_stamp": "w:wrong",
+    "l27_glow": "w:wrong+0.3",
+    "l27_hold": "end",
+    "l27_loop": "end+1.3"
+   },
+   "sfx": [
+    {
+     "type": "thump",
+     "at": "w:wrong",
+     "gain": 0.65
+    },
+    {
+     "type": "knock",
+     "at": "w:wrong",
+     "gain": 0.35
+    },
+    {
+     "type": "whoosh",
+     "at": "end+1.25",
+     "gain": 0.22
+    }
+   ],
+   "chip": "MY RANKING",
+   "visual": "Same frame. A red `stamp` lands at an angle under the banner, centred at y 1455: \"TELL ME WHERE I'M WRONG\". The Hungry Heights card in row D glows red once. It does not move. Hold the finished board for 1.0 s after the last word. In the last 6 frames, all 14 cards flip face-down, the Hungry Heights card lifts out of row D back to its floating place in front of the board, the board drops to its HOOK size and the title snaps in above it. The cut lands on frame 0's slam, so the video loops.",
+   "sound": "stamp thud, a held note, then the slam of frame 0."
+  }
+ ]
+}

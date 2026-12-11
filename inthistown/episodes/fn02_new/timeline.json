@@ -1,0 +1,3487 @@
+{
+ "fps": 30,
+ "duration": 55.479,
+ "audio": "episodes/fn02_new/mix.wav",
+ "beats": [
+  {
+   "id": "b01",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "9 new things in Fortnite Infinite.",
+   "start": 0.05,
+   "end": 1.501,
+   "words": [
+    {
+     "text": "9",
+     "start": 0.065,
+     "end": 0.209
+    },
+    {
+     "text": "new",
+     "start": 0.209,
+     "end": 0.343
+    },
+    {
+     "text": "things",
+     "start": 0.343,
+     "end": 0.573
+    },
+    {
+     "text": "in",
+     "start": 0.573,
+     "end": 0.707
+    },
+    {
+     "text": "Fortnite",
+     "start": 0.707,
+     "end": 1.128
+    },
+    {
+     "text": "Infinite",
+     "start": 1.128,
+     "end": 1.501
+    }
+   ],
+   "line": "L01",
+   "red": [
+    "9"
+   ],
+   "slot": "HOOK",
+   "amb": {
+    "name": "storm_wind",
+    "gain": 0.12
+   },
+   "chip": "FACT",
+   "visual": "Frame 0 is the instant of impact, at night, seen from `impactWide`. A white-gold `comet` has just hit the middle of the diorama. A column of light runs from the top of the frame to the ground, the shock ring is already 15% of the way across the map, and every toy-town window is lit. From frame 0 the top third carries the title: \"9 NEW THINGS\" in huge yellow Luckiest Guy, and under it \"FORTNITE INFINITE\" in white Nunito Black with \"IN 60 SECONDS\" small beside it. So the hook reads with the sound off. Over the line the ring races out to the coast and the wall, the camera pushes in 8%, and the 9 empty pips draw in under the title from left to right.",
+   "sound": "impact boom on frame 0, a rising riser under it."
+  },
+  {
+   "id": "b02",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Number 1 lasted less than 1 day.",
+   "start": 1.616,
+   "end": 3.161,
+   "words": [
+    {
+     "text": "Number",
+     "start": 1.631,
+     "end": 1.927
+    },
+    {
+     "text": "1",
+     "start": 1.927,
+     "end": 2.08
+    },
+    {
+     "text": "lasted",
+     "start": 2.08,
+     "end": 2.427
+    },
+    {
+     "text": "less",
+     "start": 2.427,
+     "end": 2.62
+    },
+    {
+     "text": "than",
+     "start": 2.62,
+     "end": 2.814
+    },
+    {
+     "text": "1",
+     "start": 2.814,
+     "end": 2.967
+    },
+    {
+     "text": "day",
+     "start": 2.967,
+     "end": 3.161
+    }
+   ],
+   "line": "L02",
+   "red": [
+    "day"
+   ],
+   "slot": "HOOK",
+   "chip": "FACT",
+   "visual": "Hard cut to `wallFace`, flat-on to a clear stretch of the wall. A slab hangs in front of the stone with a big \"1\" on it and, where the name should be, \"? ? ? ? ?\". A heavy `padlock` sits across it. Under the slab the flip `counter` reads \"LASTED:\" and flips from \"? ? ?\" to \"LESS THAN 1 DAY\" on the word \"less\". The padlock shakes harder on every word and light leaks from its seam. Do not show a hammer here.",
+   "sound": "3 counter clacks, a rattling lock, the riser climbs."
+  },
+  {
+   "id": "b03",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 3.276,
+   "end": 3.536,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 3.276,
+     "end": 3.536
+    }
+   ],
+   "line": "H1",
+   "gate": false,
+   "knock": false,
+   "slot": "HOOK",
+   "visual": "The padlock snaps open and flies off. The slab starts to flip and the frame burns to white before its face can be seen. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion. The title drops away. The chip and the 9-pip strip stay.",
+   "sound": "the HUSS sample, a metal snap, the riser cuts."
+  },
+  {
+   "id": "b04",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Over 19 million players joined the finale, a Fortnite record.",
+   "start": 3.876,
+   "end": 6.841,
+   "words": [
+    {
+     "text": "Over",
+     "start": 3.891,
+     "end": 4.132
+    },
+    {
+     "text": "19",
+     "start": 4.132,
+     "end": 4.434
+    },
+    {
+     "text": "million",
+     "start": 4.434,
+     "end": 4.776
+    },
+    {
+     "text": "players",
+     "start": 4.776,
+     "end": 5.117
+    },
+    {
+     "text": "joined",
+     "start": 5.117,
+     "end": 5.459
+    },
+    {
+     "text": "the",
+     "start": 5.459,
+     "end": 5.6
+    },
+    {
+     "text": "finale",
+     "start": 5.6,
+     "end": 5.942
+    },
+    {
+     "text": "a",
+     "start": 6.072,
+     "end": 6.196
+    },
+    {
+     "text": "Fortnite",
+     "start": 6.196,
+     "end": 6.585
+    },
+    {
+     "text": "record",
+     "start": 6.585,
+     "end": 6.841
+    }
+   ],
+   "line": "L03",
+   "red": [
+    "million"
+   ],
+   "slot": "NUMBER 9",
+   "chip": "FACT",
+   "slab": {
+    "n": 9,
+    "name": "19 MILLION AT THE FINALE"
+   },
+   "visual": "Day. `topDown` over the whole diorama. White `playerDots` pour in from all 4 edges and fill the land until it is almost solid white. Upper third: the flip `counter` with the label \"PLAYERS AT THE FINALE\" races from 0 to \"19,000,000+\" and lands on the word \"million\". Sub-line: \"Out of Time, 5 Dec 2026\". On \"record\", the compare bars draw under the counter: a short grey bar \"PREVIOUS RECORD: 14.3 MILLION (2024)\" and a long yellow bar \"OVER 19 MILLION\" that overshoots and bounces back. A red \"RECORD\" stamp lands at an angle. Quote pill with the strip \"EPIC ON X, 6 DEC\": \"Over 19 million players\".",
+   "sound": "a crowd swell, counter ticks speeding up, stamp thud."
+  },
+  {
+   "id": "b05",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's not called Chapter 8.",
+   "start": 7.096,
+   "end": 8.249,
+   "words": [
+    {
+     "text": "It's",
+     "start": 7.111,
+     "end": 7.306
+    },
+    {
+     "text": "not",
+     "start": 7.306,
+     "end": 7.501
+    },
+    {
+     "text": "called",
+     "start": 7.501,
+     "end": 7.747
+    },
+    {
+     "text": "Chapter",
+     "start": 7.747,
+     "end": 8.095
+    },
+    {
+     "text": "8",
+     "start": 8.095,
+     "end": 8.249
+    }
+   ],
+   "line": "L04",
+   "red": [
+    "not"
+   ],
+   "slot": "NUMBER 8",
+   "chip": "FACT",
+   "slab": {
+    "n": 8,
+    "name": "NOT CHAPTER 8"
+   },
+   "visual": "Cut to `lakeHero`. The yellow `infinity8` stands upright on the lake as a big 8, with its reflection in the water. Above it a `banner` reads \"CHAPTER 8\". On the word \"not\", a red strike line slashes through the banner and the banner drops out of frame.",
+   "sound": "pencil-scratch for the strike."
+  },
+  {
+   "id": "b06",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's Fortnite Infinite.",
+   "start": 8.364,
+   "end": 9.256,
+   "words": [
+    {
+     "text": "It's",
+     "start": 8.379,
+     "end": 8.542
+    },
+    {
+     "text": "Fortnite",
+     "start": 8.542,
+     "end": 8.921
+    },
+    {
+     "text": "Infinite",
+     "start": 8.921,
+     "end": 9.256
+    }
+   ],
+   "line": "L05",
+   "red": [
+    "infinite"
+   ],
+   "slot": "NUMBER 8",
+   "chip": "FACT",
+   "visual": "Same shot. A new `banner` snaps in where the old one was: \"FORTNITE INFINITE: SEASON 1\". The 8 starts to wobble on its base.",
+   "sound": "label ping."
+  },
+  {
+   "id": "b07",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "The infinity sign is a sideways 8.",
+   "start": 9.371,
+   "end": 10.979,
+   "words": [
+    {
+     "text": "The",
+     "start": 9.386,
+     "end": 9.518
+    },
+    {
+     "text": "infinity",
+     "start": 9.518,
+     "end": 9.933
+    },
+    {
+     "text": "sign",
+     "start": 9.933,
+     "end": 10.159
+    },
+    {
+     "text": "is",
+     "start": 10.159,
+     "end": 10.291
+    },
+    {
+     "text": "a",
+     "start": 10.291,
+     "end": 10.423
+    },
+    {
+     "text": "sideways",
+     "start": 10.423,
+     "end": 10.838
+    },
+    {
+     "text": "8",
+     "start": 10.838,
+     "end": 10.979
+    }
+   ],
+   "line": "L06",
+   "red": [
+    "sideways"
+   ],
+   "ph": "\u00f0\u026a \u026anf\u02c8\u026an\u1d7b\u027ei s\u02c8a\u026an \u026az \u0250 s\u02c8a\u026adw\u02cce\u026az \u02c8e\u026at.",
+   "slot": "NUMBER 8",
+   "chip": "FACT",
+   "visual": "On \"sideways\", the 8 tips over 90 degrees, lands on its side with one bounce and becomes an infinity sign. A ripple ring spreads over the lake. Small label next to it: \"8, ON ITS SIDE\". Small grey `note` under the chip: \"fans still call it Chapter 8\".",
+   "sound": "a heavy wobble, a splashy thud, one bright chime."
+  },
+  {
+   "id": "b08",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Your whole locker carries over.",
+   "start": 11.234,
+   "end": 12.468,
+   "words": [
+    {
+     "text": "Your",
+     "start": 11.249,
+     "end": 11.442
+    },
+    {
+     "text": "whole",
+     "start": 11.442,
+     "end": 11.686
+    },
+    {
+     "text": "locker",
+     "start": 11.686,
+     "end": 11.93
+    },
+    {
+     "text": "carries",
+     "start": 11.93,
+     "end": 12.224
+    },
+    {
+     "text": "over",
+     "start": 12.224,
+     "end": 12.468
+    }
+   ],
+   "line": "L07",
+   "red": [
+    "locker"
+   ],
+   "ph": "j\u02c8\u0254\u02d0\u0279 h\u02c8o\u028al l\u02c8\u0251\u02d0k\u025a k\u02c8\u00e6\u0279iz \u02c8o\u028av\u025a.",
+   "slot": "NUMBER 7",
+   "chip": "FACT",
+   "slab": {
+    "n": 7,
+    "name": "YOUR LOCKER STAYS"
+   },
+   "visual": "Cut to `beachSide`. A dotted line runs across the sand toward the camera, with the ground labels \"CHAPTER 7\" on its left and \"INFINITE\" on its right. The `locker` slides from left to right across the line with its 5 coloured pictograms and the music note standing inside. Nothing falls out. A green tick `stamp` \"KEPT\" lands on it. Quote pill with the strip \"EPIC, FORTNITE STATUS\": \"Your locker isn\u2019t going anywhere.\"",
+   "sound": "a sliding scrape, a soft thud, a tick."
+  },
+  {
+   "id": "b09",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "The new map, Barrier Bay, has 14 new locations.",
+   "start": 12.723,
+   "end": 15.329,
+   "words": [
+    {
+     "text": "The",
+     "start": 12.738,
+     "end": 12.884
+    },
+    {
+     "text": "new",
+     "start": 12.884,
+     "end": 13.031
+    },
+    {
+     "text": "map",
+     "start": 13.031,
+     "end": 13.229
+    },
+    {
+     "text": "Barrier",
+     "start": 13.359,
+     "end": 13.7
+    },
+    {
+     "text": "Bay",
+     "start": 13.7,
+     "end": 13.923
+    },
+    {
+     "text": "has",
+     "start": 14.053,
+     "end": 14.26
+    },
+    {
+     "text": "14",
+     "start": 14.26,
+     "end": 14.587
+    },
+    {
+     "text": "new",
+     "start": 14.587,
+     "end": 14.74
+    },
+    {
+     "text": "locations",
+     "start": 14.74,
+     "end": 15.329
+    }
+   ],
+   "line": "L08",
+   "red": [
+    "14"
+   ],
+   "slot": "NUMBER 6",
+   "chip": "FACT",
+   "slab": {
+    "n": 6,
+    "name": "BARRIER BAY"
+   },
+   "visual": "`topDown`. The label BARRIER BAY glows in over the middle. From the word \"14\", the `pins14` drop one after another in a wave from north to south, each with a small bounce. Upper third: the flip `counter`, label \"NEW LOCATIONS\", ticks from 0 to 14 in step with the pins. Under it the name ticker flashes the 14 names in the same order, one per pin: Signal Summit, Ripe Retreat, Biters Bay, Weeping Waters, Slurp Station, Peely's Point, Ruins Reef, Rifted Relics, Wallside Watch, Flaming Fields, Hungry Heights, Pitcher's Pit, Burdies, Bluebell Bluffs. The pins carry numbers only, because our diorama is not Epic's layout. Only the pin at our Wallside Watch shows its name.",
+   "sound": "14 quick pin pops rising in pitch."
+  },
+  {
+   "id": "b10",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's the first Battle Royale map that is not an island.",
+   "start": 15.464,
+   "end": 17.909,
+   "words": [
+    {
+     "text": "It's",
+     "start": 15.479,
+     "end": 15.676
+    },
+    {
+     "text": "the",
+     "start": 15.676,
+     "end": 15.822
+    },
+    {
+     "text": "first",
+     "start": 15.822,
+     "end": 16.071
+    },
+    {
+     "text": "Battle",
+     "start": 16.071,
+     "end": 16.372
+    },
+    {
+     "text": "Royale",
+     "start": 16.372,
+     "end": 16.673
+    },
+    {
+     "text": "map",
+     "start": 16.673,
+     "end": 16.87
+    },
+    {
+     "text": "that",
+     "start": 16.87,
+     "end": 17.068
+    },
+    {
+     "text": "is",
+     "start": 17.068,
+     "end": 17.213
+    },
+    {
+     "text": "not",
+     "start": 17.213,
+     "end": 17.41
+    },
+    {
+     "text": "an",
+     "start": 17.41,
+     "end": 17.556
+    },
+    {
+     "text": "island",
+     "start": 17.556,
+     "end": 17.909
+    }
+   ],
+   "line": "L09",
+   "red": [
+    "island"
+   ],
+   "slot": "NUMBER 6",
+   "chip": "FACT",
+   "visual": "Same top-down (copy fn01 shot A03). The pins shrink to dots. A dotted outline draws all the way round the map, as if it were an island, then a red strike line slashes through the outline on the word \"island\". `banner` in the upper third: \"FIRST BATTLE ROYALE MAP THAT ISN'T AN ISLAND\".",
+   "sound": "a pencil-scratch for the strike."
+  },
+  {
+   "id": "b11",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "A giant wall cuts it off from a bigger continent.",
+   "start": 18.044,
+   "end": 20.224,
+   "words": [
+    {
+     "text": "A",
+     "start": 18.059,
+     "end": 18.188
+    },
+    {
+     "text": "giant",
+     "start": 18.188,
+     "end": 18.547
+    },
+    {
+     "text": "wall",
+     "start": 18.547,
+     "end": 18.722
+    },
+    {
+     "text": "cuts",
+     "start": 18.722,
+     "end": 18.943
+    },
+    {
+     "text": "it",
+     "start": 18.943,
+     "end": 19.072
+    },
+    {
+     "text": "off",
+     "start": 19.072,
+     "end": 19.201
+    },
+    {
+     "text": "from",
+     "start": 19.201,
+     "end": 19.422
+    },
+    {
+     "text": "a",
+     "start": 19.422,
+     "end": 19.551
+    },
+    {
+     "text": "bigger",
+     "start": 19.551,
+     "end": 19.772
+    },
+    {
+     "text": "continent",
+     "start": 19.772,
+     "end": 20.224
+    }
+   ],
+   "line": "L10",
+   "red": [
+    "wall"
+   ],
+   "slot": "NUMBER 6",
+   "chip": "FACT",
+   "visual": "`eastReveal` (copy fn01 shot A04). The camera pulls back and tilts toward the east. The diorama turns out to be one corner piece: the ground carries on past the wall as a flat plane under fog. The wall lights up as a bright line with the label THE WALL. The dotted label UNCHARTED CONTINENT fades in over the fog, with \"?\" glyphs drifting in it. A pin label WALLSIDE WATCH pops up at the foot of the wall. Quote pill with the strip \"EPIC, LAUNCH POST\": \"what lies beyond it is a mystery. For now\u2026\" Nothing but fog is ever visible beyond the wall.",
+   "sound": "a low boom as the scale is revealed, wind."
+  },
+  {
+   "id": "b12",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "There's a first-person mode.",
+   "start": 20.479,
+   "end": 21.607,
+   "words": [
+    {
+     "text": "There's",
+     "start": 20.494,
+     "end": 20.734
+    },
+    {
+     "text": "a",
+     "start": 20.734,
+     "end": 20.875
+    },
+    {
+     "text": "first-person",
+     "start": 20.875,
+     "end": 21.367
+    },
+    {
+     "text": "mode",
+     "start": 21.367,
+     "end": 21.607
+    }
+   ],
+   "line": "L11",
+   "red": [
+    "first-person"
+   ],
+   "slot": "NUMBER 5",
+   "chip": "FACT",
+   "slab": {
+    "n": 5,
+    "name": "FIRST PERSON"
+   },
+   "visual": "The camera dives out of the sky into the south-east toy town and stops at `streetPOV`. Now we look through a player's eyes: box houses on both sides, the street ahead, a chunky `blaster` cut-out fixed in the lower right of the frame (above the bottom 18%), bobbing with each step. No crosshair, no bars, no numbers.",
+   "sound": "a falling whoosh, then footsteps."
+  },
+  {
+   "id": "b13",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "It's a separate 100-player Zero Build mode.",
+   "start": 21.722,
+   "end": 24.092,
+   "words": [
+    {
+     "text": "It's",
+     "start": 21.737,
+     "end": 21.934
+    },
+    {
+     "text": "a",
+     "start": 21.934,
+     "end": 22.078
+    },
+    {
+     "text": "separate",
+     "start": 22.078,
+     "end": 22.429
+    },
+    {
+     "text": "100-player",
+     "start": 22.429,
+     "end": 23.245
+    },
+    {
+     "text": "Zero",
+     "start": 23.245,
+     "end": 23.596
+    },
+    {
+     "text": "Build",
+     "start": 23.596,
+     "end": 23.844
+    },
+    {
+     "text": "mode",
+     "start": 23.844,
+     "end": 24.092
+    }
+   ],
+   "line": "L12",
+   "red": [
+    "separate"
+   ],
+   "slot": "NUMBER 5",
+   "chip": "FACT",
+   "visual": "The walk carries on. 4 tag pills pop in a column under the chip, one per beat: \"SEPARATE MODE\" on \"separate\", \"100 PLAYERS\" on \"100-player\", \"ZERO BUILD\" on \"Zero Build\", then a grey one, \"LIMITED-TIME MODE\". All 4 stay up until the end of L13.",
+   "sound": "4 soft pops."
+  },
+  {
+   "id": "b14",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Third person stays.",
+   "start": 24.207,
+   "end": 25.148,
+   "words": [
+    {
+     "text": "Third",
+     "start": 24.222,
+     "end": 24.45
+    },
+    {
+     "text": "person",
+     "start": 24.45,
+     "end": 24.799
+    },
+    {
+     "text": "stays",
+     "start": 24.799,
+     "end": 25.148
+    }
+   ],
+   "line": "L13",
+   "red": [
+    "stays"
+   ],
+   "slot": "NUMBER 5",
+   "chip": "FACT",
+   "visual": "The camera pops backward out of the head to `shoulder`. Now a `person` pictogram stands in the street in front of us, a small `blaster` cut-out in its hand. A green tick tag pill lands: \"THIRD PERSON: STILL THE NORMAL MODE\".",
+   "sound": "a rubbery pop, a tick."
+  },
+  {
+   "id": "b15",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "The storm can split into separate safe zones.",
+   "start": 25.403,
+   "end": 27.384,
+   "words": [
+    {
+     "text": "The",
+     "start": 25.418,
+     "end": 25.554
+    },
+    {
+     "text": "storm",
+     "start": 25.554,
+     "end": 25.837
+    },
+    {
+     "text": "can",
+     "start": 25.837,
+     "end": 26.022
+    },
+    {
+     "text": "split",
+     "start": 26.022,
+     "end": 26.304
+    },
+    {
+     "text": "into",
+     "start": 26.304,
+     "end": 26.538
+    },
+    {
+     "text": "separate",
+     "start": 26.538,
+     "end": 26.869
+    },
+    {
+     "text": "safe",
+     "start": 26.869,
+     "end": 27.102
+    },
+    {
+     "text": "zones",
+     "start": 27.102,
+     "end": 27.384
+    }
+   ],
+   "line": "L14",
+   "red": [
+    "split"
+   ],
+   "ph": "\u00f0\u0259 st\u02c8\u0254\u02d0\u0279m k\u02c8\u00e6n spl\u02c8\u026at \u02cc\u026ant\u028a s\u02c8\u025bp\u0279\u0259t s\u02c8e\u026af z\u02c8o\u028anz.",
+   "slot": "NUMBER 4",
+   "chip": "FACT",
+   "slab": {
+    "n": 4,
+    "name": "THE STORM SPLITS"
+   },
+   "visual": "`topDown`. The `stormSplit` tint turns everything purple outside one white safe circle centred on the lake. About 40 `playerDots` run inward as the circle shrinks. On the word \"split\", the circle pinches in the middle like a cell dividing and becomes 2 circles, one north of the lake and one south. The dots scatter into 2 groups. Show 2 circles only, and put no number of zones on screen.",
+   "sound": "storm rumble, a wet stretch and a pop on the split."
+  },
+  {
+   "id": "b16",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Each zone gets its own winner.",
+   "start": 27.539,
+   "end": 28.69,
+   "words": [
+    {
+     "text": "Each",
+     "start": 27.554,
+     "end": 27.722
+    },
+    {
+     "text": "zone",
+     "start": 27.722,
+     "end": 27.933
+    },
+    {
+     "text": "gets",
+     "start": 27.933,
+     "end": 28.144
+    },
+    {
+     "text": "its",
+     "start": 28.144,
+     "end": 28.312
+    },
+    {
+     "text": "own",
+     "start": 28.312,
+     "end": 28.479
+    },
+    {
+     "text": "winner",
+     "start": 28.479,
+     "end": 28.69
+    }
+   ],
+   "line": "L15",
+   "red": [
+    "winner"
+   ],
+   "slot": "NUMBER 4",
+   "chip": "FACT",
+   "visual": "Both circles shrink to small spots. In each one the dots thin out to a single dot, and a gold `trophy` pops up beside it: the north one on \"own\", the south one on \"winner\". A pin label \"WINNER\" over each. Quote pill with the strip \"EPIC, UPDATE NOTES\": \"each with its own winner\". Small grey sub-line under it: \"Solos and Duos, at random\".",
+   "sound": "2 bright pings a third apart."
+  },
+  {
+   "id": "b17",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Win a match and you become an Infinite.",
+   "start": 28.945,
+   "end": 30.498,
+   "words": [
+    {
+     "text": "Win",
+     "start": 28.96,
+     "end": 29.13
+    },
+    {
+     "text": "a",
+     "start": 29.13,
+     "end": 29.255
+    },
+    {
+     "text": "match",
+     "start": 29.255,
+     "end": 29.47
+    },
+    {
+     "text": "and",
+     "start": 29.47,
+     "end": 29.64
+    },
+    {
+     "text": "you",
+     "start": 29.64,
+     "end": 29.765
+    },
+    {
+     "text": "become",
+     "start": 29.765,
+     "end": 30.024
+    },
+    {
+     "text": "an",
+     "start": 30.024,
+     "end": 30.149
+    },
+    {
+     "text": "Infinite",
+     "start": 30.149,
+     "end": 30.498
+    }
+   ],
+   "line": "L16",
+   "red": [
+    "win"
+   ],
+   "ph": "w\u02c8\u026a\u02d0n \u0250 m\u02c8\u00e6t\u0283 \u00e6nd ju\u02d0 b\u026ak\u02cc\u028cm \u0250n \u02c8\u026anf\u026an\u0259t.",
+   "slot": "NUMBER 3",
+   "chip": "FACT",
+   "slab": {
+    "n": 3,
+    "name": "BECOME AN INFINITE"
+   },
+   "visual": "The light slides to cold dusk. The camera drops from top-down to a close three-quarter view of the south winner: a `person` pictogram standing next to its trophy. On \"Infinite\", the pictogram turns glowing white-gold and a small `infinity8` halo spins up over its head. As the line ends it shoots straight up as a `comet` and the camera tilts up after it into the clouds.",
+   "sound": "a power-up swell, a launch whoosh."
+  },
+  {
+   "id": "b18",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "You drop straight into a match already underway.",
+   "start": 30.633,
+   "end": 32.571,
+   "words": [
+    {
+     "text": "You",
+     "start": 30.648,
+     "end": 30.778
+    },
+    {
+     "text": "drop",
+     "start": 30.778,
+     "end": 31.001
+    },
+    {
+     "text": "straight",
+     "start": 31.001,
+     "end": 31.317
+    },
+    {
+     "text": "into",
+     "start": 31.317,
+     "end": 31.54
+    },
+    {
+     "text": "a",
+     "start": 31.54,
+     "end": 31.67
+    },
+    {
+     "text": "match",
+     "start": 31.67,
+     "end": 31.893
+    },
+    {
+     "text": "already",
+     "start": 31.893,
+     "end": 32.208
+    },
+    {
+     "text": "underway",
+     "start": 32.208,
+     "end": 32.571
+    }
+   ],
+   "line": "L17",
+   "red": [
+    "underway"
+   ],
+   "slot": "NUMBER 3",
+   "chip": "FACT",
+   "visual": "Cut to `aerialBay`, dusk. This is a different match: one storm circle sits in a new place, over the north-west town, and about 40 `playerDots` are already moving inside it. `banner` in the upper third: \"MATCH ALREADY UNDERWAY\". The comet comes in at the top of the frame on \"drop\" and streaks down toward the town. It hits the ground on the last word. Do not show how many players are left.",
+   "sound": "a falling whistle that gets louder."
+  },
+  {
+   "id": "b19",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS!",
+   "start": 32.666,
+   "end": 32.926,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 32.666,
+     "end": 32.926
+    }
+   ],
+   "line": "H2",
+   "gate": false,
+   "knock": false,
+   "slot": "NUMBER 3",
+   "visual": "Impact. The same image as frame 0, from closer. A white flash, the column of light, the shock ring starting outward, a `dustRing` kicking up, the nearest dots thrown back a step. Punch-in. Yellow \"HUSS!\" stamp. 0.3 s slow motion.",
+   "sound": "the HUSS sample, a deep impact, the music cuts."
+  },
+  {
+   "id": "b20",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "You keep your winning loadout, plus extra shield.",
+   "start": 33.266,
+   "end": 35.364,
+   "words": [
+    {
+     "text": "You",
+     "start": 33.281,
+     "end": 33.407
+    },
+    {
+     "text": "keep",
+     "start": 33.407,
+     "end": 33.579
+    },
+    {
+     "text": "your",
+     "start": 33.579,
+     "end": 33.751
+    },
+    {
+     "text": "winning",
+     "start": 33.751,
+     "end": 34.013
+    },
+    {
+     "text": "loadout",
+     "start": 34.013,
+     "end": 34.365
+    },
+    {
+     "text": "plus",
+     "start": 34.495,
+     "end": 34.749
+    },
+    {
+     "text": "extra",
+     "start": 34.749,
+     "end": 35.11
+    },
+    {
+     "text": "shield",
+     "start": 35.11,
+     "end": 35.364
+    }
+   ],
+   "line": "L18",
+   "red": [
+    "loadout"
+   ],
+   "slot": "NUMBER 3",
+   "chip": "FACT",
+   "visual": "Close on the landed Infinite: the white-gold pictogram with its halo, standing in a small scorched ring. The 5 `loadoutCards` circle it once and snap into a row over its head, with the label \"WINNING LOADOUT: KEPT\". On \"extra shield\", the blue `shieldBubble` closes around it with a ripple and a second label lands: \"+ EXTRA SHIELD\". No hotbar, no shield number.",
+   "sound": "5 quick card snaps, a glassy hum."
+  },
+  {
+   "id": "b21",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Your landing shockwave opens locked chests and vaults.",
+   "start": 35.499,
+   "end": 38.053,
+   "words": [
+    {
+     "text": "Your",
+     "start": 35.514,
+     "end": 35.722
+    },
+    {
+     "text": "landing",
+     "start": 35.722,
+     "end": 36.094
+    },
+    {
+     "text": "shockwave",
+     "start": 36.094,
+     "end": 36.521
+    },
+    {
+     "text": "opens",
+     "start": 36.521,
+     "end": 36.893
+    },
+    {
+     "text": "locked",
+     "start": 36.893,
+     "end": 37.156
+    },
+    {
+     "text": "chests",
+     "start": 37.156,
+     "end": 37.528
+    },
+    {
+     "text": "and",
+     "start": 37.528,
+     "end": 37.736
+    },
+    {
+     "text": "vaults",
+     "start": 37.736,
+     "end": 38.053
+    }
+   ],
+   "line": "L19",
+   "red": [
+    "shockwave"
+   ],
+   "slot": "NUMBER 3",
+   "chip": "FACT",
+   "visual": "The camera rises to `ringChase`, following the shock ring outward across the map. As the ring passes each of the 6 `chest` props, its padlock pops off and its lid flips open with a glow, one after another. As it passes the 2 `vaultDoor` props, each door rolls aside. `banner`: \"LOCKED CHESTS + VAULTS: OPEN\". Small sub-line: \"for everyone in the match\".",
+   "sound": "a rolling rumble, 6 lock snaps, 2 stone grinds."
+  },
+  {
+   "id": "b22",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Infinite Vaults and Infinite Towers hold Infinite-rarity weapons.",
+   "start": 38.308,
+   "end": 41.474,
+   "words": [
+    {
+     "text": "Infinite",
+     "start": 38.323,
+     "end": 38.751
+    },
+    {
+     "text": "Vaults",
+     "start": 38.751,
+     "end": 39.07
+    },
+    {
+     "text": "and",
+     "start": 39.07,
+     "end": 39.278
+    },
+    {
+     "text": "Infinite",
+     "start": 39.278,
+     "end": 39.707
+    },
+    {
+     "text": "Towers",
+     "start": 39.707,
+     "end": 40.025
+    },
+    {
+     "text": "hold",
+     "start": 40.025,
+     "end": 40.343
+    },
+    {
+     "text": "Infinite-rarity",
+     "start": 40.343,
+     "end": 41.101
+    },
+    {
+     "text": "weapons",
+     "start": 41.101,
+     "end": 41.474
+    }
+   ],
+   "line": "L20",
+   "red": [
+    "vaults"
+   ],
+   "ph": "\u02c8\u026anf\u026an\u0259t v\u02c8\u0254lts \u00e6nd \u02c8\u026anf\u026an\u0259t t\u02c8a\u028a\u025az h\u02c8o\u028ald \u02c8\u026anf\u026an\u0259t \u0279\u02c8\u025b\u0279\u0259\u027ei w\u02c8\u025bp\u0259nz.",
+   "slot": "NUMBER 2",
+   "chip": "FACT",
+   "slab": {
+    "n": 2,
+    "name": "INFINITE VAULTS + TOWERS"
+   },
+   "visual": "Cut to `towerLow`, dusk. The `tower` stands on the left third with its ring of light turning. An open `vaultDoor` sits in its mound on the right third, light spilling out. Pin labels land on the beat of each name: \"INFINITE VAULT\" on the door, \"INFINITE TOWER\" on the tower. Then the camera pushes forward and in through the vault door.",
+   "sound": "a low hum, 2 label pings."
+  },
+  {
+   "id": "b23",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "They're the strongest versions of this season's guns.",
+   "start": 41.609,
+   "end": 43.725,
+   "words": [
+    {
+     "text": "They're",
+     "start": 41.624,
+     "end": 41.862
+    },
+    {
+     "text": "the",
+     "start": 41.862,
+     "end": 42.001
+    },
+    {
+     "text": "strongest",
+     "start": 42.001,
+     "end": 42.486
+    },
+    {
+     "text": "versions",
+     "start": 42.486,
+     "end": 42.823
+    },
+    {
+     "text": "of",
+     "start": 42.823,
+     "end": 42.962
+    },
+    {
+     "text": "this",
+     "start": 42.962,
+     "end": 43.15
+    },
+    {
+     "text": "season's",
+     "start": 43.15,
+     "end": 43.487
+    },
+    {
+     "text": "guns",
+     "start": 43.487,
+     "end": 43.725
+    }
+   ],
+   "line": "L21",
+   "red": [
+    "strongest"
+   ],
+   "ph": "\u00f0\u02c8\u025b\u0279 \u00f0\u0259 st\u0279\u02c8\u0254\u014b\u0261\u026ast v\u02c8\u025c\u02d0\u0292\u0259nz \u028cv \u00f0\u026as s\u02c8i\u02d0z\u0259nz \u0261\u02c8\u028cnz.",
+   "slot": "NUMBER 2",
+   "chip": "FACT",
+   "visual": "Inside the `vaultRoom`. On the middle pedestal a long `blaster` cut-out floats and turns slowly in a white-gold glow. The short and stubby ones float on the 2 pedestals behind. `banner`: \"INFINITE RARITY\". Sub-line: \"strongest versions of this season's guns\". The glow pulses once on \"strongest\".",
+   "sound": "a choir-like shimmer."
+  },
+  {
+   "id": "b24",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "And number 1.",
+   "start": 44.04,
+   "end": 44.68,
+   "words": [
+    {
+     "text": "And",
+     "start": 44.055,
+     "end": 44.243
+    },
+    {
+     "text": "number",
+     "start": 44.243,
+     "end": 44.531
+    },
+    {
+     "text": "1",
+     "start": 44.531,
+     "end": 44.68
+    }
+   ],
+   "line": "L22",
+   "red": [
+    "1"
+   ],
+   "slot": "NUMBER 1",
+   "chip": "FACT",
+   "slab": {
+    "n": 1,
+    "name": "THOR'S HAMMER"
+   },
+   "visual": "Hard cut to night. The slab from L02 slams back in, and this time its name is filled in: \"1\" / \"THOR'S HAMMER\". It glitches as it lands (`glitch`), and the ninth pip fills, overshoots and shakes. A `bolt` flashes behind the slab.",
+   "sound": "slab slam, a thunder crack, the music drops to a low drone."
+  },
+  {
+   "id": "b25",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Thor's hammer was sealed until someone, anywhere, won 22 matches in a row.",
+   "start": 44.815,
+   "end": 48.466,
+   "words": [
+    {
+     "text": "Thor's",
+     "start": 44.83,
+     "end": 45.067
+    },
+    {
+     "text": "hammer",
+     "start": 45.067,
+     "end": 45.304
+    },
+    {
+     "text": "was",
+     "start": 45.304,
+     "end": 45.491
+    },
+    {
+     "text": "sealed",
+     "start": 45.491,
+     "end": 45.728
+    },
+    {
+     "text": "until",
+     "start": 45.728,
+     "end": 46.014
+    },
+    {
+     "text": "someone",
+     "start": 46.014,
+     "end": 46.35
+    },
+    {
+     "text": "anywhere",
+     "start": 46.48,
+     "end": 46.899
+    },
+    {
+     "text": "won",
+     "start": 47.029,
+     "end": 47.239
+    },
+    {
+     "text": "22",
+     "start": 47.239,
+     "end": 47.571
+    },
+    {
+     "text": "matches",
+     "start": 47.571,
+     "end": 47.946
+    },
+    {
+     "text": "in",
+     "start": 47.946,
+     "end": 48.101
+    },
+    {
+     "text": "a",
+     "start": 48.101,
+     "end": 48.256
+    },
+    {
+     "text": "row",
+     "start": 48.256,
+     "end": 48.466
+    }
+   ],
+   "line": "L23",
+   "red": [
+    "22"
+   ],
+   "slot": "NUMBER 1",
+   "chip": "FACT",
+   "visual": "`hammerHero`, night. The plain `hammer` stands head-down on a small rise under the `sealDome`, the padlock glowing on the dome's front. Pin label: \"MJOLNIR\". Upper third: the flip `counter`, label \"WINS IN A ROW\", starts at 0. From the word \"won\" it races up, and the 22 pips round the dome's base light one by one in step with it. It reaches 21 as the line ends. Quote pill with the strip \"EPIC, UPDATE NOTES\": \"sealed until the first player anywhere in the world reaches 22 wins in a row\".",
+   "sound": "counter clacks speeding up, a rising hum."
+  },
+  {
+   "id": "b26",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Players did it on the first night.",
+   "start": 48.621,
+   "end": 49.92,
+   "words": [
+    {
+     "text": "Players",
+     "start": 48.636,
+     "end": 48.941
+    },
+    {
+     "text": "did",
+     "start": 48.941,
+     "end": 49.112
+    },
+    {
+     "text": "it",
+     "start": 49.112,
+     "end": 49.237
+    },
+    {
+     "text": "on",
+     "start": 49.237,
+     "end": 49.363
+    },
+    {
+     "text": "the",
+     "start": 49.363,
+     "end": 49.489
+    },
+    {
+     "text": "first",
+     "start": 49.489,
+     "end": 49.704
+    },
+    {
+     "text": "night",
+     "start": 49.704,
+     "end": 49.92
+    }
+   ],
+   "line": "L24",
+   "red": [
+    "night"
+   ],
+   "slot": "NUMBER 1",
+   "chip": "FACT",
+   "visual": "Same shot, slow push-in. The counter flips to 22 and the last pip lights on \"did\". Cracks of light spread over the dome. The timeline bar draws across the upper third, under the counter: left tick \"LAUNCH: 5 DEC, 7:55 PM ET\", right tick \"FIRST HAMMER CLIP: 6 DEC, ABOUT 1:20 AM ET\", a small moon between them. The marker slides from the left tick to the right tick and stops. Name no player and no squad.",
+   "sound": "one last clack, cracking glass, then a held breath of near-silence before H3."
+  },
+  {
+   "id": "b27",
+   "speaker": "me",
+   "kind": "huss",
+   "text": "HUSS! HUSS!",
+   "start": 50.255,
+   "end": 50.725,
+   "words": [
+    {
+     "text": "HUSS!",
+     "start": 50.255,
+     "end": 50.515
+    },
+    {
+     "text": "HUSS!",
+     "start": 50.465,
+     "end": 50.725
+    }
+   ],
+   "line": "H3",
+   "gate": false,
+   "knock": false,
+   "slot": "NUMBER 1",
+   "visual": "Hit 1: the dome bursts outward in shards and the padlock spins away. Punch-in, \"HUSS!\" stamp. Hit 2: a `bolt` strikes the hammer with a white flash, and the hammer leaps off the ground and turns head-up in the air. Second punch-in, second \"HUSS!\" stamp, 0.3 s slow motion. A red \"UNSEALED\" stamp lands at an angle in the upper third.",
+   "sound": "the HUSS sample twice, shattering glass on the first, thunder on the second, a sub drop."
+  },
+  {
+   "id": "b28",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Now 1 win is enough to lift it.",
+   "start": 51.165,
+   "end": 52.595,
+   "words": [
+    {
+     "text": "Now",
+     "start": 51.18,
+     "end": 51.368
+    },
+    {
+     "text": "1",
+     "start": 51.368,
+     "end": 51.517
+    },
+    {
+     "text": "win",
+     "start": 51.517,
+     "end": 51.705
+    },
+    {
+     "text": "is",
+     "start": 51.705,
+     "end": 51.843
+    },
+    {
+     "text": "enough",
+     "start": 51.843,
+     "end": 52.081
+    },
+    {
+     "text": "to",
+     "start": 52.081,
+     "end": 52.219
+    },
+    {
+     "text": "lift",
+     "start": 52.219,
+     "end": 52.457
+    },
+    {
+     "text": "it",
+     "start": 52.457,
+     "end": 52.595
+    }
+   ],
+   "line": "L25",
+   "red": [
+    "lift"
+   ],
+   "ph": "n\u02c8a\u028a w\u02c8\u028cn w\u02c8\u026ann \u026az \u026an\u02c8\u028cf t\u0259 l\u02c8\u026aft \u026at.",
+   "slot": "NUMBER 1",
+   "chip": "FACT",
+   "visual": "A white-gold Infinite pictogram with its halo walks in from the left. The floating hammer drifts across to its raised hand on \"lift\", and a small `bolt` flickers. The counter's label swaps to \"WINS NEEDED NOW\" and its value flips down from 22 to 1 on the word \"1\". Sub-line: \"while your Run is active\".",
+   "sound": "counter clack, a short electric buzz, the music comes back up."
+  },
+  {
+   "id": "b29",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Which change is the best?",
+   "start": 52.75,
+   "end": 53.677,
+   "words": [
+    {
+     "text": "Which",
+     "start": 52.765,
+     "end": 52.956
+    },
+    {
+     "text": "change",
+     "start": 52.956,
+     "end": 53.265
+    },
+    {
+     "text": "is",
+     "start": 53.265,
+     "end": 53.376
+    },
+    {
+     "text": "the",
+     "start": 53.376,
+     "end": 53.487
+    },
+    {
+     "text": "best?",
+     "start": 53.487,
+     "end": 53.677
+    }
+   ],
+   "line": "L26",
+   "red": [
+    "best"
+   ],
+   "slot": "ENDING",
+   "visual": "`wallFace`, night. The `cards9` flip face-up in a 3 by 3 grid that fills the top half of the frame, in countdown order from 9 at the top left to 1 at the bottom right, each landing with a snap. Card 1, the hammer, lands last and glows.",
+   "sound": "9 fast card snaps."
+  },
+  {
+   "id": "b30",
+   "speaker": "narr",
+   "kind": "line",
+   "text": "Comment 1 to 9.",
+   "start": 53.812,
+   "end": 54.564,
+   "words": [
+    {
+     "text": "Comment",
+     "start": 53.827,
+     "end": 54.148
+    },
+    {
+     "text": "1",
+     "start": 54.148,
+     "end": 54.29
+    },
+    {
+     "text": "to",
+     "start": 54.29,
+     "end": 54.422
+    },
+    {
+     "text": "9",
+     "start": 54.422,
+     "end": 54.564
+    }
+   ],
+   "line": "L27",
+   "red": [
+    "comment"
+   ],
+   "slot": "ENDING",
+   "visual": "A wave of pulses runs through the cards from 1 to 9. Text above the grid: \"BEST CHANGE? COMMENT 1 TO 9\". A plain comment-bubble pictogram (`commentIcon`) appears lower left with an arrow pointing down toward the comment button. In the last 8 frames the camera whips up off the wall to the night sky, where a `comet` is already falling, and settles on `impactWide`. Hard cut on the frame the comet hits the ground. That frame is frame 0, so the video loops.",
+   "sound": "9 rising pings, a falling whistle, cut."
+  }
+ ],
+ "words": [
+  {
+   "text": "9",
+   "start": 0.065,
+   "end": 0.209,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "new",
+   "start": 0.209,
+   "end": 0.343,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "things",
+   "start": 0.343,
+   "end": 0.573,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "in",
+   "start": 0.573,
+   "end": 0.707,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Fortnite",
+   "start": 0.707,
+   "end": 1.128,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "Infinite",
+   "start": 1.128,
+   "end": 1.501,
+   "beat": "b01",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Number",
+   "start": 1.631,
+   "end": 1.927,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "1",
+   "start": 1.927,
+   "end": 2.08,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "lasted",
+   "start": 2.08,
+   "end": 2.427,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "less",
+   "start": 2.427,
+   "end": 2.62,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "than",
+   "start": 2.62,
+   "end": 2.814,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "1",
+   "start": 2.814,
+   "end": 2.967,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "day",
+   "start": 2.967,
+   "end": 3.161,
+   "beat": "b02",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "HUSS!",
+   "start": 3.276,
+   "end": 3.536,
+   "beat": "b03",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "Over",
+   "start": 3.891,
+   "end": 4.132,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "19",
+   "start": 4.132,
+   "end": 4.434,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "million",
+   "start": 4.434,
+   "end": 4.776,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "players",
+   "start": 4.776,
+   "end": 5.117,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "joined",
+   "start": 5.117,
+   "end": 5.459,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "the",
+   "start": 5.459,
+   "end": 5.6,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "finale",
+   "start": 5.6,
+   "end": 5.942,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "a",
+   "start": 6.072,
+   "end": 6.196,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Fortnite",
+   "start": 6.196,
+   "end": 6.585,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "record",
+   "start": 6.585,
+   "end": 6.841,
+   "beat": "b04",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "It's",
+   "start": 7.111,
+   "end": 7.306,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "not",
+   "start": 7.306,
+   "end": 7.501,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "called",
+   "start": 7.501,
+   "end": 7.747,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Chapter",
+   "start": 7.747,
+   "end": 8.095,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "8",
+   "start": 8.095,
+   "end": 8.249,
+   "beat": "b05",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "It's",
+   "start": 8.379,
+   "end": 8.542,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Fortnite",
+   "start": 8.542,
+   "end": 8.921,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "Infinite",
+   "start": 8.921,
+   "end": 9.256,
+   "beat": "b06",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "The",
+   "start": 9.386,
+   "end": 9.518,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "infinity",
+   "start": 9.518,
+   "end": 9.933,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "sign",
+   "start": 9.933,
+   "end": 10.159,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "is",
+   "start": 10.159,
+   "end": 10.291,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "a",
+   "start": 10.291,
+   "end": 10.423,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "sideways",
+   "start": 10.423,
+   "end": 10.838,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "8",
+   "start": 10.838,
+   "end": 10.979,
+   "beat": "b07",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "Your",
+   "start": 11.249,
+   "end": 11.442,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "whole",
+   "start": 11.442,
+   "end": 11.686,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "locker",
+   "start": 11.686,
+   "end": 11.93,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "carries",
+   "start": 11.93,
+   "end": 12.224,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "over",
+   "start": 12.224,
+   "end": 12.468,
+   "beat": "b08",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "The",
+   "start": 12.738,
+   "end": 12.884,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "new",
+   "start": 12.884,
+   "end": 13.031,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "map",
+   "start": 13.031,
+   "end": 13.229,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Barrier",
+   "start": 13.359,
+   "end": 13.7,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Bay",
+   "start": 13.7,
+   "end": 13.923,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "has",
+   "start": 14.053,
+   "end": 14.26,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "14",
+   "start": 14.26,
+   "end": 14.587,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "new",
+   "start": 14.587,
+   "end": 14.74,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "locations",
+   "start": 14.74,
+   "end": 15.329,
+   "beat": "b09",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "It's",
+   "start": 15.479,
+   "end": 15.676,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "the",
+   "start": 15.676,
+   "end": 15.822,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "first",
+   "start": 15.822,
+   "end": 16.071,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Battle",
+   "start": 16.071,
+   "end": 16.372,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Royale",
+   "start": 16.372,
+   "end": 16.673,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "map",
+   "start": 16.673,
+   "end": 16.87,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "that",
+   "start": 16.87,
+   "end": 17.068,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "is",
+   "start": 17.068,
+   "end": 17.213,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "not",
+   "start": 17.213,
+   "end": 17.41,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "an",
+   "start": 17.41,
+   "end": 17.556,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "island",
+   "start": 17.556,
+   "end": 17.909,
+   "beat": "b10",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "A",
+   "start": 18.059,
+   "end": 18.188,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "giant",
+   "start": 18.188,
+   "end": 18.547,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "wall",
+   "start": 18.547,
+   "end": 18.722,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "cuts",
+   "start": 18.722,
+   "end": 18.943,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "it",
+   "start": 18.943,
+   "end": 19.072,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "off",
+   "start": 19.072,
+   "end": 19.201,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "from",
+   "start": 19.201,
+   "end": 19.422,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "a",
+   "start": 19.422,
+   "end": 19.551,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "bigger",
+   "start": 19.551,
+   "end": 19.772,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "continent",
+   "start": 19.772,
+   "end": 20.224,
+   "beat": "b11",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "There's",
+   "start": 20.494,
+   "end": 20.734,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "a",
+   "start": 20.734,
+   "end": 20.875,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "first-person",
+   "start": 20.875,
+   "end": 21.367,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "mode",
+   "start": 21.367,
+   "end": 21.607,
+   "beat": "b12",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "It's",
+   "start": 21.737,
+   "end": 21.934,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "a",
+   "start": 21.934,
+   "end": 22.078,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "separate",
+   "start": 22.078,
+   "end": 22.429,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "100-player",
+   "start": 22.429,
+   "end": 23.245,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Zero",
+   "start": 23.245,
+   "end": 23.596,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "Build",
+   "start": 23.596,
+   "end": 23.844,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "mode",
+   "start": 23.844,
+   "end": 24.092,
+   "beat": "b13",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "Third",
+   "start": 24.222,
+   "end": 24.45,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "person",
+   "start": 24.45,
+   "end": 24.799,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "stays",
+   "start": 24.799,
+   "end": 25.148,
+   "beat": "b14",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "The",
+   "start": 25.418,
+   "end": 25.554,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "storm",
+   "start": 25.554,
+   "end": 25.837,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "can",
+   "start": 25.837,
+   "end": 26.022,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "split",
+   "start": 26.022,
+   "end": 26.304,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "into",
+   "start": 26.304,
+   "end": 26.538,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "separate",
+   "start": 26.538,
+   "end": 26.869,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "safe",
+   "start": 26.869,
+   "end": 27.102,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "zones",
+   "start": 27.102,
+   "end": 27.384,
+   "beat": "b15",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Each",
+   "start": 27.554,
+   "end": 27.722,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "zone",
+   "start": 27.722,
+   "end": 27.933,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "gets",
+   "start": 27.933,
+   "end": 28.144,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "its",
+   "start": 28.144,
+   "end": 28.312,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "own",
+   "start": 28.312,
+   "end": 28.479,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "winner",
+   "start": 28.479,
+   "end": 28.69,
+   "beat": "b16",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Win",
+   "start": 28.96,
+   "end": 29.13,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "a",
+   "start": 29.13,
+   "end": 29.255,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "match",
+   "start": 29.255,
+   "end": 29.47,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "and",
+   "start": 29.47,
+   "end": 29.64,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "you",
+   "start": 29.64,
+   "end": 29.765,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "become",
+   "start": 29.765,
+   "end": 30.024,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "an",
+   "start": 30.024,
+   "end": 30.149,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "Infinite",
+   "start": 30.149,
+   "end": 30.498,
+   "beat": "b17",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "You",
+   "start": 30.648,
+   "end": 30.778,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "drop",
+   "start": 30.778,
+   "end": 31.001,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "straight",
+   "start": 31.001,
+   "end": 31.317,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "into",
+   "start": 31.317,
+   "end": 31.54,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "a",
+   "start": 31.54,
+   "end": 31.67,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "match",
+   "start": 31.67,
+   "end": 31.893,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "already",
+   "start": 31.893,
+   "end": 32.208,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "underway",
+   "start": 32.208,
+   "end": 32.571,
+   "beat": "b18",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "HUSS!",
+   "start": 32.666,
+   "end": 32.926,
+   "beat": "b19",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "You",
+   "start": 33.281,
+   "end": 33.407,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "keep",
+   "start": 33.407,
+   "end": 33.579,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "your",
+   "start": 33.579,
+   "end": 33.751,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "winning",
+   "start": 33.751,
+   "end": 34.013,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "loadout",
+   "start": 34.013,
+   "end": 34.365,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "plus",
+   "start": 34.495,
+   "end": 34.749,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "extra",
+   "start": 34.749,
+   "end": 35.11,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "shield",
+   "start": 35.11,
+   "end": 35.364,
+   "beat": "b20",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Your",
+   "start": 35.514,
+   "end": 35.722,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "landing",
+   "start": 35.722,
+   "end": 36.094,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "shockwave",
+   "start": 36.094,
+   "end": 36.521,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "opens",
+   "start": 36.521,
+   "end": 36.893,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "locked",
+   "start": 36.893,
+   "end": 37.156,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "chests",
+   "start": 37.156,
+   "end": 37.528,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "and",
+   "start": 37.528,
+   "end": 37.736,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "vaults",
+   "start": 37.736,
+   "end": 38.053,
+   "beat": "b21",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Infinite",
+   "start": 38.323,
+   "end": 38.751,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "Vaults",
+   "start": 38.751,
+   "end": 39.07,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "and",
+   "start": 39.07,
+   "end": 39.278,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Infinite",
+   "start": 39.278,
+   "end": 39.707,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "Towers",
+   "start": 39.707,
+   "end": 40.025,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "hold",
+   "start": 40.025,
+   "end": 40.343,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "Infinite-rarity",
+   "start": 40.343,
+   "end": 41.101,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "weapons",
+   "start": 41.101,
+   "end": 41.474,
+   "beat": "b22",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "They're",
+   "start": 41.624,
+   "end": 41.862,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "the",
+   "start": 41.862,
+   "end": 42.001,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "strongest",
+   "start": 42.001,
+   "end": 42.486,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "versions",
+   "start": 42.486,
+   "end": 42.823,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "of",
+   "start": 42.823,
+   "end": 42.962,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "this",
+   "start": 42.962,
+   "end": 43.15,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "season's",
+   "start": 43.15,
+   "end": 43.487,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "guns",
+   "start": 43.487,
+   "end": 43.725,
+   "beat": "b23",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "And",
+   "start": 44.055,
+   "end": 44.243,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "number",
+   "start": 44.243,
+   "end": 44.531,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "1",
+   "start": 44.531,
+   "end": 44.68,
+   "beat": "b24",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "Thor's",
+   "start": 44.83,
+   "end": 45.067,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "hammer",
+   "start": 45.067,
+   "end": 45.304,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "was",
+   "start": 45.304,
+   "end": 45.491,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "sealed",
+   "start": 45.491,
+   "end": 45.728,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "until",
+   "start": 45.728,
+   "end": 46.014,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "someone",
+   "start": 46.014,
+   "end": 46.35,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "anywhere",
+   "start": 46.48,
+   "end": 46.899,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "won",
+   "start": 47.029,
+   "end": 47.239,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "22",
+   "start": 47.239,
+   "end": 47.571,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 8
+  },
+  {
+   "text": "matches",
+   "start": 47.571,
+   "end": 47.946,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 9
+  },
+  {
+   "text": "in",
+   "start": 47.946,
+   "end": 48.101,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 10
+  },
+  {
+   "text": "a",
+   "start": 48.101,
+   "end": 48.256,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 11
+  },
+  {
+   "text": "row",
+   "start": 48.256,
+   "end": 48.466,
+   "beat": "b25",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 12
+  },
+  {
+   "text": "Players",
+   "start": 48.636,
+   "end": 48.941,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "did",
+   "start": 48.941,
+   "end": 49.112,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "it",
+   "start": 49.112,
+   "end": 49.237,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "on",
+   "start": 49.237,
+   "end": 49.363,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "the",
+   "start": 49.363,
+   "end": 49.489,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "first",
+   "start": 49.489,
+   "end": 49.704,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "night",
+   "start": 49.704,
+   "end": 49.92,
+   "beat": "b26",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "HUSS!",
+   "start": 50.255,
+   "end": 50.515,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 0
+  },
+  {
+   "text": "HUSS!",
+   "start": 50.465,
+   "end": 50.725,
+   "beat": "b27",
+   "kind": "huss",
+   "speaker": "me",
+   "i": 1
+  },
+  {
+   "text": "Now",
+   "start": 51.18,
+   "end": 51.368,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "1",
+   "start": 51.368,
+   "end": 51.517,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "win",
+   "start": 51.517,
+   "end": 51.705,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "is",
+   "start": 51.705,
+   "end": 51.843,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "enough",
+   "start": 51.843,
+   "end": 52.081,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "to",
+   "start": 52.081,
+   "end": 52.219,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 5
+  },
+  {
+   "text": "lift",
+   "start": 52.219,
+   "end": 52.457,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 6
+  },
+  {
+   "text": "it",
+   "start": 52.457,
+   "end": 52.595,
+   "beat": "b28",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 7
+  },
+  {
+   "text": "Which",
+   "start": 52.765,
+   "end": 52.956,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "change",
+   "start": 52.956,
+   "end": 53.265,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "is",
+   "start": 53.265,
+   "end": 53.376,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "the",
+   "start": 53.376,
+   "end": 53.487,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  },
+  {
+   "text": "best?",
+   "start": 53.487,
+   "end": 53.677,
+   "beat": "b29",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 4
+  },
+  {
+   "text": "Comment",
+   "start": 53.827,
+   "end": 54.148,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 0
+  },
+  {
+   "text": "1",
+   "start": 54.148,
+   "end": 54.29,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 1
+  },
+  {
+   "text": "to",
+   "start": 54.29,
+   "end": 54.422,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 2
+  },
+  {
+   "text": "9",
+   "start": 54.422,
+   "end": 54.564,
+   "beat": "b30",
+   "kind": "line",
+   "speaker": "narr",
+   "i": 3
+  }
+ ],
+ "music": [
+  {
+   "t": -0.03,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 3.196,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 3.796,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 12.643,
+   "mode": "cine_heart"
+  },
+  {
+   "t": 28.865,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 32.586,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 33.186,
+   "mode": "cine_drone"
+  },
+  {
+   "t": 43.96,
+   "mode": "cine_heart"
+  },
+  {
+   "t": 44.735,
+   "mode": "cine_swell"
+  },
+  {
+   "t": 48.541,
+   "mode": "cine_silence"
+  },
+  {
+   "t": 51.085,
+   "mode": "cine_drone"
+  }
+ ],
+ "markers": {
+  "l01_impact": 0.0,
+  "l01_title": 0.0,
+  "l01_pips": 0.2,
+  "l01_ringcoast": 1.501,
+  "l02_wallface": 1.616,
+  "l02_slab": 1.616,
+  "l02_flip": 2.427,
+  "l02_shake": 2.08,
+  "h1_hit": 3.276,
+  "h1_white": 3.326,
+  "l03_slab": 3.516,
+  "l03_slabland": 3.816,
+  "l03_day": 3.876,
+  "l03_dots": 3.926,
+  "l03_counter": 3.976,
+  "l03_million": 4.434,
+  "l03_quote": 5.117,
+  "l03_bars": 6.585,
+  "l03_stamp": 6.705,
+  "l04_slab": 6.736,
+  "l04_slabland": 7.036,
+  "l04_lake": 7.096,
+  "l04_banner": 7.196,
+  "l04_strike": 7.306,
+  "l05_banner": 8.364,
+  "l05_wobble": 8.921,
+  "l06_tip": 10.423,
+  "l06_land": 10.979,
+  "l06_label": 11.029,
+  "l06_note": 11.079,
+  "l07_slab": 10.874,
+  "l07_slabland": 11.174,
+  "l07_beach": 11.234,
+  "l07_slide": 11.334,
+  "l07_kept": 12.224,
+  "l07_quote": 12.424,
+  "l08_slab": 12.363,
+  "l08_slabland": 12.663,
+  "l08_topdown": 12.723,
+  "l08_label": 13.359,
+  "l08_pins": 14.26,
+  "l08_counter": 14.26,
+  "l09_shrink": 15.464,
+  "l09_outline": 15.822,
+  "l09_banner": 16.071,
+  "l09_strike": 17.556,
+  "l10_pullback": 18.044,
+  "l10_wallline": 18.547,
+  "l10_continent": 19.772,
+  "l10_watchpin": 20.224,
+  "l10_quote": 20.274,
+  "l11_slab": 20.119,
+  "l11_slabland": 20.419,
+  "l11_dive": 20.479,
+  "l11_pov": 21.367,
+  "l12_tag1": 22.078,
+  "l12_tag2": 22.429,
+  "l12_tag3": 23.245,
+  "l12_tag4": 23.844,
+  "l13_popback": 24.207,
+  "l13_tick": 24.799,
+  "l14_slab": 25.043,
+  "l14_slabland": 25.343,
+  "l14_topdown": 25.403,
+  "l14_tint": 25.503,
+  "l14_split": 26.022,
+  "l14_scatter": 26.538,
+  "l15_shrink": 27.539,
+  "l15_trophy1": 28.312,
+  "l15_trophy2": 28.479,
+  "l15_quote": 28.69,
+  "l16_slab": 28.585,
+  "l16_slabland": 28.885,
+  "l16_dusk": 28.945,
+  "l16_drop": 29.045,
+  "l16_glow": 30.149,
+  "l16_launch": 30.498,
+  "l17_aerial": 30.633,
+  "l17_banner": 30.733,
+  "l17_comet": 30.778,
+  "l17_hit": 32.571,
+  "h2_hit": 32.666,
+  "l18_close": 33.266,
+  "l18_cards": 33.366,
+  "l18_row": 34.013,
+  "l18_shield": 34.749,
+  "l19_rise": 35.499,
+  "l19_ring": 36.094,
+  "l19_banner": 36.521,
+  "l19_chests": 37.156,
+  "l19_vaults": 37.736,
+  "l20_slab": 37.948,
+  "l20_slabland": 38.248,
+  "l20_towerlow": 38.308,
+  "l20_vaultpin": 38.751,
+  "l20_towerpin": 39.707,
+  "l20_pushin": 40.025,
+  "l21_room": 41.609,
+  "l21_banner": 41.709,
+  "l21_pulse": 42.001,
+  "l22_slab": 43.68,
+  "l22_slabland": 43.98,
+  "l22_night": 44.04,
+  "l22_glitch": 44.09,
+  "l22_bolt": 44.14,
+  "l22_pip9": 44.531,
+  "l23_hero": 44.815,
+  "l23_pin": 44.915,
+  "l23_counter": 44.915,
+  "l23_quote": 45.491,
+  "l23_race": 47.029,
+  "l23_reach21": 48.466,
+  "l24_flip22": 48.941,
+  "l24_cracks": 49.041,
+  "l24_timeline": 49.112,
+  "l24_slide": 49.489,
+  "l24_stop": 49.92,
+  "h3_hit1": 50.255,
+  "h3_hit2": 50.465,
+  "h3_unsealed": 50.775,
+  "l25_walk": 51.165,
+  "l25_label": 51.265,
+  "l25_flip1": 51.368,
+  "l25_lift": 52.219,
+  "l26_grid": 52.75,
+  "l26_card9": 52.75,
+  "l26_card8": 52.86,
+  "l26_card7": 52.97,
+  "l26_card6": 53.08,
+  "l26_card5": 53.19,
+  "l26_card4": 53.3,
+  "l26_card3": 53.41,
+  "l26_card2": 53.52,
+  "l26_card1": 53.63,
+  "l27_pulse": 53.812,
+  "l27_text": 53.812,
+  "l27_icon": 53.827,
+  "l27_whip": 55.194,
+  "l27_cut": 55.464
+ },
+ "title": "Everything New in Fortnite Infinite in 60 Seconds",
+ "amb": [
+  {
+   "t": 0.0,
+   "bed": {
+    "name": "storm_wind",
+    "gain": 0.12
+   }
+  }
+ ]
+}

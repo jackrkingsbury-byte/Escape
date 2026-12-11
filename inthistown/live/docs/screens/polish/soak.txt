@@ -1,0 +1,103 @@
+# In This Town LIVE overlay - perf / soak log (node test/perf_soak.mjs, headless Chromium + SwiftShader software GL, 360x640)
+# fps / frame times are software-GL worst cases: compare runs relatively. Draw calls, triangles, geometries, textures carry over to a real GPU.
+#
+# BEFORE the light pass (60 s demo, same harness, 360x640):
+#   old world ?preset=high : draw calls avg 135 (max 148), render 4.58 ms, 6.6 fps
+#   old world default      : draw calls avg 143 (max 169), render 2.62 ms, 15.9 fps
+#   new world, autolow off : draw calls avg 89 (max 110),  render 1.72 ms, 19.9 fps
+#
+# RUN 1 - after the light pass, BEFORE the leak fixes: textures kept rising (92 -> 382 in 10 min) - the engine caches
+#   one 1024 px face texture per colour combo x expression and never frees them; departed viewers kept their face plane.
+#   Fixes: 384 px viewer faces (avatar.js), disposeCharacter() in actors.js (the per-character face plane), and
+#   public/game/texgc.js, which frees the GPU copy of face / emblem textures nobody wears.
+# RUN 2 - first version of texgc.js (a 15 s snapshot of worn faces): faces that blink / change expression BETWEEN two
+#   snapshots were never seen, so textures still rose (95 -> 334).
+# RUN 3 - FINAL: texgc.js records every texture put on a face / emblem (watchCharacter) and frees those idle for 30 s.
+#   Textures level off at ~120-155 (they follow the number of characters on screen), geometries at ~165-190 (the rest
+#   is the engine's shared shape cache: a 5.5 min probe found only 7 geometries off-scene, each a different cached
+#   primitive), heap stays 45-70 MB, scene objects ~600, DOM ~300, audio nodes 0, no console errors.
+#   texFreed = GPU textures freed so far by the sweep.
+
+# RUN 1 perf/soak 2026-12-08T17:16:57.223Z  url=http://127.0.0.1:8796/?  viewport=360x640  sec=630 every=30s  demo autoEvents (gifts/min=6)
+t	fps	renderMs	calls	tris	geometries	textures	programs	heapMB	sceneObjects	dom	actors	tweens	particles	confetti	audioNodes	quality	notes
+30	20.3	2.3	83	86857	108	78	31	36.2	330	341	8	6	0	2	1	2	3/0
+60	23	1.73	86	79287	121	92	31	40.3	394	350	10	13	50	2	0	2	5/0
+90	21.6	1.99	71	78029	132	110	30	42.4	446	307	12	7	2	0	0	2	7/0
+120	19	2.29	105	164539	144	129	30	47.8	509	269	14	4	0	0	0	2	10/0
+150	17.8	2.81	106	119053	163	157	32	46.7	553	268	15	5	11	2	0	2	14/0
+180	17.6	2.56	107	120391	170	171	31	47.8	616	349	17	6	0	2	1	2	15/0
+210	18.2	2.45	108	133937	171	184	31	46.9	606	352	17	6	0	2	4	2	16/0
+240	17.7	2.48	85	107783	170	195	30	68.4	595	316	17	7	0	0	0	2	18/0
+270	18.2	2.55	86	110291	177	218	30	47	594	311	17	6	0	0	0	2	19/0
+300	17.1	2.86	117	190455	180	231	30	59.7	599	266	17	4	0	0	0	2	22/0
+330	17.6	2.79	160	207401	188	255	32	51.5	645	360	17	7	23	2	0	2	24/0
+360	16.2	2.8	94	109217	181	264	30	59.8	597	339	17	7	45	0	0	2	25/0
+390	18.8	2.4	79	106939	192	274	30	63.9	595	308	17	6	0	0	0	2	28/0
+420	19	2.57	82	105639	202	294	30	56	601	309	17	6	0	0	0	2	30/0
+451	18.8	2.56	98	115047	202	307	30	63	608	300	17	6	0	0	3	2	32/0
+481	17.6	2.58	85	114659	207	328	30	59	610	308	17	7	0	0	0	2	33/0
+511	18.2	2.54	98	122223	210	337	30	71.8	615	301	17	4	0	0	0	2	36/0
+541	17.1	2.84	113	177719	209	350	30	76.6	588	272	16	4	0	0	0	2	40/0
+571	18.9	2.49	155	204467	217	365	30	71	619	276	17	6	3	0	0	2	44/0
+601	18	2.57	90	116127	214	372	30	59.3	603	325	17	7	0	0	0	2	47/0
+630	18.9	2.29	94	120253	213	382	30	70.7	609	306	17	3	0	0	0	2	51/0
+summary: avg fps 18.55 · avg render 2.5 ms · avg calls 100.1 (max 160) · avg tris 128110.14
+growth (2nd sample → last): geometries 121→213 · textures 92→382 · programs 31→30 · heap 40.3→70.7 MB · scene objects 394→609 · DOM 350→306 · audio nodes 0→0
+console errors: 0
+
+# RUN 2 perf/soak 2026-12-08T17:43:26.162Z  url=http://127.0.0.1:8796/?  viewport=360x640  sec=630 every=30s  demo autoEvents (gifts/min=6)
+t	fps	renderMs	calls	tris	geometries	textures	programs	heapMB	sceneObjects	dom	actors	tweens	particles	confetti	audioNodes	quality	notes
+30	21.8	1.83	72	66213	99	64	28	46.1	327	292	8	7	0	0	0	2	5/0
+60	22.3	1.94	93	120557	119	95	30	57.5	396	261	10	4	0	0	0	2	10/0
+90	19.2	2.1	99	123223	129	107	30	42.4	440	272	11	4	0	0	0	2	12/0
+120	18.1	2.44	99	106935	144	136	31	41.4	505	266	13	5	0	2	0	2	15/0
+150	19.4	2.31	108	113789	152	147	31	43.9	577	365	15	6	0	2	1	2	19/0
+180	18.1	2.53	106	106067	163	169	31	55.4	610	277	16	6	0	2	0	2	21/0
+210	18.1	2.47	113	128835	179	173	31	48.9	636	273	17	5	0	2	0	2	22/0
+240	16.1	2.92	155	198941	196	188	32	51.6	676	373	17	15	65	2	0	2	27/0
+270	17.6	2.67	90	110339	177	201	30	64.2	622	303	17	5	0	0	0	2	28/0
+300	18.7	2.46	88	117921	174	212	30	67	608	307	17	7	0	0	0	2	34/0
+330	17.9	2.59	89	106655	174	235	30	56.1	616	306	17	6	0	0	1	2	37/0
+361	17.6	2.56	104	118861	177	248	31	64.9	609	309	17	6	0	0	0	2	40/0
+391	17.2	2.53	91	127101	173	256	30	90.1	631	313	17	6	0	0	0	2	41/0
+421	18.7	2.42	113	178835	171	272	30	59.6	576	273	16	4	0	0	0	2	45/0
+451	17.8	2.58	104	135853	177	278	31	65	607	270	17	4	0	2	0	2	46/0
+481	17.8	2.47	99	125297	179	285	31	61.4	598	272	17	4	0	2	0	2	47/0
+511	18.9	2.1	151	210893	188	288	30	59.3	617	276	17	5	0	0	0	2	51/0
+541	18.7	2.32	84	115043	182	288	30	78.6	602	313	17	4	0	0	0	2	53/0
+571	16.8	2.55	81	111927	184	315	30	60	605	310	17	5	0	0	0	2	55/0
+601	16.7	2.88	96	122461	185	326	31	55.6	635	318	17	8	24	0	0	2	59/0
+630	17.4	2.6	116	172917	183	334	30	58.3	580	275	16	5	0	0	0	2	62/0
+
+summary: avg fps 18.33 · avg render 2.44 ms · avg calls 102.43 (max 155) · avg tris 129460.14
+growth (2nd sample → last): geometries 119→183 · textures 95→334 · programs 30→30 · heap 57.5→58.3 MB · scene objects 396→580 · DOM 261→275 · audio nodes 0→0
+console errors: 0
+
+# RUN 3 (FINAL) perf/soak 2026-12-08T18:03:08.067Z  url=http://127.0.0.1:8796/?  viewport=360x640  sec=630 every=30s  demo autoEvents (gifts/min=6)
+t	fps	renderMs	calls	tris	geometries	textures	programs	heapMB	sceneObjects	dom	actors	tweens	particles	confetti	audioNodes	quality	notes	texFreed
+30	21.2	1.9	58	66349	103	70	28	36	318	309	8	4	0	0	0	2	4/0	1
+60	21.2	2.07	59	66697	120	87	30	51.4	385	299	10	6	0	0	0	2	6/0	19
+90	20.9	2.09	79	95659	124	97	30	45.9	416	295	11	4	0	0	0	2	10/0	36
+120	19.6	2.22	98	152165	138	101	30	46.7	486	277	13	5	0	0	0	2	16/0	61
+150	18.8	2.3	103	119201	147	117	31	54.1	522	347	14	6	0	2	1	2	17/0	76
+180	18.7	2.27	86	100785	156	125	30	43.3	579	311	16	5	0	0	0	2	19/0	102
+210	18.8	2.42	93	108687	162	131	30	52.4	613	299	17	7	0	0	2	2	21/0	123
+240	18.9	2.4	114	119763	167	140	31	58.6	605	307	17	6	0	0	0	2	23/0	150
+270	18.6	2.45	123	188461	165	132	30	54.3	603	269	17	4	0	0	0	2	28/0	188
+300	17.8	2.37	159	204333	174	148	30	51.5	610	270	17	5	0	0	0	2	29/0	215
+330	17	2.62	158	196351	181	155	30	65.2	612	269	17	5	11	0	0	2	30/0	238
+360	17.3	2.48	87	112009	177	141	30	72.3	607	309	17	3	0	0	0	2	33/0	270
+390	17.9	2.65	99	131431	182	143	30	55.3	601	302	17	3	0	0	0	2	36/0	309
+421	17.5	2.52	101	123387	184	133	31	47.6	601	331	17	5	9	2	0	2	37/0	349
+451	17.5	2.63	82	106375	184	132	30	54.7	598	311	17	5	0	0	0	2	39/0	370
+481	18.5	2.46	95	126543	184	130	30	53.7	592	299	17	3	0	0	0	2	40/0	404
+511	16.9	2.67	111	175945	183	131	30	51.6	563	271	16	4	0	0	0	2	44/0	433
+541	18.4	2.39	106	135747	186	121	31	62.5	590	353	17	5	0	2	4	2	45/0	482
+571	17.1	2.66	82	118307	191	137	31	57.2	613	317	17	7	0	0	0	2	47/0	501
+601	17.3	2.61	101	141997	193	159	31	54.3	611	302	17	3	0	0	0	2	48/0	543
+630	16	3	109	155849	190	151	32	53.3	593	285	16	6	0	2	0	2	54/1	568
+
+summary: avg fps 18.38 · avg render 2.44 ms · avg calls 100.14 (max 159) · avg tris 130763.86
+growth (2nd sample → last): geometries 120→190 · textures 87→151 · programs 30→32 · heap 51.4→53.3 MB · scene objects 385→593 · DOM 299→285 · audio nodes 0→0
+console errors: 0
+

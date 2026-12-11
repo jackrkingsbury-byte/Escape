@@ -1,0 +1,283 @@
+{
+  "_readme": "Settings for the In This Town LIVE overlay. Every option is explained in README.md (section 'config.json explained'). Save this file, then restart the server (Ctrl+C, npm start) and refresh the overlay source.",
+
+  "tiktokUsername": "alexlivealert",
+  "port": 8787,
+  "lanAccess": true,
+  "controlPin": "",
+
+  "tikfinity": {
+    "enabled": false,
+    "url": "ws://localhost:21213/"
+  },
+  "signApiKey": "",
+
+  "joinMode": "any",
+  "joinCommand": "!join",
+
+  "timings": {
+    "turnMin": 12,
+    "turnMax": 18,
+    "firstCallDelay": 2.5,
+    "maxQueueShown": 6,
+    "maxCitizensShown": 24,
+    "rejoinCooldown": 20,
+    "ruleHold": 1.8,
+    "checkBeat": 0.8,
+    "rushAt": 6,
+    "rushTypeMax": 1.5,
+    "rushTurnMin": 9,
+    "rushTurnMax": 10,
+    "pairAt": 12,
+    "tonightTurns": 4
+  },
+
+  "gifts": {
+    "_readme": "What each REAL gift does (see README 'What each gift does'). byName wins first (name match ignores case; set a gift to \"none\" to ignore it). Gifts NOT named use tiers by the streak's TOTAL coins (coins x count). escalate: a big streak of a named gift also plays (or, inside the skip family, becomes) the bigger tier (10 Roses = one Rosa SKIP THE LINE). roseSteps = places one Rose moves you up. danceSeconds = how long the 100-coin DANCE PARTY lasts. Effects: skipAhead (+1), skipLine (Rosa: skip the queue), vipEntry (50-99 coins: red carpet to the front, guaranteed ACCEPTED with a VIP passport), danceParty (Hand Heart), jailbreak, moneyRain, galaxyNuke (NUKE THE TOWN) and the older ones you can still pick: mention, accept, gg, tiktokSpin, iceCream, hearts, boost, nuke, nukeParty, megaNuke.",
+    "byName": {
+      "Rose": "skipAhead",
+      "Rosa": "skipLine",
+      "Hand Heart": "danceParty",
+      "Sunglasses": "jailbreak",
+      "Money Gun": "moneyRain",
+      "Galaxy": "galaxyNuke"
+    },
+    "tiers": [
+      { "min": 1,    "max": 9,    "effect": "skipAhead" },
+      { "min": 10,   "max": 49,   "effect": "skipLine" },
+      { "min": 50,   "max": 99,   "effect": "vipEntry" },
+      { "min": 100,  "max": 198,  "effect": "danceParty" },
+      { "min": 199,  "max": 499,  "effect": "jailbreak" },
+      { "min": 500,  "max": 999,  "effect": "moneyRain" },
+      { "min": 1000, "max": null, "effect": "galaxyNuke" }
+    ],
+    "escalate": true,
+    "roseSteps": 1,
+    "danceSeconds": 6,
+    "galaxy": { "statue": false, "townSign": false, "partySeconds": 5 },
+    "maxStatues": 6,
+    "vipMinCoins": 1,
+    "partyMinCoins": 99,
+    "partySeconds": 10
+  },
+
+  "verdicts": {
+    "_readme": "Gate outcomes. jail: false = never jail (rude/angry comments are DENIED instead). koChance: share of non-accepted visitors who get a K.O. instead of the launcher (0..1). rosaAlwaysIn: a Rosa sender is always ACCEPTED.",
+    "jail": true,
+    "koChance": 0.15,
+    "rosaAlwaysIn": true
+  },
+
+  "camera": {
+    "_readme": "cinematic: zoom on the comment while it types, then on the visitor's face for the verdict. speed: how fast the camera moves (bigger = snappier).",
+    "cinematic": true,
+    "speed": 2.4
+  },
+
+  "likes": {
+    "perLantern": 30
+  },
+
+  "tts": {
+    "enabled": true,
+    "engine": "auto",
+    "voice": "",
+    "volume": 1,
+    "rate": 1.02,
+    "pitch": 1,
+    "maxChars": 240,
+    "readComments": true,
+    "_readme_voices": "TWO voices by default: the light reader reads 'Ava says: ...' (and the gift thanks, only if speak.thanks is true), Gus answers in his deeper voice. viewerVoices true = every viewer gets their own voice instead.",
+    "viewerVoices": false,
+    "viewerSpread": 1,
+    "maxPending": 6,
+    "announcer": { "voice": "", "pitch": 1.18, "rate": 1.08, "wavShift": 1.05 },
+    "speak": { "comments": true, "gus": true, "thanks": false, "rosa": false, "verdict": false, "banners": false, "jail": false, "status": false, "censored": false },
+    "thanksEvery": 10,
+    "thanksGap": 20,
+    "thanksWait": 15,
+    "thanksSpam": 6
+  },
+
+  "sound": {
+    "_readme": "CALM by default (README 'Sound: calm by default'). sfxVolume = effects under the voices, duck = effects while someone talks, hussEvery = at most one HUSS every N seconds (only on ACCEPTED), hussStyle one|triplet, repeatGap/minGap = no stacked or repeated effects, emoteSfx/keyClicks = the little dance-move sounds and typing clicks.",
+    "volume": 0.9,
+    "sfx": true,
+    "sfxVolume": 0.45,
+    "huss": true,
+    "hussEvery": 20,
+    "hussStyle": "one",
+    "hussVolume": 0.7,
+    "duck": 0.2,
+    "repeatGap": 2,
+    "minGap": 0.6,
+    "stingerWait": 4,
+    "emoteSfx": false,
+    "keyClicks": false
+  },
+
+  "sfx": {
+    "_readme": "hussChance: ONE short huss after Gus's verdict on about this share of turns (0.1 = 1 in 10), never two turns in a row. townStingChance: the 'in this town' clip (public/sfx/in_this_town.wav, from the trend video) right before Gus answers (0 = off, 1 = every answer), never twice within townStingCooldown seconds, never during a gift effect or a thank-you. The /control page has an on/off button for it.",
+    "hussChance": 0.1,
+    "townStingChance": 0.35,
+    "townStingCooldown": 20,
+    "townStingVolume": 0.9
+  },
+
+  "gus": {
+    "_readme": "Gus's look: trend (blue star beanie + 'in this town!' hoodie, the default) | hoodie (mustard beanie + green GUS hoodie) | officer (the old police look).",
+    "outfit": "trend"
+  },
+
+  "rules": {
+    "letterE": true,
+    "letter": true,
+    "please": true,
+    "longName": true,
+    "shortName": true,
+    "emoji": true,
+    "recentJoin": true,
+    "patient": true,
+    "saidHuss": true,
+    "greeting": true,
+    "question": true,
+    "caps": true,
+    "chatty": true,
+    "quiet": true,
+    "tapped": true,
+    "follower": true,
+    "sharer": true,
+    "vowelStart": true,
+    "doubleLetter": true,
+    "numberName": true,
+    "longComment": true,
+    "food": true,
+    "colour": true,
+    "animal": true,
+    "evenName": true,
+    "hostLetter": true,
+    "winter": true,
+    "spooky": true,
+    "summer": true,
+    "love": true
+  },
+
+  "graphics": {
+    "_readme": "LIGHT by default (README 'Performance'). preset normal | low (weak PC) | high (real shadows, antialias, full scale, 60 fps). autoLow: when the overlay stays under ~40 fps for 4 s it switches to the low settings by itself (and once more to 0.7 scale), never back up. maxFps 'auto' = 30 fps, or weakPcFps (15) on a 2-core PC so the voice keeps up; a number (12-240) or ?fps= is used as it is. Keys here win over the preset, so delete them if you pick ?preset=high.",
+    "preset": "normal",
+    "maxFps": "auto",
+    "weakPcFps": 15,
+    "autoLow": true,
+    "skinned": true,
+    "maxPixelRatio": 1,
+    "renderScale": 1,
+    "shadows": false,
+    "blobShadows": true,
+    "bloom": false,
+    "antialias": false,
+    "fxScale": 0.75
+  },
+
+  "overlay": {
+    "showHelp": true,
+    "title": "IN THIS TOWN… HUSS! HUSS!",
+    "safeTop": 150,
+    "safeBottom": 1340,
+    "helpSeconds": 3.6
+  },
+
+  "hud": {
+    "_readme": "SIMPLE by default: the entry card, big captions, stamp and gift animations + one short gift pop. Every extra panel is here, OFF; set it to true to bring it back (README 'Turning extra panels back on'). Positions are px of the 1080x1920 stage; cardTop/mentionTop null = automatic (the card moves up under TikTok's top bar when the gift bar and counters are off). giftBar null = built-in Rose/Rosa-first bar. giftPop true = every gift is one small sign in the middle of the screen for popSeconds (never read out, nothing waits for it); false = the older small notes at the bottom.",
+    "enabled": true,
+    "safeRight": 140,
+    "cardTop": null,
+    "mentionTop": null,
+    "mentionCorner": "top-left",
+    "mentionSeconds": 1.5,
+    "giftPop": true,
+    "popSeconds": 2,
+    "showGiftBar": false,
+    "showCounters": false,
+    "showStatus": false,
+    "waitingChip": false,
+    "lineNames": false,
+    "rosaBanner": false,
+    "comingIn": false,
+    "bigThanks": false,
+    "shareBanner": false,
+    "chips": { "rush": false, "rule": false, "rose": false, "skip": false, "party": false },
+    "legend": false,
+    "giftBar": null,
+    "goal": { "enabled": false, "label": "100 ROSES = TOWN PARTY", "target": 100, "icon": "rose" },
+    "notes": { "enabled": true, "top": 1380, "left": 470, "seconds": 2, "max": 2 },
+    "giftHeadlines": false
+  },
+
+  "ceremony": {
+    "_readme": "The gate card + big captions (README 'Gate card, stamps & captions'). speakerTags: the small GATEKEEPER/GUEST word next to the speaker's name.",
+    "speakerTags": false,
+    "captionBottom": 1330,
+    "captionSize": 76,
+    "focusZoom": true,
+    "passportHold": 1.4,
+    "petals": true
+  },
+
+  "town": {
+    "_readme": "3D town extras (README 'The 3D town: jail, launcher, gags'). jail.cap = max inmates (oldest walks free), signs.mode arrive|always, launcher auto|spring|cannon throws the denied out, desk = Gus's stamp desk, fanfare = gate lights/flags, kick = camera shake strength (0 = off).",
+    "jail": { "enabled": true, "x": -5.6, "z": -11.2, "y": 1.35, "yaw": 0.35, "cap": 6, "label": "TOWN JAIL" },
+    "signs": { "mode": "arrive", "seconds": 6, "max": 10 },
+    "launcher": "auto",
+    "desk": { "enabled": true },
+    "fanfare": { "bulbs": true, "flags": true, "bunting": true },
+    "kick": 1
+  },
+  "spectacles": {
+    "_readme": "Weird verdict gags (goose chase, UFO, trapdoor, paddy wagon...) never repeat back to back; gags false = plain verdicts. rosaVariants = which Rosa arrivals can play (random, never the same twice in a row): sprint, parachute, cannon, bloom, skate, teleport, jetpack, trampoline, manhole.",
+    "gags": true,
+    "gagChance": 0.35,
+    "rosaVariants": ["sprint", "parachute", "cannon", "bloom", "skate", "teleport", "jetpack", "trampoline", "manhole"]
+  },
+
+  "judge": "ai",
+
+  "ai": {
+    "_readme": "Gus the gatekeeper (README 'AI reactions'). provider: \"builtin\" = free offline brain, \"claude\" = Anthropic API (sign in once with `ant auth login`, or put ANTHROPIC_API_KEY in live/.env, NEVER in this file). judge (above): auto | ai | rules | mix. maxWords: Gus answers with ONE short \"In this town, ...\" line. giftLines: Gus's extra bubble about a gift. blurts: Gus reacting to chat between turns (off = one thing talking at a time). Cheaper models: claude-sonnet-5-5 or claude-haiku-5-5.",
+    "provider": "builtin",
+    "model": "claude-opus-5-5",
+    "timeoutMs": 4000,
+    "maxCallsPerHour": 600,
+    "perUserCooldown": 20,
+    "maxConcurrent": 3,
+    "useClaudeInDemo": false,
+    "voice": "",
+    "rate": 1.08,
+    "pitch": 0.7,
+    "maxWords": 12,
+    "giftLines": false,
+    "guest": {
+      "_readme": "Cousin Dez, Gus's original cousin, sometimes answers instead ('Ina dis town...'): about 1 visitor in 'every', never twice in a row, never swears. OFF by default (two voices only); enabled true brings him back. voice = part of a voice name ('' = auto).",
+      "enabled": false,
+      "every": 8,
+      "voice": "",
+      "rate": 1.0,
+      "pitch": 1.2
+    },
+    "blurts": {
+      "enabled": false,
+      "minGap": 10,
+      "perUser": 60,
+      "speak": true,
+      "minScore": 2
+    }
+  },
+
+  "demo": {
+    "autoEvents": true,
+    "viewersPerMinute": 14,
+    "chatPerMinute": 30,
+    "giftsPerMinute": 2,
+    "likesPerMinute": 20,
+    "followsPerMinute": 1
+  }
+}
