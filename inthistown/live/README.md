@@ -916,6 +916,7 @@ refresh the overlay source after changing settings.
 | `tikfinity.enabled` | `false` | Also take LIVE events from the TikFinity app (see Troubleshooting). Same as starting with `npm run tikfinity`. |
 | `tikfinity.url` | `"ws://localhost:21213/"` | TikFinity's local address. You normally don't change this. |
 | `signApiKey` | `""` | Optional free key from eulerstream.com, only if you keep getting "rate limit" or "sign server" errors. This is **not** a TikTok login. |
+| `tiktokConnectTimeoutSec` | `150` | How long one try at joining the LIVE's chat may take before it gives up and retries. Raised from 45 s: on a slow laptop that is streaming at the same time, joining took longer than 45 s every time. |
 
 ### The game (used by the overlay)
 

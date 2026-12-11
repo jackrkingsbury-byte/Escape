@@ -105,6 +105,7 @@ const DEFAULTS = {
   controlPin: '',                      // optional PIN the control page must send
   tikfinity: { enabled: false, url: 'ws://localhost:21213/' },
   signApiKey: '',                      // optional Euler Stream key (NOT a TikTok login)
+  tiktokConnectTimeoutSec: 150,        // joining a LIVE's chat takes 4–5 web requests; a slow PC/connection mid-stream needs > 45 s
   // Game settings below are read by the overlay (public/game/config.js has the full list + defaults).
   // The server only passes them on; it uses tts.voice / tts.rate / tts.neural itself for the /tts endpoint.
   joinMode: 'any',
@@ -901,10 +902,13 @@ const tiktok = {
 
     // ── connect (with our own hard timeout in case the network silently hangs)
     let timeoutId;
+    // finding the room, checking it is live, the signed chat address and the chat socket are 4–5 web requests in a row;
+    // on a 2-core laptop that is streaming at the same time this often needs more than 45 s, so the cap is generous
+    const connectSec = Math.max(30, Math.min(600, Number(CONFIG.tiktokConnectTimeoutSec) || 150));
     try {
       const state0 = await Promise.race([
         conn.connect(),
-        new Promise((_, rej) => { timeoutId = setTimeout(() => rej(Object.assign(new Error('Connection timed out after 45 s'), { code: 'ITT_TIMEOUT' })), 45000); }),
+        new Promise((_, rej) => { timeoutId = setTimeout(() => rej(Object.assign(new Error(`Connection timed out after ${connectSec} s`), { code: 'ITT_TIMEOUT' })), connectSec * 1000); }),
       ]);
       clearTimeout(timeoutId);
       if (!mine()) return;
