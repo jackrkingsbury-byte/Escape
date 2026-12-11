@@ -69,14 +69,14 @@ To add or change codes, edit `CODES` in `src/shared/Config.luau`.
 1. In Studio: **File → Publish to Roblox**. Give it the name *Throw Bread for Pigeons* and a short description, for example: *"Throw bread, catch rare birds, become the pigeon mayor. In this town… a pigeon is mayor."*
 2. Turn saving on: **Home → Game Settings → Security → Enable Studio Access to API Services**, then **Save**. Saving and the leaderboard use this.
 3. In the Creator Dashboard, fill in the **Maturity & Compliance questionnaire**. This game has no violence and no paid random items, so it should get the lowest rating.
-4. Add an **icon** and at least one **thumbnail** (see the tips below). Roblox only recommends games that have a custom thumbnail.
+4. Add an **icon** and at least one **thumbnail**. Ready-made ones are in the `marketing` folder: `icon.png` (512×512) and `thumbnail.png` (1920×1080). Roblox only recommends games that have a custom thumbnail.
 5. Set the game to **Public**.
 
 **Who sees a new game.** At first, Roblox only shows new games to players aged 16 and older. To be shown to younger players too, a game needs enough engaged players first, or it can pay for a faster review. So the first players will mostly come from your TikTok. Put the game link in your bio, show the codes in videos, and film rare catches.
 
 ### Thumbnail tips
 
-These tips come from what works for the top games right now:
+The ones in `marketing` follow these tips. To change them, edit `marketing/source/thumb.html`, then run `node marketing/source/render.js`; it needs Playwright. These tips come from what works for the top games right now:
 
 - Mostly **red, orange and yellow**, very bright.
 - **One big character or bird** in front, with a surprised face. For example, a giant golden pigeon wearing a top hat, plus a flying piece of bread.
