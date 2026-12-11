@@ -917,6 +917,7 @@ refresh the overlay source after changing settings.
 | `tikfinity.url` | `"ws://localhost:21213/"` | TikFinity's local address. You normally don't change this. |
 | `signApiKey` | `""` | Optional free key from eulerstream.com, only if you keep getting "rate limit" or "sign server" errors. This is **not** a TikTok login. |
 | `tiktokConnectTimeoutSec` | `150` | How long one try at joining the LIVE's chat may take before it gives up and retries. Raised from 45 s: on a slow laptop that is streaming at the same time, joining took longer than 45 s every time. |
+| `offlineCheckSec` | `45` | While your LIVE has not started, how often the server checks whether it has (30–300 s). Each check is 2–3 requests to TikTok, so it doesn't check more often than needed. |
 
 ### The game (used by the overlay)
 
@@ -1056,10 +1057,23 @@ The server is already running in another window. Close that window (or press Ctr
 **It keeps saying "LIVE not started yet"**
 * Your LIVE must actually be running. The server only connects once TikTok shows you as live.
 * Check that `tiktokUsername` is exactly your username (no @, no spaces).
-* After you go live it can take up to 30 seconds to connect.
+* After you go live it can take up to 45 seconds to connect (`offlineCheckSec`).
 
 **"Can't reach TikTok"**
 Check the PC's internet connection. A VPN, school network or strict firewall can block it.
+
+To find out exactly which step fails, stop the server (Ctrl+C) and run the one-shot check in the `live` folder:
+```
+npm run check
+```
+It tests the internet to TikTok, TikTok's chat servers, the signing service (api.eulerstream.com) and GitHub,
+then each step of joining your LIVE, with how many seconds each took, and ends with one RESULT line. It makes a
+few requests once and stops. If you are not live, test the "join the chat" step on someone who is live right now:
+`npm run check -- --user THEIRNAME`.
+
+After failed tries the server waits longer each time (15 s, 30 s, 1 min, 2 min, 4 min, then every 5 min), so it
+doesn't keep asking TikTok every minute. (A LIVE was once marked "suspicious activity" while an older version
+retried every minute for 40 minutes; it's not proven that the retries caused it.)
 
 **"rate limit" or "sign server" messages**
 The connector uses a free outside service (Euler Stream) to open the connection, and it has limits. The server
@@ -1230,8 +1244,9 @@ Not built yet (kept out on purpose to keep this version lean):
 ```
 live/
   server.js          the server: static files, WebSocket hub, TikTok connector, TikFinity, demo simulator
+  check_tiktok.mjs   npm run check: one-shot test of each step of joining a LIVE's chat, with timings
   config.json        settings (see section 11)
-  package.json       npm start / npm run demo / npm run tikfinity / npm run setup-voice
+  package.json       npm start / npm run demo / npm run tikfinity / npm run check / npm run setup-voice
   tts/neural.js      the ONE neural voice (server side): starts voice_server.py, queue, disk cache, fallback reasons
   tts/voice_server.py  Kokoro am_fenrir + youthify worker (JSON lines on stdin/stdout); youthify copied in
   tts/setup_voice.ps1  Windows installer (Python check, tts/.venv, packages, model download, test line)

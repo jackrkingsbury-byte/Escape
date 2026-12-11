@@ -106,6 +106,7 @@ const DEFAULTS = {
   tikfinity: { enabled: false, url: 'ws://localhost:21213/' },
   signApiKey: '',                      // optional Euler Stream key (NOT a TikTok login)
   tiktokConnectTimeoutSec: 150,        // joining a LIVE's chat takes 4–5 web requests; a slow PC/connection mid-stream needs > 45 s
+  offlineCheckSec: 45,                 // while the LIVE has not started, check this often (30–300 s)
   // Game settings below are read by the overlay (public/game/config.js has the full list + defaults).
   // The server only passes them on; it uses tts.voice / tts.rate / tts.neural itself for the /tts endpoint.
   joinMode: 'any',
@@ -788,8 +789,26 @@ function normLike(d) {
 // ───────────────────────────────────────────────────────────────────────────── TikTok LIVE source
 let connectorModule = null;
 async function loadConnector() {
-  if (!connectorModule) connectorModule = await import('tiktok-live-connector');
+  if (!connectorModule) {
+    connectorModule = await import('tiktok-live-connector');
+    applyConnectorLimits(connectorModule);
+  }
   return connectorModule;
+}
+
+// The connector asks the signing service (Euler Stream) for the chat address with NO time limit, so one silent
+// server or network can hang a whole try. Give those requests a limit, before the first client is created.
+function applyConnectorLimits(lib) {
+  const sign = lib?.SignConfig;
+  if (sign && !sign.cachedInstance) {
+    sign.baseOptions = { ...(sign.baseOptions || {}) };
+    if (!sign.baseOptions.timeout) sign.baseOptions.timeout = 30000;
+  }
+}
+
+// how often to check whether the LIVE has started (each check is 2–3 requests to TikTok)
+function offlineCheckSec() {
+  return Math.max(30, Math.min(300, Math.round(Number(CONFIG.offlineCheckSec) || 45)));
 }
 
 function describeError(err) {
@@ -862,7 +881,9 @@ const tiktok = {
         enableExtendedGiftInfo: false,
         fetchRoomInfoOnConnect: true,     // tells us cleanly when the LIVE has not started
         signApiKey: CONFIG.signApiKey || undefined,
-        webClientOptions: { timeout: { request: 15000 } },
+        // (the connector ignores a "timeout" here; each TikTok request already stops after 10 s)
+        // one retry instead of two: fewer repeated requests to TikTok when the network is slow
+        webClientOptions: { retry: { limit: 1 } },
         wsClientOptions: { handshakeTimeout: 15000 },
       });
     } catch (e) {
@@ -885,7 +906,7 @@ const tiktok = {
       state.tiktok.error = 'The LIVE has ended';
       this.dropConnection();
       this.offlineNotices = 1;
-      this.schedule(30, 'The LIVE has ended. Waiting for the next one (checking every 30 s)…');
+      this.schedule(offlineCheckSec(), `The LIVE has ended. Waiting for the next one (checking every ${offlineCheckSec()} s)…`);
     });
     conn.on(ControlEvent.DISCONNECTED, ({ code, reason } = {}) => {
       // a close DURING connect() is handled by the catch below; here we only handle a drop after success
@@ -945,15 +966,18 @@ const tiktok = {
       state.tiktok.error = 'LIVE not started yet';
       this.failures = 0;
       this.offlineNotices++;
+      const every = offlineCheckSec();
       const tip = this.offlineNotices === 1 ? ` (start your LIVE in TikTok LIVE Studio or the app; this window will connect by itself)` : '';
-      return this.schedule(30, `LIVE not started yet — retrying in 30 s${tip}`);
+      return this.schedule(every, `LIVE not started yet — checking again in ${every} s${tip}`);
     }
     this.failures++;
     if (isRate) {
       state.tiktok.error = 'Too many connection attempts (rate limited)';
-      return this.schedule(90, `TikTok/sign-server rate limit hit — waiting 90 s before trying again. (${msg})`);
+      return this.schedule(120, `TikTok/sign-server rate limit hit — waiting 120 s before trying again. (${msg})`);
     }
-    const wait = Math.min(60, 5 * 2 ** Math.min(this.failures - 1, 4)) + Math.floor(Math.random() * 3);
+    // back off quickly: 15, 30, 60, 120, 240, then every 5 min. Asking TikTok again every minute for an hour
+    // looks like a bot, and a LIVE was once marked "suspicious activity" while this kept retrying.
+    const wait = Math.min(300, 15 * 2 ** Math.min(this.failures - 1, 5)) + Math.floor(Math.random() * 5);
     if (isNoUser) {
       state.tiktok.error = `TikTok user @${CONFIG.tiktokUsername} not found`;
       return this.schedule(Math.max(wait, 60), `TikTok could not find @${CONFIG.tiktokUsername}. Check "tiktokUsername" in config.json (no @, no spaces). Retrying in ${Math.max(wait, 60)} s… (${msg})`);
