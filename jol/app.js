@@ -64,9 +64,9 @@
       const list = S.events.filter((e) => e.type === 'event' && e.status === 'live' && new Date(e.endsAt) > now()).sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
       return `<h1>Get your band. Get in.</h1>
         <p class="lead">Find something on near you, or host your own and let Jol handle the tickets, the money and the door.</p>
-        <div class="row"><a class="btn" href="#/host">Host something</a></div>
+        <div class="row"><a class="btn" href="#host">Host something</a></div>
         <h2>What’s on</h2>
-        ${list.length ? `<ul class="bands">${list.map((e) => `<li>${band(e, '#/e/' + e.id, `${price(e)}, ${h(e.place)}, ${time(e.startsAt)}`)}</li>`).join('')}</ul>` : '<p>Nothing on yet. Host the first one.</p>'}
+        ${list.length ? `<ul class="bands">${list.map((e) => `<li>${band(e, '#e-' + e.id, `${price(e)}, ${h(e.place)}, ${time(e.startsAt)}`)}</li>`).join('')}</ul>` : '<p>Nothing on yet. Host the first one.</p>'}
         <h2>Invited to a house party?</h2>
         <form class="door" data-do="invite"><label>Invite code<input name="code" autocomplete="off" maxlength="8" required style="color:var(--ink)"></label><button class="btn">Open</button></form>
         <p style="margin-top:.7rem">House parties never show up in the list. To see how one works, try POOL25.</p>`;
@@ -78,7 +78,7 @@
       const where = R.placeFor(ev, mine, ev.mine), c = R.checkout(ev.price), left = ev.capacity - R.live(ev).length;
       let act;
       if (mine && mine.status === 'asked') act = `<p class="note">You’ve asked to come. You’ll get the address when ${h(ev.host)} says yes.</p>${ev.mine ? '' : `<div class="row"><button class="btn plain" data-act="demoYes" data-id="${ev.id}">Demo: say yes as the host</button></div>`}`;
-      else if (mine) act = `<p class="note">You’re going.</p><div class="row"><a class="btn" href="#/tickets">Show my ticket</a></div>`;
+      else if (mine) act = `<p class="note">You’re going.</p><div class="row"><a class="btn" href="#tickets">Show my ticket</a></div>`;
       else if (!join.ok) act = `<p class="note bad">${join.why}</p>`;
       else act = `<form data-do="join" data-id="${ev.id}">
           <label>Your name<small>The door checks it against the guest list.</small><input name="name" maxlength="40" autocomplete="name" required></label>
@@ -86,7 +86,7 @@
           ${ev.price ? `<dl><dt>Ticket</dt><dd>${R.rand(c.price)}</dd><dt>Card fee</dt><dd>${R.rand(c.bookingFee)}</dd><dt class="total">You pay</dt><dd class="total">${R.rand(c.total)}</dd></dl>` : ''}
           <button class="btn wide">${ev.price ? 'Pay ' + R.rand(c.total) + ' (demo)' : ev.type === 'house' ? 'Ask to come' : 'Get a free ticket'}</button>
           ${ev.price ? '<p class="soft">If the host cancels, you get all of it back, card fee included.</p>' : ''}</form>`;
-      return `<a class="back" href="#/">Back to what’s on</a><h1>${h(ev.title)}</h1>${ev.about ? `<p class="lead">${h(ev.about)}</p>` : ''}
+      return `<a class="back" href="#home">Back to what’s on</a><h1>${h(ev.title)}</h1>${ev.about ? `<p class="lead">${h(ev.about)}</p>` : ''}
         <div class="sheet"><dl class="left"><dt>When</dt><dd>${day(ev.startsAt)}, ${time(ev.startsAt)} to ${time(ev.endsAt)}</dd>
           <dt>Where</dt><dd>${where ? h(where) : 'Shown once the host approves you'}</dd>
           <dt>Host</dt><dd>${h(ev.host)}${ev.type === 'event' ? ', ID checked' : ''}</dd>
@@ -98,8 +98,8 @@
     tickets() {
       const list = S.events.flatMap((ev) => ev.guests.filter((g) => g.mine).map((g) => ({ ev, g })));
       const say = { asked: 'Waiting for the host', refunded: 'Cancelled', in: 'You’re in' };
-      return `<h1>My tickets</h1>${list.length ? list.map(({ ev, g }) => `<div class="pass">${band(ev, '#/e/' + ev.id, `${h(g.name)}, ${time(ev.startsAt)}`)}
-        ${g.status === 'going' ? `<div class="qr">${qr('JOL:' + ev.id + ':' + g.code)}<p class="code">${g.code}</p><p>Show this at the door.</p></div>` : `<p style="margin-top:.6rem">${say[g.status]}${g.status === 'refunded' && g.total ? `, ${R.rand(g.total)} refunded` : ''}</p>`}</div>`).join('') : '<p class="lead">No tickets yet. They land here the moment you get one.</p><a class="btn" href="#/">See what’s on</a>'}`;
+      return `<h1>My tickets</h1>${list.length ? list.map(({ ev, g }) => `<div class="pass">${band(ev, '#e-' + ev.id, `${h(g.name)}, ${time(ev.startsAt)}`)}
+        ${g.status === 'going' ? `<div class="qr">${qr('JOL:' + ev.id + ':' + g.code)}<p class="code">${g.code}</p><p>Show this at the door.</p></div>` : `<p style="margin-top:.6rem">${say[g.status]}${g.status === 'refunded' && g.total ? `, ${R.rand(g.total)} refunded` : ''}</p>`}</div>`).join('') : '<p class="lead">No tickets yet. They land here the moment you get one.</p><a class="btn" href="#home">See what’s on</a>'}`;
     },
 
     host() {
@@ -107,10 +107,10 @@
       const line = (e) => e.status === 'draft' ? 'Not live yet' : e.status === 'cancelled' ? 'Cancelled' : `${people(R.live(e).length)} coming`;
       return `<h1>What are you hosting?</h1>
         <div class="choices">
-          <a class="choice" href="#/new/house" style="text-decoration:none"><b>House party</b><span>Free, invite only, up to ${C.houseCap} people. You approve everyone, and only they see the address. No ticket sales.</span></a>
-          <a class="choice reg" href="#/new/event" style="text-decoration:none"><b>Registered event</b><span>${R.rand(C.registerFee)} to register, plus an ID check. Listed for everyone, up to ${C.eventCap} people. Sell tickets and keep ${100 - C.cutPercent}%.</span></a>
+          <a class="choice" href="#new-house" style="text-decoration:none"><b>House party</b><span>Free, invite only, up to ${C.houseCap} people. You approve everyone, and only they see the address. No ticket sales.</span></a>
+          <a class="choice reg" href="#new-event" style="text-decoration:none"><b>Registered event</b><span>${R.rand(C.registerFee)} to register, plus an ID check. Listed for everyone, up to ${C.eventCap} people. Sell tickets and keep ${100 - C.cutPercent}%.</span></a>
         </div>
-        ${mine.length ? `<h2>Yours</h2><ul class="bands">${mine.map((e) => `<li>${band(e, '#/m/' + e.id, line(e))}</li>`).join('')}</ul>` : ''}`;
+        ${mine.length ? `<h2>Yours</h2><ul class="bands">${mine.map((e) => `<li>${band(e, '#m-' + e.id, line(e))}</li>`).join('')}</ul>` : ''}`;
     },
 
     new(type) {
@@ -118,7 +118,7 @@
       const er = draftErrors || {};
       const field = (k, label, hint, input) => `<div><label for="f-${k}">${label}${hint ? `<small>${hint}</small>` : ''}</label>${input.replace(/^<(\w+)/, `<$1 id="f-${k}" name="${k}" ${er[k] ? `aria-invalid="true" aria-describedby="x-${k}"` : ''}`)}${er[k] ? `<p class="err" id="x-${k}">${er[k]}</p>` : ''}</div>`;
       const tick = (k, text) => `<div><label class="check"><input type="checkbox" name="${k}" ${d[k] ? 'checked' : ''} ${er[k] ? `aria-describedby="x-${k}"` : ''}><span>${text}</span></label>${er[k] ? `<p class="err" id="x-${k}">${er[k]}</p>` : ''}</div>`;
-      return `<a class="back" href="#/host">Back to hosting</a><h1 class="small">${house ? 'Your house party' : 'Your event'}</h1>
+      return `<a class="back" href="#host">Back to hosting</a><h1 class="small">${house ? 'Your house party' : 'Your event'}</h1>
         <div class="sheet"><form data-do="draft" data-type="${house ? 'house' : 'event'}" novalidate>
           ${field('title', 'Name', '', `<input maxlength="50" value="${h(d.title)}">`)}
           ${field('about', 'What’s the plan?', 'Optional', `<textarea maxlength="300">${h(d.about)}</textarea>`)}
@@ -136,7 +136,7 @@
     m(id) {
       const ev = find(id); if (!ev || !ev.mine) return missing();
       const steps = R.stepsToPublish(ev, S), m = R.money(ev);
-      if (ev.status === 'draft') return `<a class="back" href="#/host">Back to hosting</a><h1 class="small">Two things, then you’re live</h1>${band(ev, '', `${price(ev)}, ${time(ev.startsAt)}`)}
+      if (ev.status === 'draft') return `<a class="back" href="#host">Back to hosting</a><h1 class="small">Two things, then you’re live</h1>${band(ev, '', `${price(ev)}, ${time(ev.startsAt)}`)}
         <div class="sheet"><ol class="steps">
           <li><div><strong>Check your ID</strong><p class="soft">You have to be 18 or older. Under 18? A parent or guardian registers as the host. You only do this once.</p></div>${steps.includes('id') ? '' : '<span class="done">Passed</span>'}</li>
           ${steps.includes('id') ? `<li style="border:0;padding:0;display:block">${S.idCheck === 'failed' ? '<p class="note bad" style="margin:0 0 1rem">That check didn’t pass. The host has to be 18 or older with a valid ID.</p>' : ''}<p class="soft">In the real app this opens the ID company’s own page, so Jol never sees or keeps your ID number. Don’t type a real one anywhere here.</p><div class="row"><button class="btn slim" data-act="id" data-v="passed" data-id="${ev.id}">Demo: pass</button><button class="btn slim plain" data-act="id" data-v="failed" data-id="${ev.id}">Demo: under 18</button></div></li>` : ''}
@@ -146,7 +146,7 @@
       const asked = ev.guests.filter((g) => g.status === 'asked'), coming = R.live(ev), inside = coming.filter((g) => g.status === 'in').length;
       const over = new Date(ev.endsAt) <= now(), st = R.payoutStatus(ev, now());
       const back = ev.guests.filter((g) => g.status === 'refunded').reduce((n, g) => n + g.total, 0);
-      return `<a class="back" href="#/host">Back to hosting</a><h1 class="small">${h(ev.title)}</h1>
+      return `<a class="back" href="#host">Back to hosting</a><h1 class="small">${h(ev.title)}</h1>
         ${ev.status === 'cancelled' ? `<p class="note bad">Cancelled.${back ? ` ${R.rand(back)} went back to your guests.` : ''}</p>` : `
         <div class="sum"><div><strong>${coming.length} of ${ev.capacity}</strong>coming</div><div><strong>${inside}</strong>through the door</div>${ev.price ? `<div><strong>${R.rand(m.hostGets)}</strong>yours after Jol’s cut</div>` : ''}</div>
         <div class="row"><button class="btn" data-act="copy" data-v="${ev.code}">Copy invite code ${ev.code}</button><button class="btn plain" data-act="fill" data-id="${ev.id}">Demo: add 10 guests</button></div>
@@ -168,15 +168,15 @@
         <div class="sheet"><h2>Event by event</h2><ul class="list">${evs.map((e) => { const m = R.money(e); return `<li><span class="who">${h(e.title)}<br><span class="soft">${m.sold} sold${e.status === 'cancelled' ? ', cancelled' : m.sales ? `, host gets ${R.rand(m.hostGets)} on ${fmt(R.payoutDate(e.endsAt), { day: 'numeric', month: 'short' })}` : ''}</span></span><strong>${R.rand(m.jolGets)}</strong></li>`; }).join('')}</ul></div>`;
     },
   };
-  const missing = () => `<h1 class="small">That event isn’t here</h1><p class="lead">It may have been deleted, or it’s on another device.</p><a class="btn" href="#/">See what’s on</a>`;
+  const missing = () => `<h1 class="small">That event isn’t here</h1><p class="lead">It may have been deleted, or it’s on another device.</p><a class="btn" href="#home">See what’s on</a>`;
 
   // ── drawing ─────────────────────────────────────────────────
-  const route = () => { const [, a = '', b = ''] = (location.hash || '#/').split('/'); return [Object.hasOwn(screens, a) ? a : 'home', b]; };
+  const route = () => { const [a, b = ''] = (location.hash.slice(1) || 'home').split('-'); return [Object.hasOwn(screens, a) ? a : 'home', b]; };
   function draw() {
     const [name, arg] = route();
     view.innerHTML = screens[name](arg);
     const tab = { home: 'home', e: 'home', tickets: 'tickets', money: 'money' }[name] || 'host';
-    $('#nav').innerHTML = [['home', '#/', 'What’s on'], ['tickets', '#/tickets', 'My tickets'], ['host', '#/host', 'Hosting'], ['money', '#/money', 'Owner']].map(([k, u, t]) => `<a href="${u}" ${k === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('');
+    $('#nav').innerHTML = [['home', '#home', 'What’s on'], ['tickets', '#tickets', 'My tickets'], ['host', '#host', 'Hosting'], ['money', '#money', 'Owner']].map(([k, u, t]) => `<a href="${u}" ${k === tab ? 'aria-current="page"' : ''}>${t}</a>`).join('');
     live();
   }
   function live() {
@@ -209,14 +209,14 @@
   const submit = {
     invite(f) {
       const c = f.code.value.trim().toUpperCase(), ev = S.events.find((e) => e.code === c && e.status === 'live');
-      if (ev) go('#/e/' + ev.id); else toast('No party with that code. Check it with the host.');
+      if (ev) go('#e-' + ev.id); else toast('No party with that code. Check it with the host.');
     },
     join(f) {
       const ev = find(f.dataset.id), ok = R.canJoin(ev, now()), name = f.name.value.trim();
       if (!name) return toast('Add your name first.');
       if (!ok.ok) { toast(ok.why); return draw(); }
       ev.guests.push(guest(S, ev, name, ev.type === 'house' ? 'asked' : 'going', true));
-      save(); ev.type === 'house' ? draw() : go('#/tickets');
+      save(); ev.type === 'house' ? draw() : go('#tickets');
     },
     draft(f) {
       const type = f.dataset.type, v = (k) => f.elements[k] ? f.elements[k].value : '', on = (k) => !!(f.elements[k] && f.elements[k].checked);
@@ -225,7 +225,7 @@
       if (Object.keys(e).length) { S.draft = d; draftErrors = e; draw(); const bad = $('[aria-describedby^="x-"]'); if (bad) bad.focus(); return; }
       delete S.draft; draftErrors = null;
       const ev = { ...d, id: code(S), code: code(S), status: type === 'house' ? 'live' : 'draft', feePaid: false, mine: true, host: S.me, colour: COLOURS[S.events.length % COLOURS.length], guests: [], createdAt: now() };
-      S.events.push(ev); save(); go('#/m/' + ev.id);
+      S.events.push(ev); save(); go('#m-' + ev.id);
     },
     door(f) { check(find(f.dataset.id), f.code.value); },
     none() {},
@@ -233,7 +233,7 @@
   const act = {
     id(ev, b) { S.idCheck = b.dataset.v; },
     fee(ev) { if (R.stepsToPublish(ev, S).includes('id')) return; ev.feePaid = true; ev.status = 'live'; toast('You’re live.'); },
-    bin(ev) { S.events = S.events.filter((e) => e !== ev); save(); go('#/host'); },
+    bin(ev) { S.events = S.events.filter((e) => e !== ev); save(); go('#host'); },
     fill(ev) { for (let i = 0; i < 10 && R.canJoin(ev, now()).ok; i++) ev.guests.push(guest(S, ev, NAMES[ev.guests.length % NAMES.length], ev.type === 'house' && i > 6 ? 'asked' : 'going')); },
     yes(ev, b) { const ok = R.canJoin(ev, now()); if (!ok.ok) return toast(ok.why); ev.guests.find((g) => g.id === b.dataset.g).status = 'going'; },
     no(ev, b) { ev.guests = ev.guests.filter((g) => g.id !== b.dataset.g); },
@@ -250,7 +250,7 @@
     if (act[b.dataset.act](ev, b) === 'stay') return;
     save(); draw();
   });
-  $('#reset').addEventListener('click', (e) => { if (sure(e.currentTarget, 'Tap again to clear everything')) { delete e.currentTarget.dataset.sure; e.currentTarget.textContent = 'Start over'; S = seed(); door = draftErrors = null; save(); go('#/'); } });
+  $('#reset').addEventListener('click', (e) => { if (sure(e.currentTarget, 'Tap again to clear everything')) { delete e.currentTarget.dataset.sure; e.currentTarget.textContent = 'Start over'; S = seed(); door = draftErrors = null; save(); go('#home'); } });
   addEventListener('hashchange', () => { draftErrors = null; door = null; draw(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
   save(); draw();
 })();
