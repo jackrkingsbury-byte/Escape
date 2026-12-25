@@ -6,7 +6,7 @@
   const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = () => Date.now();
   const view = $('#view');
-  let door = null, draftErrors = null;
+  let door = null, draftErrors = null, warned = false;
 
   // ── saved state ─────────────────────────────────────────────
   const pad = (n) => String(n).padStart(2, '0');
@@ -36,7 +36,7 @@
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch { /* fall through to a fresh demo */ }
   if (!S || !Array.isArray(S.events)) S = seed();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('This browser won’t let Jol save. Changes disappear when you close it.'); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { if (!warned) { warned = true; toast('This browser won’t let Jol save. Changes disappear when you close it.'); } } }
 
   // ── bits ────────────────────────────────────────────────────
   let timer;
@@ -195,6 +195,13 @@
       w.textContent = `${R.rand(each)} an event, ${R.rand(each * n)} a month.`;
     }
   }
+  // First tap asks, second tap does it.
+  function sure(b, ask) {
+    if (b.dataset.sure) return true;
+    const was = b.textContent; b.dataset.sure = '1'; b.textContent = ask;
+    setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = was; } }, 4000);
+    return false;
+  }
   const go = (u) => { if (location.hash === u) draw(); else location.hash = u; };
   function check(ev, c) { const r = R.checkIn(ev, c, now()); door = { id: ev.id, ok: r.ok, text: r.ok ? `${r.guest.name} is in.` : r.why }; save(); draw(); }
 
@@ -231,7 +238,7 @@
     yes(ev, b) { const ok = R.canJoin(ev, now()); if (!ok.ok) return toast(ok.why); ev.guests.find((g) => g.id === b.dataset.g).status = 'going'; },
     no(ev, b) { ev.guests = ev.guests.filter((g) => g.id !== b.dataset.g); },
     demoYes(ev) { const ok = R.canJoin(ev, now()); if (!ok.ok) return toast(ok.why); ev.guests.find((g) => g.mine && g.status === 'asked').status = 'going'; },
-    cancel(ev) { if (!confirm(ev.price ? 'Cancel and refund every guest? You can’t undo this.' : 'Cancel it? You can’t undo this.')) return; R.cancel(ev); },
+    cancel(ev, b) { if (!sure(b, 'Tap again to cancel for good')) return 'stay'; R.cancel(ev); },
     copy(ev, b) { const c = b.dataset.v; (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('Copied ' + c), () => toast('Your code is ' + c)); return 'stay'; },
   };
   document.addEventListener('submit', (e) => { e.preventDefault(); const fn = submit[e.target.dataset.do]; if (fn) fn(e.target); });
@@ -243,7 +250,7 @@
     if (act[b.dataset.act](ev, b) === 'stay') return;
     save(); draw();
   });
-  $('#reset').addEventListener('click', () => { if (confirm('Clear everything and start the demo again?')) { S = seed(); door = draftErrors = null; save(); go('#/'); } });
+  $('#reset').addEventListener('click', (e) => { if (sure(e.currentTarget, 'Tap again to clear everything')) { delete e.currentTarget.dataset.sure; e.currentTarget.textContent = 'Start over'; S = seed(); door = draftErrors = null; save(); go('#/'); } });
   addEventListener('hashchange', () => { draftErrors = null; door = null; draw(); scrollTo(0, 0); view.focus({ preventScroll: true }); });
   save(); draw();
 })();

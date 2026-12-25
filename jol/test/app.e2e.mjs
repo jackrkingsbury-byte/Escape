@@ -12,7 +12,6 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-page.on('dialog', (d) => d.accept());
 const text = () => page.innerText('#view');
 const has = async (s, m) => {
   await page.waitForFunction((x) => document.querySelector('#view').innerText.includes(x), s, { timeout: 2000 }).catch(() => {});
@@ -66,7 +65,8 @@ await page.fill('[name=code]', code); await btn('Check in'); await has('already 
 await shot('7-manage');
 await page.goto(URL + '#/money'); await has('R600 an event, R3 000 a month', 'what-if sums'); await shot('8-owner');
 await page.reload(); await page.goto(URL + '#/m/' + id); await has('10 of 100', 'survives a reload');
-await btn('Cancel and refund'); await has('R1 563.70 went back', 'cancelling refunds everyone in full');
+await btn('Cancel and refund'); await has('Tap again to cancel', 'cancelling asks first'); await has('10 of 100', 'nothing cancelled on the first tap');
+await btn('Tap again to cancel'); await has('R1 563.70 went back', 'cancelling refunds everyone in full');
 await page.goto(URL + '#/'); ok(!(await text()).includes('Summer Closing Night'), 'cancelled event leaves the list');
 
 // host: house party
@@ -77,5 +77,6 @@ await btn('Let in'); await has('8 of 25', 'approved guest joins the list');
 
 await page.setViewportSize({ width: 1280, height: 850 }); await page.goto(URL + '#/'); await shot('9-desktop');
 await page.setViewportSize({ width: 320, height: 640 }); for (const r of ['', 'host', 'new/event', 'money', 'tickets']) { await page.goto(URL + '#/' + r); await shot('320-' + (r.replace('/', '-') || 'home')); }
+await btn('Start over'); await btn('Tap again to clear'); await page.waitForTimeout(100); await page.goto(URL + '#/host'); ok(!(await text()).includes('Braai'), 'start over clears the demo');
 ok(errors.length === 0, 'no console errors', errors.join(' | '));
 await browser.close(); console.log(fails ? `\n${fails} FAILED` : '\nAll passed'); process.exit(fails ? 1 : 0);
