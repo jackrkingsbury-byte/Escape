@@ -1,0 +1,164 @@
+@font-face { font-family: 'Bagel Fat One'; src: url(fonts/bagel-fat-one.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Onest; src: url(fonts/onest.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --cobalt: #2b3fd6; --sun: #ffcb2e; --coral: #ff7a70; --mint: #8bddbd; --navy: #16214a; --mist: #eaf0f4;
+  --page: var(--mist); --ink: var(--navy); --soft: #4a5578; --field: #fff; --edge: #7c88a8; --hair: #cbd5df; --act: var(--navy); --on-act: #fff;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --page: #121a3b; --ink: #eef2fa; --soft: #b4bfdc; --field: #1d2855; --edge: #8794c4; --hair: #34417a; --act: var(--sun); --on-act: var(--navy); color-scheme: dark; } }
+:root[data-theme=dark] { --page: #121a3b; --ink: #eef2fa; --soft: #b4bfdc; --field: #1d2855; --edge: #8794c4; --hair: #34417a; --act: var(--sun); --on-act: var(--navy); color-scheme: dark; }
+
+/* A poster colour: the ground, the words on it, and the seat colour that pops. */
+.cobalt { --bg: var(--cobalt); --fg: #fff; --hi: var(--sun); --on-hi: var(--navy); --quiet: #ffffff3d; }
+.coral { --bg: var(--coral); --fg: var(--navy); --hi: var(--navy); --on-hi: #fff; --quiet: #16214a30; }
+.mint { --bg: var(--mint); --fg: var(--navy); --hi: var(--cobalt); --on-hi: #fff; --quiet: #16214a30; }
+.sunflower { --bg: var(--sun); --fg: var(--navy); --hi: var(--cobalt); --on-hi: #fff; --quiet: #16214a30; }
+.cobalt, .coral, .mint, .sunflower { background: var(--bg); color: var(--fg); }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.5 Onest, system-ui, sans-serif; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, .big { font-family: 'Bagel Fat One', Onest, sans-serif; font-weight: 400; line-height: 1.02; letter-spacing: -.005em; text-wrap: balance; }
+h1 { font-size: clamp(2.7rem, 11vw, 5.6rem); }
+h2 { font-size: clamp(1.8rem, 6vw, 3rem); }
+h3 { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
+h1:focus { outline: none; }
+a { color: inherit; text-underline-offset: .18em; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+svg { display: block; }
+
+.wrap { width: min(100% - 2.5rem, 68rem); margin-inline: auto; }
+.band { padding-block: clamp(3rem, 9vw, 5.5rem); }
+.stack > * + * { margin-top: 1rem; }
+.soft { color: var(--soft); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: .7rem 1.4rem; border: 2px solid transparent; border-radius: 1rem; background: var(--act); color: var(--on-act); font-weight: 650; text-decoration: none; cursor: pointer; line-height: 1.2; text-align: center; }
+.btn.hi { background: var(--hi); color: var(--on-hi); }
+.btn.line { background: none; border-color: currentColor; color: inherit; }
+.btn.small { min-height: 2.75rem; padding: .45rem .95rem; border-radius: .8rem; }
+.btn.wide { width: 100%; margin-top: 1.25rem; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+
+/* The table from above. Chairs fill when people say yes, and empty as the clock runs. */
+.table .top { fill: var(--fg); opacity: .12; }
+.table .seat { fill: var(--quiet); }
+.table .seat.on { fill: var(--hi); }
+.table text { fill: var(--fg); text-anchor: middle; dominant-baseline: central; font-family: 'Bagel Fat One', Onest, sans-serif; }
+.table .under { font: 600 9px Onest, sans-serif; }
+
+/* Home */
+.hero { overflow: hidden; }
+.hero .wrap { display: grid; gap: 2rem; padding-block: 1.5rem 2.5rem; }
+.brand { font-family: 'Bagel Fat One', sans-serif; font-size: 1.5rem; text-decoration: none; }
+.hero p { font-size: 1.1875rem; max-width: 34rem; }
+.hero .table { width: min(100%, 25rem); margin: 0 auto; }
+@media (min-width: 56rem) {
+  .hero .wrap { grid-template-columns: 1.05fr 1fr; align-items: center; min-height: min(100vh, 46rem); padding-block: 1.5rem; }
+  .hero .brand { position: absolute; top: 1.75rem; }
+  .hero .table { width: 38rem; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .seat.on { animation: sit .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(.25s + var(--i) * .11s); transform-box: fill-box; transform-origin: center; }
+  @keyframes sit { from { transform: scale(0); } }
+}
+.taste { display: grid; gap: 1.5rem; }
+.options { display: grid; gap: .7rem; }
+.option { width: 100%; min-height: 3.5rem; padding: .9rem 1.1rem; border: 2px solid var(--fg); border-radius: 1rem; background: none; color: inherit; text-align: left; font-weight: 600; font-size: 1.125rem; line-height: 1.35; cursor: pointer; }
+.option.fib { background: var(--hi); color: var(--on-hi); border-color: var(--hi); }
+.option:disabled { cursor: default; }
+.verdict { min-height: 4.6em; margin-top: 1rem; }
+@media (min-width: 56rem) { .taste { grid-template-columns: 1fr 1.25fr; gap: 3rem; align-items: center; } }
+
+.posters { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; margin-top: 2rem; }
+.poster { display: flex; flex-direction: column; gap: .8rem; padding: 1rem; border: 0; border-radius: .5rem; min-height: 14.5rem; text-align: left; cursor: pointer; }
+.poster svg { width: 100%; flex: 1; min-height: 6rem; max-height: 10rem; }
+.poster b { font-family: 'Bagel Fat One', sans-serif; font-weight: 400; font-size: clamp(1.15rem, 4.6vw, 1.6rem); line-height: 1.05; }
+.poster small { font-size: .9375rem; line-height: 1.35; }
+@media (min-width: 56rem) { .posters { grid-template-columns: repeat(4, 1fr); gap: 1rem; } .poster { padding: 1.35rem; min-height: 22rem; } }
+
+.times { margin-top: 1.75rem; max-width: 46rem; }
+.times li { display: grid; grid-template-columns: 4.6rem 1fr; gap: .25rem 1rem; padding-block: .85rem; border-top: 1px solid var(--hair); }
+.times time { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.sum { display: grid; gap: 2rem; }
+.fields { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); align-items: end; }
+.field { display: grid; gap: .35rem; font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.field input, .field select { width: 100%; min-height: 3.25rem; padding: .5rem .9rem; border: 2px solid var(--edge); border-radius: .8rem; background: var(--field); color: var(--ink); font-weight: 500; }
+.sunflower .field input { background: #fff; color: var(--navy); border-color: var(--navy); }
+.answer { font-size: 1.1875rem; }
+.answer .big { font-size: clamp(2.6rem, 11vw, 4.5rem); display: block; margin-bottom: .1em; }
+@media (min-width: 56rem) { .sum { grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; } }
+footer { padding-block: 2rem 3rem; }
+
+/* Plan and end pages */
+.plan { padding-block: 1.25rem 4rem; }
+.plan h1 { font-size: clamp(2.3rem, 9vw, 3.8rem); margin-block: 1.5rem 1.25rem; }
+.plan h2 { font-size: clamp(1.5rem, 5vw, 2rem); }
+.block { margin-top: 2.5rem; }
+.cols { display: grid; gap: 0 4rem; }
+.cols > * { min-width: 0; }
+@media (min-width: 60rem) { .cols { grid-template-columns: 1.1fr .9fr; align-items: start; } .side { position: sticky; top: 1.5rem; } .side .block:first-child { margin-top: 0; } }
+.pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); gap: .6rem; margin-top: .7rem; }
+.pick.three { grid-template-columns: repeat(3, 1fr); }
+.pick button { min-height: 3.25rem; padding: .5rem .6rem; border: 2px solid var(--edge); border-radius: .8rem; background: var(--field); font-weight: 600; line-height: 1.25; cursor: pointer; }
+.pick button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+.pick.nights { grid-template-columns: repeat(2, 1fr); }
+.pick.nights button { display: grid; grid-template-columns: 2.6rem 1fr; gap: .7rem; align-items: center; text-align: left; }
+.pick.nights svg { border-radius: .4rem; width: 2.6rem; height: 2.6rem; padding: .3rem; }
+.pick.nights small { display: block; font-weight: 500; }
+@media (max-width: 30rem) { .pick.nights { grid-template-columns: 1fr; } }
+.stepper { display: inline-flex; align-items: center; gap: .4rem; }
+.stepper button { width: 3.25rem; height: 3.25rem; border: 2px solid var(--edge); border-radius: .8rem; background: var(--field); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.stepper output { min-width: 2.2rem; text-align: center; font: 400 1.6rem/1 'Bagel Fat One', sans-serif; }
+.note { padding: 1.2rem 1.25rem; border-radius: .5rem; white-space: pre-line; background: var(--field); border: 1px solid var(--hair); overflow-wrap: anywhere; }
+.seats { padding: 1.25rem; border-radius: .5rem; }
+.seats .table { width: min(100%, 20rem); margin: 0 auto; }
+.add { display: grid; gap: .8rem; margin-top: 1rem; }
+@media (min-width: 32rem) { .add { grid-template-columns: 1fr auto auto; align-items: end; } }
+.names { margin-top: 1rem; }
+.names li { display: flex; align-items: center; gap: .75rem; padding-block: .5rem; border-top: 1px solid var(--hair); }
+.names span { flex: 1; overflow-wrap: anywhere; }
+.names span span { white-space: nowrap; }
+
+/* Running the night: fills the screen, phone or TV */
+.run { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: max(1rem, env(safe-area-inset-top)) clamp(1.25rem, 4vw, 4rem) max(1rem, env(safe-area-inset-bottom)); }
+.run .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; font-weight: 600; }
+.run .bar .row { gap: .4rem; }
+.stage { display: grid; align-content: center; gap: clamp(1.25rem, 4vh, 2.5rem); padding-block: 1.25rem; }
+.stage > * { min-width: 0; }
+.stage h1 { font-size: clamp(2.6rem, min(12vw, 17vh), 9rem); overflow-wrap: anywhere; }
+.stage h1.ask { font: 700 clamp(1.7rem, min(6.6vw, 8vh), 4.4rem)/1.12 Onest, sans-serif; letter-spacing: -.015em; }
+.stage h1.which { font-size: clamp(1.4rem, min(5vw, 5.5vh), 2.8rem); }
+.stage h1.result { font-size: clamp(4rem, min(22vw, 26vh), 13rem); line-height: .95; overflow-wrap: normal; }
+.stage h1.result small { font: 600 clamp(1.125rem, 3.4vw, 2rem)/1.2 Onest, sans-serif; display: inline-block; letter-spacing: 0; }
+.lead { font-size: clamp(1.125rem, min(3.6vw, 4vh), 1.9rem); line-height: 1.4; max-width: 38em; }
+.stage .table { width: min(100%, 17rem, 42vh); margin: 0 auto; }
+.stage .option { font-size: clamp(1.125rem, min(3.8vw, 4.4vh), 2.1rem); display: flex; gap: .8em; cursor: default; }
+.stage .option b { font-family: 'Bagel Fat One', sans-serif; font-weight: 400; }
+.clockbox { text-align: center; }
+.gives { display: grid; gap: 1rem; }
+.gives h2 { font: 700 1.0625rem/1.3 Onest, sans-serif; margin-bottom: .55rem; letter-spacing: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: .55rem; }
+.chip { min-height: 3rem; max-width: 100%; padding: .45rem 1rem; border: 2px solid var(--fg); border-radius: 1.5rem; background: none; color: inherit; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.chip[aria-pressed=true] { background: var(--hi); color: var(--on-hi); border-color: var(--hi); }
+.plan .chip { --fg: var(--edge); --hi: var(--ink); --on-hi: var(--page); }
+.run .foot { display: flex; gap: .75rem; }
+.run .foot .btn:last-child { flex: 1; }
+.src { font-size: .9375rem; }
+.scores { font-size: clamp(1.125rem, min(3.4vw, 3.6vh), 1.9rem); }
+.scores li { display: grid; grid-template-columns: 1.6em 1fr auto; gap: .6em; padding-block: .3em; border-top: 2px solid var(--quiet); align-items: baseline; line-height: 1.3; }
+.scores b { font-family: 'Bagel Fat One', sans-serif; font-weight: 400; }
+.scores span { overflow-wrap: anywhere; }
+@media (min-width: 60rem) {
+  .stage.two { grid-template-columns: 1.5fr 1fr; align-items: center; gap: 4rem; }
+  .stage.two .table { width: min(100%, 30rem, 58vh); }
+  .run .foot { justify-content: flex-end; } .run .foot .btn:last-child { flex: 0 1 20rem; }
+}
+
+#toast { position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - 2rem); padding: .8rem 1.2rem; border-radius: .8rem; background: var(--navy); color: #fff; font-weight: 600; opacity: 0; pointer-events: none; border: 2px solid #fff; }
+#toast.show { opacity: 1; }
